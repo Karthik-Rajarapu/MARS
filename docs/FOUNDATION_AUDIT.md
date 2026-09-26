@@ -1,0 +1,177 @@
+# MARS — Foundation Audit
+
+> Date: 2026-09-26. Scope: the initial population of the MARS documentation foundation.
+> Purpose: record the repository state before this work, how the product definition was interpreted, every contradiction found and how it was resolved, all assumptions, all deferred decisions, and a traceability check.
+> Resolutions marked ✅ were confirmed by the product owner on 2026-09-26 (§7). Deterministic models for D-01…D-05 are in [DECISION_RECORDS](DECISION_RECORDS/) (§5a).
+
+---
+
+## 1. Starting state
+
+- The repository contained empty placeholder files only: `CLAUDE.md` and eight `docs/*.md` files, all 0 bytes.
+- There was no application code, dependency manifest, stack decision or version control (not a git repository).
+- **Consequence:** no existing decision constrained the technology stack. None was selected.
+
+## 2. Resolution policy
+
+When the product definition was ambiguous or self-conflicting, the resolution chosen was the one that:
+1. never overstates the student's knowledge,
+2. never unnecessarily blocks the student,
+3. invents the least new behavior,
+4. keeps deterministic decisions deterministic.
+
+---
+
+## 3. Contradictions and ambiguities resolved
+
+| ID | Tension | Resolution | Where |
+|---|---|---|---|
+| **C-01** ✅ | "Readiness updates ONLY after completed quiz evidence" vs. readiness includes "recency/decay". | **Product decision:** displayed readiness does **not** decrease merely because time passes. It changes only after assessment evidence or an official syllabus-model change. Internal retention and scheduling decay independently. Recency enters readiness only through evidence (D-04). | RDY-04, RDY-06, D-04 |
+| **C-02** | "<35% does NOT count as completed" vs. readiness updates only after "completed" evidence and "evidence over self-report". Ignoring failed attempts would hide real weakness. | Two concepts: a **submitted** attempt (always evidence) and a **qualifying** attempt (≥ 35%, clears debt). "Completed" in debt rules means qualifying. | Terminology, CMP-02/03 |
+| **C-03** | "Focus Mode" names two different features: the Exam Prep topic focus and the GDL intensity. | Renamed internally to **Topic Focus** (Exam Prep) and **GDL Focus Level** (Off / Light / Focused / Intensive). | MODE-05 |
+| **C-04** | Readiness includes "syllabus coverage", yet logging must not raise readiness. | Coverage = syllabus topics with **submitted assessment evidence**. Logged-only topics do not count. | RDY-03 |
+| **C-05** | A "hard ceiling of 20 minutes" vs. extended quizzes. | The ceiling applies to the **primary** quiz. Longer assessment is a separate, opt-in **extension** attempt, which keeps completion semantics clean. | TIME-02/03, EXT-* |
+| **C-06** ✅ | L3/L4 are defined as PYQ levels, but PYQs may be scarce and must never be fabricated. | **Product decision:** trusted non-PYQ exam-equivalent questions may provide L3/L4 evidence when official PYQs are insufficient. Provenance always distinguishes them, official PYQs remain the strongest signal, and a non-PYQ is never represented as a PYQ. Insufficiency rule and weights: D-03. | DIF-04, D-03 |
+| **C-07** | Exited topics are never automatically resurfaced, yet readiness applies decay. Decay would erode readiness with no path to recover it. | An exited LU's retention is **frozen at its exit value** for readiness until new manual-revision evidence arrives. | EXIT-02 |
+| **C-08** | A syllabus change alters readiness without quiz evidence. | Allowed as an explained **structural recomputation** (`syllabus_change` trigger). | RDY-06, SYL-02 |
+| **C-09** | "One primary quiz per day" vs. "keep encouraging debt toward zero". | Debt-clearing quizzes (confirmed with A-05). | DEBT-06, CAD-02 |
+| **C-10** | "Lock at 3 unfinished" vs. "one qualifying quiz unlocks", even if 3+ remain outstanding. | The lock is **event-based**: it engages on the increment that makes the count ≥ 3, releases on any qualifying quiz, and re-engages on the next increment while ≥ 3. | DEBT-04/05 |
+| **C-11** | The user can "switch" to Topic Focus, but Focus Mode must "not bypass the retention algorithm". | A Topic Focus quiz replaces the day's primary quiz. Due items it does not assess stay due and carry forward with delay applied. Critically overdue items may be included. | FOC-01..03 |
+| **C-12** | The baseline is "evidence", but the Day-21 cycle and exit presume logged learning. | The baseline seeds estimates at reduced weight. It does not start cycles, set anchors or count toward exit. | BASE-02/03 |
+| **C-13** | A critical prerequisite should be "strongly recommended first" vs. "never unnecessarily block". | Prerequisites are **never blocking**. The only hard gate in V1 is the debt lock. | PRQ-03 |
+| **C-14** | Strong topics may be tested early on prerequisite or exam-change evidence vs. exited topics are never resurfaced. | Early testing applies only to LUs **in the active cycle**. | STR-03, PRQ-05 |
+| **C-15** | One LU maps to multiple chapters. Could its evidence be double-counted? | Evidence contributes to each mapped topic's chapter. Overall readiness is computed from chapter readiness weighted by chapter importance, so no LU-level summation occurs. Revisit if calibration shows distortion. | RDY-03/04 |
+| **C-16** ✅ | "Extra-question performance counts as evidence" vs. "abandoning an extension has no consequence". | **Product decision:** answered responses from an abandoned extension count fully as evidence. Unanswered questions produce none. There is no penalty, and normal debt rules still apply if the primary was not completed. | EXT-04 |
+| **C-17** | "Take a quiz after logging" vs. the Day-1 first review. | A post-log (Day-0) quiz is valid evidence and may qualify, but does **not** replace the Day-1 review. | CAD-03 |
+| **C-18** | GDL may have quizzes, but has no PYQs and AI questions are not the fallback. There may be no question source at all. | GDL follows the normal sourcing hierarchy. When no suitable questions exist, MARS says so. The strategy is deferred (D-07). | GDL-05 |
+
+---
+
+## 4. Assumptions
+
+| ID | Assumption | Rationale |
+|---|---|---|
+| A-01 | A "day" is the user's local calendar day. Day 0 is the date of the logged learning that anchors the cycle. | Required for the ladder, debt and cadence. |
+| A-02 | Score = points earned / points possible. Negative marking is ignored when judging the 35% qualification. | Keeps completion simple and non-punitive. Exam-style marking can still inform readiness components. |
+| A-03 | V1 questions are auto-scorable (objective). | Deterministic scoring. Subjective grading would need AI judgment of correctness, which crosses the AI boundary. |
+| A-04 | **SyllabusTopic** is added as a supporting entity under Chapter. | The intake form asks for "syllabus topic(s)". LU mappings need an official unit finer than a chapter. |
+| A-05 ✅ | **Product decision:** one debt item = one unfinished required assessment. Debt-clearing quizzes are valid. A qualifying score (≥ 35%) clears the relevant item. Below 35% gives evidence but clears nothing. Three unresolved items trigger the lock. | Confirmed 2026-09-26. The "relevant item" rule is in DEBT-03. |
+| A-06 | The prerequisite graph is acyclic. | Needed for meaningful "learn X first" guidance. |
+| A-07 | Weak manual revision of an exited LU leads MARS to *recommend* re-entry. The student confirms. | Respects "no automatic resurfacing" and student control, while evidence still updates state. |
+| A-08 | Facts are append-only and derived state is recomputable by replay. | Supports explainability, parameter changes and audits. |
+| A-09 | AI-generated questions are excluded from Exam Prep quizzes in V1. | "Not the core fallback" plus quality over quantity. The most conservative reading. |
+| A-10 | LU *definitions* may be shared canonical structure. Per-student state is separate. | "MARS owns the canonical knowledge structure." The final choice is an implementation ADR. |
+| A-11 | The starting architecture is a modular monolith with strict module boundaries. | Smallest shape that enforces the boundaries. It is not a stack choice. |
+| A-12 | An extension counts as abandoned when the student leaves it or the local day closes. Its answered responses are applied at that point. | Needed to make C-16 deterministic. |
+| A-13 | Only a student's **first** response to a given question counts as mastery (and PYQ/exam-level) evidence. Repeats count for retention only. | Remembering a specific answer is not mastery. Protects L4 clearance integrity (D-03). |
+| A-14 | ~~A parameter-version change applies to a chapter's readiness at its next assessment.~~ **Superseded by decision C (Q-08):** a model/parameter version change triggers `model_version_change`, which recomputes readiness from stored immutable evidence. | — |
+| A-15 | Every quiz states what it was issued for (a required assessment or a specific debt item). The core resolves exactly that target and never infers one (no "oldest first" logic in the core). | Makes DEBT-03's "relevant item" explicit and deterministic. |
+
+---
+
+## 5. Deferred decisions
+
+| ID | Decision | Needed before |
+|---|---|---|
+| D-01 ✅ | Retention model → **designed**: [D-01_RETENTION_MODEL](DECISION_RECORDS/D-01_RETENTION_MODEL.md) | Retention engine implementation |
+| D-02 ✅ | Adaptive interval → **designed**: [D-02_ADAPTIVE_INTERVAL](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md) | Scheduling implementation |
+| D-03 ✅ | Mastery progression, L4 clearance, exit → **designed**: [D-03_MASTERY_MODEL](DECISION_RECORDS/D-03_MASTERY_MODEL.md) | Mastery implementation |
+| D-04 ✅ | Readiness model → **designed**: [D-04_READINESS_MODEL](DECISION_RECORDS/D-04_READINESS_MODEL.md) | Readiness implementation |
+| D-05 ✅ | Chapter importance and topic weights → **designed**: [D-05_CHAPTER_IMPORTANCE](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) | Readiness implementation |
+| D-06 | Mock-test readiness threshold | Post-quiz recommendation |
+| D-07 | GDL Focus Level presets. GDL question sourcing. | GDL implementation |
+| D-08 | Notification channels, cadence, caps, quiet hours | Notifications |
+| D-09 | Technology stack, persistence, hosting, LLM provider | Any code |
+| D-10 | Question bank acquisition, trusted-source list, licensing | Question Bank ingestion |
+| D-11 | Journey lifecycle: ending, switching, and behavior after the attempt date passes | Journey management |
+| D-12 | Behavior when the attempt date falls before Day 21 for recently learned LUs | Scheduling near the exam |
+| D-13 | `DIFFICULTY_CALIBRATION_MIN_N` and the calibration method | Difficulty calibration |
+| D-14 | Learning-source recommendation scope and data | Recovery / recommendations |
+| D-15 | Per-question time estimation model | Quiz Selection |
+| D-16 | `MAX_IMMEDIATE_RETRIES` | Low-score recovery |
+| D-17 | Multiple concurrent exam journeys (post-V1) | V2 |
+| D-18 | Authentication, privacy, data retention | Any user-facing release |
+| D-19 | Syllabus versioning beyond a single active-version pointer | Only if V1 proves insufficient |
+| D-20 | Baseline assessment time budget and composition | Baseline implementation |
+| D-21 | Learning-depth scale values | Intake form |
+| D-22 ✅ | Deterministic core language/runtime → **decided**: [D-22_CORE_LANGUAGE](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) (TypeScript, Node 24, no runtime deps) | Core implementation |
+
+`BASELINE_EVIDENCE_WEIGHT` (0.5) is now set in D-03. `READINESS_DECAY_RECOMPUTE` was removed by the C-01 decision. Remaining *TBD* parameters (`PREREQ_WEAK_THRESHOLD`, `REPEATED_FAILURE_COUNT`, `MAX_OVERDUE_TOLERANCE_DAYS`, `L4_DIFFICULTY_CUTOFF`) are listed in the parameter registry in [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) §3.
+
+## 5a. Decision records
+
+| Record | Model | Key parameters (provisional) |
+|---|---|---|
+| [D-01](DECISION_RECORDS/D-01_RETENTION_MODEL.md) | Half-life forgetting R(t) = 2^(−Δt/H) plus evidence-smoothed demonstrated retention D | R_TARGET 0.80, H0 ≈ 3.106 d (derived), G_MAX 3, G_MIN 0.5, K_PRIOR 2 |
+| [D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md) | I = round(0.3·ladder + 0.7·H·log2(1/R_TARGET)) plus ordered constraints | Ladder gaps [1,2,4,14], I_MAX 60, overconfidence target 0.85 |
+| [D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) | Per-level evidence windows, smoothed accuracy, retention gate, 2-day rule at exam level, hysteresis | θ 0.70, θ_REGRESS 0.50, N_MIN [2,2,3,3], exam-equivalent weight 0.8 |
+| [D-04](DECISION_RECORDS/D-04_READINESS_MODEL.md) | Topic quality → chapter (Coverage × Quality) → importance-weighted overall. No clock input. | Weights R .30, M .25, P .20, X .15, A .10. N_FULL 3. |
+| [D-22](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) | Core language/runtime: TypeScript, Node 24, no runtime dependencies | — |
+| [D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) | mean(official, PYQ), with fallbacks official → PYQ (floored) → uniform | PYQ_MIN_YEARS 3, window 10, MAPPING_MIN 0.80, FLOOR 0.5/N |
+
+---
+
+## 6. Traceability review (product definition → docs)
+
+| Product rule | Captured in |
+|---|---|
+| MARS is not a content platform / tutor / flashcards / quiz generator / chatbot / timer | VISION §5 |
+| One active exam journey. Official authority is truth. No invented syllabus. | MODE-02/03, JRN-03, AI_BOUNDARIES §3 |
+| Out-of-syllabus learning → GDL with approval. GDL Focus Level. | MODE-04, GDL-* |
+| Logging never raises readiness | LOG-04, RDY-06, DOMAIN invariant 1 |
+| Intake fields. Time not required. Confidence optional and predictive. | LOG-01, CONF-* |
+| LU ≠ chapter. n:m mapping. MARS owns structure. Bounded student choice. | KN-01..03, LOG-03 |
+| Chapter-level reporting | KN-03, RDY-03, DESIGN §2 |
+| Prerequisites: critical/non-critical, explain, never block, don't re-test strong | PRQ-01..05 |
+| Deterministic retention. 30/70. Day 1/3/7/21. Missed → rescheduled. Min Day 21. | RET-*, SCH-01..06 |
+| L1–L4. No exit on one answer. Exit after Day 21 + L4. No hidden maintenance. Manual revision. | DIF-03, MAS-*, EXIT-* |
+| PYQ > trusted DB > practice. PYQs distinguishable. Never fabricate. Smaller quiz on scarcity. AI questions not the fallback. | QS-01..05 |
+| Difficulty: source > AI > calibration. No single-student redefinition. | DIF-01/02 |
+| Adaptive selection pipeline. Adaptive count. | QZ-01..04 |
+| <15 min typical. 20 min ceiling. Ask for longer. "I have more time". | TIME-01..04 |
+| Extension evidence. Repetition rules. Abandon semantics. | EXT-01..05 |
+| Topic Focus preserves retention integrity | FOC-01..03 |
+| 35% qualifying. Not mastery. | CMP-02..04 |
+| Low-score recovery. Immediate retry. Escalation on repeated failure. | REC-01..04 |
+| Debt accumulates. Lock at 3. One qualifying quiz unlocks. Nudges toward zero. | DEBT-01..09 |
+| Strong topics deprioritized. Early testing only on meaningful evidence. | STR-01..03 |
+| ~3 days tolerable. Delay affects the raw component. | SCH-03/04 |
+| Readiness composite, importance-weighted. Hierarchy. Visible components. Main weakness. | RDY-01..04 |
+| Importance = mean(official, PYQ). Official baseline if PYQ weak. No uncertainty shown. | RDY-05 |
+| Dashboard priorities | DASH-01/02 |
+| Post-quiz content. Positive pressure. | POST-01/02, DESIGN §5 |
+| Optional baseline. Strongly recommended. Recalibrated. Log immediately. | JRN-02, BASE-* |
+| Syllabus updates. Keep history. No over-engineering. | SYL-01..04 |
+| AI boundaries. Validate / provenance / reject / retry / version. | AI_BOUNDARIES §2–4, ARCH §6 |
+| Twelve principles | PRODUCT_PRINCIPLES |
+
+**Review result:** all product rules in the source definition are captured. No speculative features were added beyond those listed as assumptions (A-*) needed to make stated rules precise. All documents use the same terminology and rule IDs.
+
+---
+
+## 7. Questions for the product owner
+
+### Resolved (2026-09-26)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-01 | C-01: may readiness decay with time? | No. It changes only with assessment evidence or an official syllabus-model change. |
+| Q-02 | C-06: may non-PYQ questions give L3/L4 evidence? | Yes, when official PYQs are insufficient. Provenance is always distinct, and PYQs remain the strongest signal. |
+| Q-03 | C-16: do answers from an abandoned extension count? | Yes, fully. Unanswered questions give nothing, and there is no penalty. |
+| Q-04 | A-05: debt-item definition? | One item per unfinished required assessment. Debt-clearing quizzes are valid. Lock at 3. |
+| Q-05 | Do answered responses from an abandoned primary attempt count? | **Decision E:** yes, as evidence. The attempt stays unfinished, and its debt item stays unresolved (CMP-05). |
+| Q-06 | Ladder checkpoints as hard ceilings? | **Decision A:** yes, as ceilings in calibration mode (a ParameterSet property, on in V1). They end only via a new model version, never per student (SCH-07, D-02 C5a). |
+| Q-07 | Exit when no L3/L4 questions exist? | **Decision F:** no exit. Flagged as a content gap. The requirement is never lowered and PYQs are never fabricated (D-03). Exam-equivalent fallback as in C-06. |
+| Q-08 | Readiness under a new model/parameter version? | **Decision C:** `model_version_change` trigger. Recomputed from stored immutable evidence (D-04 §3.6). |
+| Q-09 | Does new PYQ data change displayed readiness? | **Decision D:** not by itself. It updates the bank and importance inputs, and takes effect at the next assessment with a reason code (D-05 §3.6). |
+| — | Mastery skipping levels (raised during implementation planning) | **Decision B:** at most +1 level per assessment event. No skipping (D-03 §3.3). |
+| — | Time units | **Decision G:** whole local calendar days. No fractional days in the core. Timezones stay outside the core (D-01 §4). |
+
+### Open (raised during implementation reconciliation, 2026-09-27). These block the affected modules.
+
+| ID | Type | Issue | Proposed resolution (not yet applied) |
+|---|---|---|---|
+| Q-10 | **Contradiction** (D-03 internal) | §3.4 evaluates regression "after each event" over *all* windows j ≤ L and on D < 0.50. A stale failing window, or D rising but still below 0.50, therefore regresses the level on an **all-correct** event. This violates D-03 invariant 2 ("a correct response never lowers the level") and D-04 invariant 4. The order of advancement vs. regression within one event is also unspecified. | (a) Window regression at level j fires only when **this event** adds an incorrect first-time response at level j (the mirror image of A6). Retention-gate regression fires only when D **decreased** in this event and D' < 0.50. (b) Order: regression is evaluated first. If it fires, no advancement in the same event. The thresholds, one-level cap and hysteresis are unchanged. |
+| Q-11 | Gap (D-05) | Official weightage covering only **some** chapters (neither complete chapter-level nor section-level) is undefined. | Official is "available" only if it covers every active chapter (chapter or section level). Otherwise it is treated as unavailable (`IMP_OFFICIAL_INCOMPLETE`) and flagged for catalog review. |
+| Q-12 | Gap (D-05 §3.5) | Topic-level PYQ share computation, and whether §3.3 (neutral share for new items) applies to topics, are unspecified. | Topic share = mean over qualifying years in which the chapter has mapped marks of (topic marks / chapter marks), mirroring the chapter rule. §3.3 applies at topic level too. |
+| Q-13 | Gap (DEBT-05) | "One qualifying quiz unlocks" does not say which attempt kinds count. | An attempt unlocks only if it qualifies **and** resolves a required assessment or debt item (primary, topic focus, retry, debt-clearing). Extensions, baseline and post-log quizzes never unlock (consistent with EXT-05). |

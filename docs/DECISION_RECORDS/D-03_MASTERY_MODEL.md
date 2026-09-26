@@ -1,0 +1,279 @@
+# D-03 — Mastery Progression and Level-4 Exit
+
+> **Status:** Accepted (design). Parameter values are provisional until calibrated.
+> **Amended 2026-09-26:** at most +1 level per assessment event, with no level skipping (decision B). No exit without qualifying L3/L4 evidence, and content gaps are flagged (decision F).
+> **Rules served:** DIF-03, DIF-04 (C-06 resolved), MAS-01…04, EXIT-01…03, BASE-02/03, STR-01, CMP-04.
+> **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (demonstrated retention D, the retention gate). **Consumed by:** [D-02](D-02_ADAPTIVE_INTERVAL.md) (exit confirmation), [D-04](D-04_READINESS_MODEL.md) (mastery component), and quiz selection (target level).
+> **Date:** 2026-09-26
+
+---
+
+## Context
+
+Each LU progresses through four levels of demonstrated capability:
+
+| Level | Name | Eligible question sources |
+|---|---|---|
+| L1 | Conceptual | Trusted databases, practice material |
+| L2 | Problem-based | Trusted databases, practice material |
+| L3 | PYQ | **Official PYQs**. Trusted **exam-equivalent** questions only when official PYQs are insufficient (C-06). |
+| L4 | Tough exam-level PYQ | Same as L3, at high difficulty |
+
+Product constraints:
+- Progression depends on retention **and** demonstrated performance.
+- One difficult correct answer is never enough.
+- Exit requires the Day-21 minimum **and** clearing L4 after it.
+- 35% is completion, not mastery.
+- Official PYQs are the strongest exam-specific signal, and non-PYQs are never represented as PYQs.
+
+## Decision
+
+A **per-level evidence window** with a **smoothed accuracy threshold**, **minimum weighted evidence**, a **retention gate**, a **distinct-days requirement** at exam level, and **hysteresis** for regression.
+
+Why this shape:
+- It is fully explainable. "You've shown Level 3 on 3 PYQs across 2 days with 80% (adjusted) accuracy."
+- It is testable with small fixtures and needs no fitted parameters.
+- Alternatives (item-response-theory ability estimates, Bayesian knowledge tracing) need calibrated item parameters MARS does not yet have, and are hard to explain. Revisit after calibration (§14).
+
+---
+
+## 1. Inputs
+
+| Input | Description |
+|---|---|
+| Responses mapped to the LU | Question level ℓ(q) ∈ {1..4}, correctness c, source type (`official_pyq` / `trusted` / `practice`), `exam_equivalent` flag, local date, attempt kind (baseline?), mapping multiplicity m, and whether this is the student's **first** response to that question |
+| D | Demonstrated retention (D-01) |
+| Cycle anchor date (Day 0) | RevisionSchedule |
+| LU status | `active` / `exited` / `inactive` |
+| Bank availability | The highest level for which the bank has *any* eligible question for this LU (`ℓ_avail`), and the count of unseen official PYQs per level |
+
+## 2. Outputs
+
+- `level ∈ {0,1,2,3,4}` (0 = nothing demonstrated yet). The level is the stored state: "level ℓ attained" ⇔ `ℓ ≤ level`.
+- `l4_cleared` (= level 4 attained) and `l4_cleared_at`
+- `exit_eligible` / exit event
+- Mastery score for readiness: `M = level / max(1, ℓ_avail)` (§3.6)
+- **Target level** for selection: `min(level + 1, 4)`, and occasionally `level` for consolidation (selection policy)
+- Reason codes (§9)
+
+## 3. Formulation
+
+### 3.1 Evidence weight per response
+
+```
+v = (1/m) × s(ℓ, source) × (baseline ? BASELINE_EVIDENCE_WEIGHT : 1)
+
+s(ℓ ∈ {1,2}, any eligible source)        = 1.0
+s(ℓ ∈ {3,4}, official_pyq)               = 1.0
+s(ℓ ∈ {3,4}, trusted exam_equivalent)    = SRC_EXAM_EQUIV = 0.8
+s(ℓ ∈ {3,4}, practice)                   = not eligible (produces no L3/L4 evidence)
+```
+
+- **Only the student's first response to a given question counts** as mastery evidence. Remembering a specific answer is not mastery. Repeats still count for retention (D-01).
+- Baseline evidence counts at half weight and **never** toward L4 (BASE-03).
+
+### 3.2 When exam-equivalent questions may be used (the C-06 insufficiency rule)
+
+For LU u and level ℓ ∈ {3,4}, official PYQs are **insufficient** when:
+
+```
+unseen_official_pyqs(u, ℓ) < slots the selector wants for (u, ℓ) in this quiz
+```
+
+Only then may trusted exam-equivalent questions fill the remaining slots. Provenance is stored per response and is always shown to the student ("Exam-level practice question", never "PYQ").
+
+### 3.3 Level attainment
+
+For each level ℓ, take the **window**: the most recent `N_WINDOW = 6` first-time responses at level ℓ for the LU.
+
+```
+V_ℓ   = Σ v                          (weighted evidence in window)
+acc_ℓ = (Σ v·c + 1) / (V_ℓ + 2)      (Laplace-smoothed accuracy: one phantom right, one phantom wrong)
+days_ℓ = number of distinct local days in the window with ≥ 1 correct response
+```
+
+Level ℓ is **attained** when all of these hold:
+
+| # | Criterion | Purpose |
+|---|---|---|
+| A1 | `V_ℓ ≥ N_MIN[ℓ]`, where N_MIN = [2, 2, 3, 3] for L1..L4 | Enough evidence |
+| A2 | `acc_ℓ ≥ θ = 0.70` | Proficient performance at that level |
+| A3 | `D ≥ θ = 0.70` | Retention gate: progression depends on retention |
+| A4 | ℓ ≥ 3 ⇒ `days_ℓ ≥ 2` | Exam-level competence shown on separate occasions |
+| A5 | ℓ = 4 ⇒ window excludes baseline responses | BASE-03 |
+| A6 | Attainment is evaluated only on an event that contains a **correct** first-time response at level ℓ | Incorrect answers can never raise a level |
+
+**Advancement is at most +1 per assessment event (decision B):**
+
+```
+qualified = { ℓ > L : ℓ meets A1–A6 on this event }
+L_adv     = qualified non-empty ? L + 1 : L
+```
+
+There is no level skipping. Evidence that meets the criteria of a level above `L + 1` justifies exactly one step. The student reaches the higher level over subsequent events, each of which must itself meet A1–A6 (including A6: a correct first-time response at that level in that event).
+
+### 3.4 Regression (hysteresis)
+
+After each event, for the current level `L`:
+
+```
+if ∃ j ≤ L with V_j ≥ N_MIN[j] and acc_j < θ_REGRESS (0.50):  L' = max(j − 1, L − 1)
+elif D < θ_REGRESS:                                           L' = L − 1
+clear attained[k] for all k > L'
+```
+
+- There is a gap between attaining (≥ 0.70) and losing (< 0.50) a level. This prevents flapping on noise.
+- Regression is at most **one level per event**. Repeated evidence continues it (MAS-03).
+- Exited LUs never regress automatically. Manual-revision evidence can regress them (EXIT-03).
+
+### 3.5 L4 clearance and exit
+
+`l4_cleared ⇔ attained[4]`. It needs ≥ 3 weighted first-time L4 responses, smoothed accuracy ≥ 0.70, correct answers on ≥ 2 distinct days, D ≥ 0.70, and no baseline evidence. **A single correct L4 answer can never clear.**
+
+**Exit** (EXIT-01) is evaluated after every evidence event. The LU exits when **all** hold:
+
+| # | Condition |
+|---|---|
+| E1 | `l4_cleared` after this event |
+| E2 | Event local date ≥ anchor + 21 (the Day-21 minimum) |
+| E3 | This event contains ≥ 1 first-time L4 response for the LU, with **event** weighted accuracy `Σv·c / Σv ≥ θ` at L4: a successful L4 clearance **after** Day 21 |
+| E4 | The LU is `active` (mapped to the active syllabus) |
+
+After exit: no automatic resurfacing, D-01 state frozen, and mastery frozen at L4 (EXIT-02).
+
+### 3.6 Mastery score (for D-04)
+
+```
+M = level / max(1, ℓ_avail)        (capped at 1)
+```
+
+`ℓ_avail` is the highest level for which the bank has any eligible question for the LU. If a topic has no exam-level questions at all, the student is not penalized for a content gap they cannot close. The gap is reported as a content issue instead (§11).
+
+## 4. Normalization
+
+- `v ∈ (0, 1]`. `acc_ℓ, D, θ ∈ [0,1]`. `M ∈ [0,1]`.
+- Question levels are assigned at ingestion by deterministic rules (source metadata: official PYQ → L3, or L4 if its normalized difficulty ≥ `L4_DIFFICULTY_CUTOFF`). AI can only propose level refinements for review.
+
+## 5. Boundary conditions
+
+| Case | Behavior |
+|---|---|
+| No evidence | Level 0, M = 0, shown as "not yet demonstrated". |
+| Criteria for several levels met in one event | Advance exactly one level (decision B). |
+| D undefined (no retention evidence yet) | A3 fails. No attainment until D exists. |
+| Exactly θ = 0.70 | Passes (≥). Exactly 0.50 does not regress (<). |
+| LU has no L3/L4 questions at all | Max level = 2, `ℓ_avail = 2`, M can still reach 1. **No exit possible**: exit requires qualifying L4 evidence, and the requirement is never lowered or bypassed. Flagged as a content gap (`MAS_CONTENT_GAP_NO_EXAM_LEVEL`). PYQs are never fabricated to close it (decision F). |
+| Quiz score ≥ 35% but level criteria not met | Qualifies for debt purposes. Mastery unchanged (CMP-04). |
+
+## 6. Minimum-data behavior
+
+Nothing is inferred without evidence. Before N_MIN is reached at a level, the smoothed accuracy is shown as "building evidence" (e.g. "2 of 3 exam-level answers needed"). Baseline evidence (half weight) can contribute toward L1–L3 early, one level per event, but never toward L4.
+
+## 7. Evolution over repeated assessments
+
+A typical path follows the retention ladder. L1/L2 are usually attained in the Day 1–3 reviews, L3 around Days 7–17, and L4 at or after Day 21 (Example 1). Strong students advance one level per assessment event and never skip. Weak students stay at their level (the selector keeps targeting `level + 1` with adjusted difficulty, and REC-03 escalates after repeated failure).
+
+## 8. Missed assessments
+
+Missed assessments produce no evidence and never change mastery. Time alone never lowers a level (C-01). Delay can matter only through the retention gate: a late review with poor recall lowers D (D-01), which can block attainment or, if D < 0.50, regress one level.
+
+## 9. Reason codes
+
+| Code | Template |
+|---|---|
+| `MAS_LEVEL_ATTAINED` | "Level {ℓ} reached on {lu}: {n} answers, {acc}% adjusted accuracy." |
+| `MAS_ADVANCEMENT_CAPPED` | "Your results meet Level {ℓ}; levels advance one step per assessment — now Level {L+1}." |
+| `MAS_NEEDS_MORE_EVIDENCE` | "{k} more Level-{ℓ} answers needed." |
+| `MAS_NEEDS_SECOND_DAY` | "Exam-level results need confirming on another day." |
+| `MAS_RETENTION_GATE` | "Retention ({D}%) must reach 70% before moving up." |
+| `MAS_REGRESSED` | "Recent Level-{j} results dropped below 50% — back to Level {L'}." |
+| `MAS_EXAM_EQUIVALENT_USED` | "Not enough unseen official PYQs — exam-level practice questions were used (not PYQs)." |
+| `MAS_L4_CLEARED` | "Level 4 cleared." |
+| `MAS_EXIT_WAITING_DAY21` | "Level 4 cleared — one successful exam-level check on or after Day 21 will lock this in." |
+| `MAS_EXITED` | "Locked in. MARS won't quiz you on this again unless you choose to." |
+| `MAS_CONTENT_GAP_NO_EXAM_LEVEL` | Internal/ops: no L3/L4 questions exist for this LU. |
+
+## 10. Worked examples
+
+Assume D ≥ 0.70 throughout unless stated. Weights v = 1 unless noted.
+
+**Example 1: normal path to exit** (anchor Day 0, all PYQs official).
+
+| Day | New first-time evidence | Window status after the event | Level |
+|---|---|---|---|
+| 1 | L1: 3/3 correct. L2: 1/1 correct. | L1: V=3, acc=(3+1)/5=**0.80** ✓. L2: V=1 < 2. | **L1** |
+| 3 | L2: 2/3 correct | L2: V=4, acc=(3+1)/6=0.667 ✗ | L1 |
+| 7 | L2: 2/2 correct. L3: 1/1 correct. | L2: V=6, acc=(5+1)/8=**0.75** ✓. L3: V=1 < 3. | **L2** |
+| 17 | L3: 2/2 correct. L4: 1/1 correct. | L3: V=3, acc=0.80, days {7,17} ✓ | **L3** |
+| 32 | L4: 2/2 correct | L4: V=3, acc=(3+1)/5=0.80, days {17,32} ✓ → **L4 cleared**. E2: 32 ≥ 21 ✓. E3: event L4 accuracy 2/2 ✓. | **L4 → EXIT** |
+
+**Example 2: one lucky answer, or one lucky session, never clears.**
+- Day 5, one L4 PYQ correct: V = 1 < 3, acc = 2/3 = 0.667 → not cleared.
+- Day 5, three L4 PYQs all correct in one session: V = 3, acc = 0.80, but days = 1 → fails A4.
+- Days 5 and 9, 2 of 3 correct: acc = (2+1)/5 = **0.60** < 0.70 → not cleared. With 4 of 5 correct: acc = 5/7 = **0.714** ✓.
+- If cleared on Day 9: no exit yet (E2). D-02 constraint C6 schedules the next review on Day 21. Exit happens then if an L4 check succeeds (E3).
+
+**Example 3: PYQ scarcity (C-06).** The LU has only one unseen official L4 PYQ.
+
+| Evidence | V | Weighted correct | acc | Days | Cleared? |
+|---|---|---|---|---|---|
+| Day 14: PYQ ✓ (1.0) + exam-equivalent ✓ (0.8). Day 22: 2 exam-equivalent ✓ (0.8 each). | 3.4 | 3.4 | (3.4+1)/5.4 = **0.815** | 2 | ✓ → exit on Day 22 (E2, E3 ✓) |
+| Only 3 exam-equivalent ✓ on two days | 2.4 | 2.4 | 0.773 | 2 | ✗ (V < 3). A 4th is needed. |
+| 4 exam-equivalent ✓ on two days | 3.2 | 3.2 | **0.808** | 2 | ✓ |
+
+The PYQ Performance metric (D-04) counts **only** the one official PYQ.
+
+**Example 4: regression with hysteresis** (L3 student, L3 window of 6, newest last).
+- `[1,1,1,0,0,0]`: acc = (3+1)/8 = **0.50** → not < 0.50, stays L3.
+- `[1,1,0,0,0,0]`: acc = (2+1)/8 = **0.375** < 0.50 → **L2** (one level).
+- Another bad event at L2 next week can take it to L1. It never drops two levels in one event.
+
+**Example 5: 35% ≠ mastery.** A quiz at 40% qualifies and clears debt. For the LU, L2 evidence of 2/5 correct gives acc = 3/7 = 0.43, which is below 0.50. If the LU was at L2, this regresses it to L1, even though the quiz "counted".
+
+## 11. Failure modes
+
+| Failure mode | Mitigation |
+|---|---|
+| Question level mislabeled (e.g. an easy PYQ tagged L4) | Deterministic level rules from source metadata. Global difficulty calibration (DIF-02). Relabeling triggers replay. |
+| PYQ pool exhausted for an LU | Exam-equivalent fallback (§3.2), with more evidence required through weights. |
+| No exam-level questions at all | The LU cannot exit, and M is normalized by `ℓ_avail`. Surfaced as a content gap for question-bank work. The exit requirement is never lowered (decision F). |
+| Memorized repeat questions | Only first responses count. |
+| Old exam-level successes | The window is count-based, but exit needs a fresh post-Day-21 success (E3). |
+| Flapping around thresholds | Hysteresis gap of 0.20. One level per event. |
+| Guessing on L3/L4 multiple choice | N_MIN, smoothing, and the distinct-days rule. |
+
+## 12. Invariants
+
+1. `level ∈ {0..4}`. It changes only on evidence events (never time, logging, confidence or AI).
+2. A correct response never lowers the level. An incorrect response never raises it (A6).
+3. L4 is never cleared with `V_4 < 3`, with correct answers on fewer than 2 distinct days, or with baseline evidence.
+4. No exit before Day 21. Every exit has an L4 success event dated on or after Day 21.
+5. Exited LUs are never automatically resurfaced or regressed.
+6. At most one level of regression per event.
+6a. At most one level of **advancement** per event. No level is skipped (`level' ≤ level + 1`).
+6b. No exit without qualifying L4 evidence. An LU without L3/L4 questions never exits.
+7. Non-PYQ responses never contribute to PYQ-specific metrics and are never labeled PYQ.
+8. Only first responses to a question count toward mastery.
+9. Deterministic replay gives identical levels and exit dates.
+
+## 13. Parameters
+
+| Parameter | Value | Rationale |
+|---|---|---|
+| `θ` (attain) | 0.70 | A common "proficient" bar, well above the 35% completion floor. One uniform bar is simplest to explain. Higher levels are harder in absolute terms because their questions are harder. |
+| `θ_REGRESS` | 0.50 | Hysteresis gap of 0.20. Below 50% at a level is clear evidence of loss. |
+| `N_WINDOW` | 6 | About 2–3 sessions of level evidence. Recent enough to reflect the current state, and large enough to smooth noise. |
+| `N_MIN` | [2, 2, 3, 3] | Two answers for basics. Three for exam level, so one lucky answer or pair cannot pass (with smoothing, 3/3 gives 0.80 and 2/3 gives 0.60). |
+| Distinct days (L3, L4) | 2 | Excludes single-session luck or short-term familiarity. |
+| `SRC_EXAM_EQUIV` | 0.8 | Preserves the strict ordering "official PYQ > exam-equivalent" while allowing progression when PYQs are scarce. One PYQ ≈ 1.25 exam-equivalent questions: 4 exam-equivalent answers replace 3 PYQs. |
+| `BASELINE_EVIDENCE_WEIGHT` | 0.5 | Baseline precedes the learning. Two baseline answers equal one post-learning answer, so it is recalibrated quickly (BASE-02). |
+| `L4_DIFFICULTY_CUTOFF` | TBD with question-bank ingestion (D-10) | Depends on each source's difficulty scale. |
+
+## 14. What must NOT be delegated to an LLM
+
+- Deciding correctness, evidence weights, levels, attainment, regression, L4 clearance or exit
+- Deciding that official PYQs are "insufficient"
+- Labeling a question as an official PYQ, or labeling its level (AI may propose level refinements for human or deterministic review only)
+- Treating an AI-generated question as exam-equivalent (AI-generated questions are excluded in V1, QS-05)
+
+An LLM may phrase the reason codes.
