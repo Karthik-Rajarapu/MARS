@@ -6,15 +6,15 @@ import { deepFreeze } from '../internal/freeze.js';
 
 export const REASON_TEMPLATES = deepFreeze({
   // D-01 retention
-  RET_FIRST_EVIDENCE: 'First evidence for this learning unit: {accuracyPercent}% recalled.',
-  RET_STRENGTHENED: 'Strong recall ({accuracyPercent}%): memory now lasts longer (half-life {previousHalfLifeDays} → {halfLifeDays} days).',
+  RET_FIRST_EVIDENCE: 'First evidence for this learning unit: {accuracy|percent}% recalled.',
+  RET_STRENGTHENED: 'Strong recall ({accuracy|percent}%): memory now lasts longer (half-life {previousHalfLifeDays|days} → {halfLifeDays|days} days).',
   RET_STRENGTHENED_AFTER_DELAY: 'Recalled well after {elapsedDays} days: extra strengthening.',
   RET_EARLY_REVIEW_REDUCED_GAIN: 'Reviewed early: smaller strengthening.',
   RET_HELD: 'Recall on target: memory strength unchanged.',
-  RET_WEAKENED: 'Recall ({accuracyPercent}%) was below target: reviewing sooner.',
+  RET_WEAKENED: 'Recall ({accuracy|percent}%) was below target: reviewing sooner.',
   RET_SAME_DAY_NO_GROWTH: 'Same-day practice counts as evidence but does not lengthen intervals.',
-  RET_HALF_LIFE_CAPPED: 'Memory half-life capped at {halfLifeDays} days.',
-  RET_HALF_LIFE_FLOORED: 'Memory half-life floored at {halfLifeDays} days.',
+  RET_HALF_LIFE_CAPPED: 'Memory half-life capped at {halfLifeDays|days} days.',
+  RET_HALF_LIFE_FLOORED: 'Memory half-life floored at {halfLifeDays|days} days.',
   RET_FROZEN_EXITED: 'Locked in: not automatically reviewed.',
   RET_MANUAL_REVISION_EVIDENCE: 'Manual revision updated a locked-in learning unit.',
 

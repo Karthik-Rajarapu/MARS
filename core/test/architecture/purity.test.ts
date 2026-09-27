@@ -66,8 +66,9 @@ describe('deterministic core purity', () => {
 
   it('keeps model constants inside the ParameterSet (no numeric literals other than 0 and 1 elsewhere)', () => {
     // Allowed homes for other numbers: the ParameterSet itself, calendar arithmetic,
-    // and the DIF-03 level taxonomy (structural definitions, not tunable model values).
-    const allowed = new Set(['parameters/parameterSetV1.ts', 'parameters/validate.ts', 'domain/localDate.ts', 'domain/levels.ts']);
+    // the DIF-03 level taxonomy (structural definitions, not tunable model values), and
+    // presentation formatting of reason text (percent scale, decimals), which never feeds a model.
+    const allowed = new Set(['parameters/parameterSetV1.ts', 'parameters/validate.ts', 'domain/localDate.ts', 'domain/levels.ts', 'explain/format.ts']);
     const offenders: string[] = [];
     for (const file of sourceFiles) {
       if (allowed.has(file.path)) continue;
@@ -103,17 +104,22 @@ describe('package boundaries', () => {
       'compareLocalDates',
       'daysBetween',
       'debtItemId',
+      'demonstratedRetention',
       'exam',
       'examId',
       'explained',
       'formatLocalDate',
+      'freezeRetentionAtExit',
       'fromDayNumber',
+      'initialHalfLifeDays',
+      'initialRetentionState',
       'isExamLevel',
       'isSameLocalDay',
       'learningUnit',
       'learningUnitId',
       'localDate',
       'parseLocalDate',
+      'predictedRecall',
       'question',
       'questionId',
       'questionSource',
@@ -128,6 +134,7 @@ describe('package boundaries', () => {
       'syllabusTopic',
       'syllabusTopicId',
       'toDayNumber',
+      'updateRetention',
       'validateParameterSet',
     ]);
   });

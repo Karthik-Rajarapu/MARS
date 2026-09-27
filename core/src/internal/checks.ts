@@ -15,3 +15,7 @@ export function isNonNegativeInteger(value: number): boolean {
 export function hasDuplicates(values: readonly string[]): boolean {
   return new Set(values).size !== values.length;
 }
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}

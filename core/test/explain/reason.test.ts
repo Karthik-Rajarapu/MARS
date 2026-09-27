@@ -16,6 +16,17 @@ describe('Reason', () => {
     assert.match(reason('SCH_LADDER_STEP', { stage: 2 }).explanation, /\{intervalDays\}/);
   });
 
+  it('formats raw numeric params for presentation only: {x|percent} and {x|days}', () => {
+    const r = reason('RET_STRENGTHENED', { accuracy: 0.9, previousHalfLifeDays: 3.1062837, halfLifeDays: 6.2125674 });
+    assert.equal(r.explanation, 'Strong recall (90%): memory now lasts longer (half-life 3.1 → 6.2 days).');
+    // params stay raw machine values; formatting never changes them
+    assert.equal(r.params['accuracy'], 0.9);
+  });
+
+  it('leaves a placeholder visible when its format does not apply', () => {
+    assert.match(reason('RET_WEAKENED', { accuracy: 'n/a' }).explanation, /\{accuracy\|percent\}/);
+  });
+
   it('rejects non-finite numeric parameters', () => {
     assert.throws(
       () => reason('SCH_LADDER_STEP', { stage: Number.NaN, intervalDays: 4 }),

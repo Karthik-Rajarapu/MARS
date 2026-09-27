@@ -1,5 +1,6 @@
 import { DomainValidationError } from '../domain/errors.js';
 import type { ParameterSet } from '../parameters/parameterSet.js';
+import { formatReasonParam } from './format.js';
 import { REASON_TEMPLATES } from './reasonCodes.js';
 import type { ReasonCode } from './reasonCodes.js';
 
@@ -22,13 +23,19 @@ export interface Explained<T> {
   readonly modelVersion: string;
 }
 
-const PLACEHOLDER = /\{(\w+)\}/g;
+/** `{name}` or `{name|format}` (see format.ts). */
+const PLACEHOLDER = /\{(\w+)(?:\|(\w+))?\}/g;
 
-/** Fills a code's template from params. Unknown placeholders are left visible, never invented. */
+/**
+ * Fills a code's template from params. A placeholder whose param is missing, or whose
+ * format does not apply, is left visible. Text is never invented.
+ */
 export function renderReasonExplanation(code: ReasonCode, params: ReasonParams): string {
-  return REASON_TEMPLATES[code].replace(PLACEHOLDER, (placeholder, name: string) =>
-    Object.hasOwn(params, name) ? String(params[name]) : placeholder,
-  );
+  return REASON_TEMPLATES[code].replace(PLACEHOLDER, (placeholder, name: string, format: string | undefined) => {
+    const value = params[name];
+    if (!Object.hasOwn(params, name) || value === undefined) return placeholder;
+    return formatReasonParam(value, format) ?? placeholder;
+  });
 }
 
 export function reason(code: ReasonCode, params: ReasonParams = {}): Reason {

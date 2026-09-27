@@ -95,6 +95,18 @@ export type { ReasonCode } from './explain/reasonCodes.js';
 export { explained, reason, renderReasonExplanation } from './explain/reason.js';
 export type { Explained, Reason, ReasonParams, ReasonParamValue } from './explain/reason.js';
 
+// D-01 retention model
+export {
+  demonstratedRetention,
+  freezeRetentionAtExit,
+  initialHalfLifeDays,
+  initialRetentionState,
+} from './retention/state.js';
+export type { RetentionState } from './retention/state.js';
+export { predictedRecall } from './retention/recall.js';
+export { updateRetention } from './retention/update.js';
+export type { RetentionEventSummary, RetentionEvidenceEvent, RetentionUpdate } from './retention/update.js';
+
 // Evidence contracts
 export type {
   AnsweredQuestionHistory,
