@@ -18,7 +18,7 @@ The docs are authoritative. Read the relevant ones before changing anything:
 | [docs/DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md) | Experience and information hierarchy |
 | [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) | Module boundaries, data flow, parameter registry |
 | [docs/FOUNDATION_AUDIT.md](docs/FOUNDATION_AUDIT.md) | Resolved contradictions (C-*), assumptions (A-*), deferred decisions (D-*) |
-| [docs/DECISION_RECORDS/](docs/DECISION_RECORDS/) | Deterministic models and other decisions (D-01…D-05 so far) |
+| [docs/DECISION_RECORDS/](docs/DECISION_RECORDS/) | Deterministic models (D-01…D-05) and the core language (D-22) |
 
 If code and docs disagree, the docs win. Fix the code, or propose a doc change explicitly. Never let them drift silently.
 
@@ -49,4 +49,4 @@ If code and docs disagree, the docs win. Fix the code, or propose a doc change e
 
 ## Current stage
 
-Documentation foundation, deterministic model designs (D-01…D-05, amended by decisions A–G) and the core language (D-22: TypeScript, Node 24) are decided. The application stack is not (D-09). The deterministic core (`core/`) is next, blocked on open questions Q-10–Q-13 in FOUNDATION_AUDIT. No application code, migrations or APIs exist; do not build them until their decision records exist.
+Documentation foundation, deterministic model designs (D-01…D-05, amended by decisions A–G) and the core language (D-22: TypeScript, Node 24) are decided. The application stack is not (D-09). The deterministic core (`core/`) is being built on branch `feat/deterministic-core`, milestone by milestone. All reconciliation questions (Q-01–Q-13) are resolved. No application code, migrations or APIs exist; do not build them until their decision records exist.

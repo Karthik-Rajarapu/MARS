@@ -167,9 +167,11 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | — | Mastery skipping levels (raised during implementation planning) | **Decision B:** at most +1 level per assessment event. No skipping (D-03 §3.3). |
 | — | Time units | **Decision G:** whole local calendar days. No fractional days in the core. Timezones stay outside the core (D-01 §4). |
 
-### Open (raised during implementation reconciliation, 2026-09-27). These block the affected modules.
+### Resolved during implementation reconciliation (2026-09-27)
 
-| ID | Type | Issue | Proposed resolution (not yet applied) |
+The proposals below were **approved as final** and applied to D-03 §3.4, D-05 §3.1/§3.5, MAS-03 and DEBT-05.
+
+| ID | Type | Issue | Final resolution |
 |---|---|---|---|
 | Q-10 | **Contradiction** (D-03 internal) | §3.4 evaluates regression "after each event" over *all* windows j ≤ L and on D < 0.50. A stale failing window, or D rising but still below 0.50, therefore regresses the level on an **all-correct** event. This violates D-03 invariant 2 ("a correct response never lowers the level") and D-04 invariant 4. The order of advancement vs. regression within one event is also unspecified. | (a) Window regression at level j fires only when **this event** adds an incorrect first-time response at level j (the mirror image of A6). Retention-gate regression fires only when D **decreased** in this event and D' < 0.50. (b) Order: regression is evaluated first. If it fires, no advancement in the same event. The thresholds, one-level cap and hysteresis are unchanged. |
 | Q-11 | Gap (D-05) | Official weightage covering only **some** chapters (neither complete chapter-level nor section-level) is undefined. | Official is "available" only if it covers every active chapter (chapter or section level). Otherwise it is treated as unavailable (`IMP_OFFICIAL_INCOMPLETE`) and flagged for catalog review. |

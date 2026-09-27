@@ -298,7 +298,7 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 
 **MAS-02** Level progression is based on retention and demonstrated performance at the current level. It needs sufficient evidence, never one lucky answer. It advances **at most one level per assessment event**, with no skipping (decision B). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
-**MAS-03** Mastery may **regress** when evidence shows performance has dropped.
+**MAS-03** Mastery may **regress** when evidence shows performance has dropped. Only evidence added by the current assessment can trigger regression, and regression is evaluated before advancement (Q-10, [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.4).
 
 **MAS-04** Clearing L4 needs repeated success at L4 as defined by `L4_CLEARANCE_CRITERIA` ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.5: ≥ 3 weighted first-time L4 answers, smoothed accuracy ≥ 0.70, correct on ≥ 2 distinct days, no baseline evidence). **One correct difficult answer is never sufficient.**
 
@@ -340,7 +340,7 @@ A submitted attempt below 35% provides evidence but clears nothing.
 
 **DEBT-04** **Lock:** three unresolved debt items trigger the lock. When the outstanding count reaches `DEBT_LOCK_THRESHOLD = 3` (on the increment that makes it ≥ 3), new Exam Prep learning logging is locked.
 
-**DEBT-05** **Unlock:** completing one qualifying quiz while locked unlocks logging, even if the count is still ≥ 3. The lock re-engages on the next increment while the count is ≥ 3. [C-10]
+**DEBT-05** **Unlock:** completing one qualifying quiz while locked unlocks logging, even if the count is still ≥ 3. The lock re-engages on the next increment while the count is ≥ 3. [C-10] Only a qualifying **primary, topic-focus, retry or debt-clearing** attempt (one that resolves the required assessment or debt item it was issued for) can unlock. Extensions, baseline and post-log quizzes never unlock (Q-13, consistent with EXT-05).
 
 **DEBT-06** While debt > 0, MARS offers optional **debt-clearing quizzes**. They are valid assessments (primary-type, built from the carried-forward LUs of the targeted item, re-prioritized for current state) and let debt move toward zero. [A-05, resolved]
 

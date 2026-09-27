@@ -2,6 +2,7 @@
 
 > **Status:** Accepted (design). Thresholds are provisional until tested against real exam catalogs (D-10).
 > **Amended 2026-09-26:** new PYQ data never independently changes displayed readiness (decision D, audit Q-09).
+> **Amended 2026-09-27:** official weightage must cover every active chapter (Q-11). Topic-level PYQ shares and new topics follow the chapter methodology (Q-12).
 > **Rules served:** RDY-05, RDY-01, JRN-03, SYL-01/02, QS-02, AI_BOUNDARIES §3.
 > **Consumed by:** [D-04](D-04_READINESS_MODEL.md) (I_c, ω_t) and quiz selection (exam importance).
 > **Date:** 2026-09-26
@@ -60,7 +61,10 @@ Why:
 chapter-level marks m_c available:   official_share_c = m_c / Σ m        (ranges → midpoint; question counts if marks absent)
 section-level only (share S_k):      official_share_c = S_k / n_k        (equal split among the n_k chapters of section k)
 none published:                      official unavailable
+partial coverage:                    official unavailable (IMP_OFFICIAL_INCOMPLETE; flagged for catalog review)
 ```
+
+Official weightage is usable **only when it covers every active chapter** (each at chapter level, or through a section with a share). Otherwise it is treated as unavailable (Q-11).
 
 The equal split within a section is deliberate. Splitting by PYQ share would count the PYQ signal twice once it is averaged in below.
 
@@ -105,7 +109,8 @@ Then normalize: `I_c ← I_c / Σ I`.
 
 The same table is applied to the topics of each chapter, with:
 - official topic weightage (rarely published),
-- PYQ topic shares from the same mapped questions, with sufficiency `≥ PYQ_TOPIC_MIN_QUESTIONS (10)` mapped PYQ questions in the chapter across the window (topics are much sparser than chapters),
+- PYQ topic shares computed with the **chapter methodology** (Q-12): over the qualifying years Y of §3.2 in which the chapter has mapped marks, `share_t,y = mapped marks on t / mapped marks on the chapter in year y` (multi-topic questions split equally), and `pyq_share_t = mean over those years`. Sufficiency is `≥ PYQ_TOPIC_MIN_QUESTIONS (10)` mapped PYQ questions in the chapter across the window (topics are much sparser than chapters),
+- the §3.3 new-item rule applied to topics: a topic introduced fewer than `PYQ_MIN_YEARS` papers ago gets a neutral PYQ share equal to its official topic share, or the uniform topic share if none exists (Q-12),
 - the uniform fallback `1/n_topics`, and the same floor rule for a PYQ-only basis.
 
 ### 3.6 When importance is recomputed
@@ -133,6 +138,7 @@ Nothing about a student's own activity changes importance.
 | Single-chapter exam | I = 1. |
 | Official gives 0 marks to a listed chapter | Respected (0 if PYQ insufficient, otherwise pyq/2). Flagged for catalog review. |
 | Official ranges | Midpoint. |
+| Official weightage covers only some chapters | Treated as unavailable (Q-11). |
 | All PYQ years fail the mapping threshold | PYQ insufficient → official. |
 | Exactly 3 qualifying years | Sufficient (≥). |
 | No PYQ at all for a chapter in a sufficient dataset | pyq_share = 0. With official: I = official/2. Without official: the floor applies. |
@@ -152,7 +158,7 @@ Not applicable. Importance does not depend on student behavior.
 
 ## 9. Reason codes (internal / ops)
 
-`IMP_BASIS_OFFICIAL_PYQ`, `IMP_BASIS_OFFICIAL_ONLY_PYQ_INSUFFICIENT` (years used, mapping fractions), `IMP_BASIS_PYQ_ONLY_FLOOR_APPLIED`, `IMP_BASIS_UNIFORM`, `IMP_SECTION_EQUAL_SPLIT`, `IMP_NEW_CHAPTER_NEUTRAL_PYQ`, `IMP_RANGE_MIDPOINT`, `IMP_YEAR_EXCLUDED_LOW_MAPPING`, `IMP_ZERO_OFFICIAL_FLAGGED`, `IMP_RECOMPUTED_EXAM_MODEL_CHANGE`.
+`IMP_BASIS_OFFICIAL_PYQ`, `IMP_OFFICIAL_INCOMPLETE`, `IMP_BASIS_OFFICIAL_ONLY_PYQ_INSUFFICIENT` (years used, mapping fractions), `IMP_BASIS_PYQ_ONLY_FLOOR_APPLIED`, `IMP_BASIS_UNIFORM`, `IMP_SECTION_EQUAL_SPLIT`, `IMP_NEW_CHAPTER_NEUTRAL_PYQ`, `IMP_RANGE_MIDPOINT`, `IMP_YEAR_EXCLUDED_LOW_MAPPING`, `IMP_ZERO_OFFICIAL_FLAGGED`, `IMP_RECOMPUTED_EXAM_MODEL_CHANGE`.
 
 For students, the explanation is only relative ("Network Layer carries the most weight in your exam").
 

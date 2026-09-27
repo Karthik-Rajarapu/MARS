@@ -1,6 +1,7 @@
 # D-03 — Mastery Progression and Level-4 Exit
 
 > **Status:** Accepted (design). Parameter values are provisional until calibrated.
+> **Amended 2026-09-27:** regression is triggered only by the current event's evidence and is evaluated before advancement (Q-10).
 > **Amended 2026-09-26:** at most +1 level per assessment event, with no level skipping (decision B). No exit without qualifying L3/L4 evidence, and content gaps are flagged (decision F).
 > **Rules served:** DIF-03, DIF-04 (C-06 resolved), MAS-01…04, EXIT-01…03, BASE-02/03, STR-01, CMP-04.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (demonstrated retention D, the retention gate). **Consumed by:** [D-02](D-02_ADAPTIVE_INTERVAL.md) (exit confirmation), [D-04](D-04_READINESS_MODEL.md) (mastery component), and quiz selection (target level).
@@ -114,13 +115,17 @@ There is no level skipping. Evidence that meets the criteria of a level above `L
 
 ### 3.4 Regression (hysteresis)
 
-After each event, for the current level `L`:
+Regression is evaluated **first** on each event, for the current level `L` (Q-10):
 
 ```
-if ∃ j ≤ L with V_j ≥ N_MIN[j] and acc_j < θ_REGRESS (0.50):  L' = max(j − 1, L − 1)
-elif D < θ_REGRESS:                                           L' = L − 1
-clear attained[k] for all k > L'
+R1 (window):    ∃ j ≤ L such that THIS EVENT adds ≥ 1 incorrect first-time response at level j,
+                and afterwards V_j ≥ N_MIN[j] and acc_j < θ_REGRESS (0.50)
+R2 (retention): D decreased in THIS EVENT (D' < D) and D' < θ_REGRESS
+if R1 or R2:    L' = L − 1, and no advancement in this event
+else:           advancement per §3.3 (at most +1)
 ```
+
+- Regression is triggered only by evidence the current event adds. A stale failing window, or a D that rose but is still below 0.50, never regresses the level. This is the mirror image of A6, and it is what makes invariant 2 hold.
 
 - There is a gap between attaining (≥ 0.70) and losing (< 0.50) a level. This prevents flapping on noise.
 - Regression is at most **one level per event**. Repeated evidence continues it (MAS-03).
