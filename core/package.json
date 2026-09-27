@@ -1,0 +1,30 @@
+{
+  "name": "@mars/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MARS deterministic core: pure, versioned retention, scheduling, mastery, debt, importance and readiness logic.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; for (const d of ['build', 'dist']) rmSync(d, { recursive: true, force: true });\"",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run clean && tsc -p tsconfig.test.json && node --test \"build/test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "fast-check": "4.10.2",
+    "typescript": "7.0.2"
+  }
+}

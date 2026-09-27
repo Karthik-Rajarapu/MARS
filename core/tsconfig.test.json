@@ -1,0 +1,12 @@
+{
+  // Test build: src + tests compiled to build/, then run by the Node test runner.
+  // Tests do not depend on Node's native TypeScript execution (D-22).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "build",
+    "declaration": false,
+    "skipLibCheck": true
+  },
+  "include": ["src", "test"]
+}
