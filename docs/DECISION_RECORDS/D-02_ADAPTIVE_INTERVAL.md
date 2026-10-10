@@ -2,6 +2,7 @@
 
 > **Status:** Accepted (design). Parameter values are provisional until calibrated.
 > **Amended 2026-09-26:** calibration-mode checkpoint ceilings (decision A, audit Q-06) and whole-day time (decision G).
+> **Amended 2026-10-10:** a same-day non-first assessment never advances the stage, but a score below 0.35 still resets it to 0 (C3 aligned with invariant 4, audit Q-21).
 > **Rules served:** SCH-01…06, CONF-03, REC-01, STR-01, EXIT-01, CAD-03, LOG-04, TIME/selection inputs.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (H, p), [D-03](D-03_MASTERY_MODEL.md) (L4 status for exit confirmation).
 > **Date:** 2026-09-26
@@ -113,7 +114,7 @@ I       = round_half_up(I_blend)
 |---|---|---|
 | C1 | **Exited** | An exited LU has no due date. Stop. |
 | C2 | **Day-0 evidence** | Evidence on the anchor's local day (the post-log quiz) updates D-01, but `next_due` stays Day 1 and the stage is unchanged (CAD-03). |
-| C3 | **Same-day additional evidence** | The stage is unchanged (at most one ladder step per local day). Compute `I` with the current stage's gap and the new H'. `next_due = min(existing next_due, today + I)`, so same-day evidence can only pull a review earlier. |
+| C3 | **Same-day additional evidence** | The stage never **advances** (at most one ladder step per local day). If `p ≥ 0.35` the stage is unchanged. If `p < 0.35` it resets to 0, as on any event (invariant 4, audit Q-21). Compute `I` with the resulting stage's gap and the new H'. C4 then gives `I = 1` for `p < 0.35`. `next_due = min(existing next_due, today + I)`, so same-day evidence can only pull a review earlier. |
 | C4 | **Recovery** | If `p < 0.35`: `I = 1` (REC-01, "reschedule sooner"). |
 | C5 | **Floor / ceiling** | `I = clamp(I, 1, I_MAX = 60)`. One primary quiz per day, and an active-cycle LU is observed at least every 60 days. |
 | C5a | **Calibration checkpoint ceiling** (only when `CALIBRATION_MODE`) | Let `k` = the smallest checkpoint in `CHECKPOINT_DAYS` greater than today's day offset (today's assessment covers every checkpoint ≤ today's offset). If such a `k` exists: `I = min(I, anchor + k − today)`. This is always ≥ 1. After Day 21 is covered there are no more ceilings. |
@@ -138,7 +139,7 @@ All intervals are in **whole** local calendar days. The deterministic core never
 | Perfect student, long H | Capped at 60 days until exit. |
 | Calibration mode, first cycle | The next review is never later than the next uncovered checkpoint (C5a). |
 | Late review past a checkpoint | That checkpoint is covered by the late review. The next ceiling is the following checkpoint, which may be only a day away (Example 4). |
-| Two assessments of the LU on the same day | Only the first can advance the stage. Later ones can only shorten. |
+| Two assessments of the LU on the same day | Only the first can advance the stage. Later ones can only shorten the interval. A later one with `p < 0.35` resets the stage to 0 and makes the LU due tomorrow. At exactly 0.35 or above, the stage stays as the first assessment left it (C3, audit Q-21). |
 | Exam attempt date earlier than `next_due` | **Deferred (D-12).** V1 schedules normally and records reason `SCH_BEYOND_ATTEMPT_DATE`. |
 
 ## 6. Minimum-data behavior
@@ -252,8 +253,8 @@ This is the accepted cost of fixed reference checkpoints: a late review can be f
 1. The first due date of a new LU is Day 1.
 2. `1 ≤ I ≤ 60`, and the stage ∈ {0,1,2,3}.
 3. Before rounding and constraints, `min(I_raw, I_adapt) ≤ I_blend ≤ max(I_raw, I_adapt)`.
-4. `p < 0.35 ⇒ s' = 0 and I = 1`.
-5. The stage advances at most one step per LU per local day.
+4. `p < 0.35 ⇒ s' = 0 and I = 1`. This holds on every assessment event that computes an interval, including same-day non-first events (C3). Day-0 evidence (C2) leaves the stage at its initial 0 and the due date at Day 1.
+5. The stage advances at most one step per LU per local day. A same-day non-first event never advances it, though it may reset it (invariant 4).
 6. Same-day non-first evidence and re-logged learning can only move `next_due` earlier.
 7. A missed due date is never dropped. `next_due` changes only on evidence, re-logged learning (earlier only), exit confirmation (earlier only), exit, or syllabus inactivation.
 8. Confidence can shorten intervals and never lengthen them.

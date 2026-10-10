@@ -1,0 +1,10 @@
+{
+  // Test build: sources and tests compiled together, then run with node:test.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": ".test-dist"
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

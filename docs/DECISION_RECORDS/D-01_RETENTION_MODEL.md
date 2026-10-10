@@ -2,6 +2,7 @@
 
 > **Status:** Accepted (design). Parameter values are provisional until calibrated against real evidence (see §14).
 > **Amended 2026-09-26:** elapsed time is measured in whole local calendar days (decision G). Answered responses from abandoned attempts are evidence (decisions E and C-16).
+> **Amended 2026-10-10:** a successful manual revision of an exited LU uses a neutral spacing factor B = 1.0, because an exited LU has no scheduled interval (audit Q-20). A predicted-recall value that underflows to zero in floating point is reported as the smallest positive double, so 0 < R ≤ 1 always holds (audit Q-22).
 > **Rules served:** RET-01, RET-02, EXIT-02, EXIT-03, BASE-03, CONF-02, LOG-04.
 > **Consumers:** [D-02](D-02_ADAPTIVE_INTERVAL.md) (scheduling), [D-03](D-03_MASTERY_MODEL.md) (retention gate), [D-04](D-04_READINESS_MODEL.md) (retention component).
 > **Date:** 2026-09-26
@@ -101,6 +102,12 @@ H' = clamp(H × G, H_MIN, H_MAX)
 
 `G` is continuous at `p = R_TARGET` (G = 1 from both sides). Growth is linear in how far `p` exceeds the target. Shrinkage is proportional to how far `p` falls below it.
 
+**Exited LU, manual revision (audit Q-20).** An exited LU has no revision schedule and therefore no `I_sched` (D-02 C1). For `manual_revision` evidence on an exited LU, the spacing factor is neutral: **`B = 1.0`**. Everything else in Steps 1–4 applies unchanged:
+- same-day evidence still gives `G = 1` when `p ≥ R_TARGET`;
+- a failed review still shrinks H by `max(G_MIN, p / R_TARGET)`.
+
+No schedule is created or inferred for the LU. An active LU always has a scheduled interval and must supply it.
+
 **Step 5: predicted recall (internal).**
 
 ```
@@ -108,6 +115,8 @@ R(t) = 2^( −(t − t_last) / H' )
 ```
 
 `R` resets to 1 at each evidence event, because assessment with feedback is itself a retrieval.
+
+**Numerical floor (audit Q-22).** In IEEE-754 doubles, `2^(−Δt/H)` underflows to 0 once `Δt/H` exceeds about 1074 (for example, H = 1 day and about three years without review). The core evaluates the formula exactly as written. Only when the result underflows to exactly 0 does it report the **smallest positive double** (`Number.MIN_VALUE` ≈ 4.9e−324) instead. Every representable result is returned unchanged. This keeps invariant 1 (`0 < R ≤ 1`) and invariant 6 (non-increasing in t) true. No core calculation consumes R: the retention update (Steps 1–4) never reads it.
 
 **Initial state (Day-0 log):**
 
@@ -135,7 +144,8 @@ D = undefined ("not yet assessed"), W_cum = 0, t_last = log time
 | Same local day as `t_last` (Day-0 post-log quiz, extension, retry, debt-clearing on the same day) | D updates. H may **shrink** but never **grow**. |
 | Early review (`Δt < I_sched`) | `B < 1` reduces the gain, down to half (`B_MIN = 0.5`). |
 | `H × G` outside the bounds | Clamped. Reason codes RET_HALF_LIFE_CAPPED / _FLOORED. |
-| LU `exited` | No automatic updates. D and H are frozen (EXIT-02). Only `manual_revision` evidence updates them (EXIT-03). |
+| LU `exited` | No automatic updates. D and H are frozen (EXIT-02). Only `manual_revision` evidence updates them (EXIT-03). A successful manual revision on a later day uses `B = 1.0`, because there is no `I_sched` (audit Q-20). No schedule is created. |
+| `Δt/H` so large that `2^(−Δt/H)` underflows to 0 | R is reported as the smallest positive double, never 0 (audit Q-22). Representable values are unchanged. |
 | Abandoned attempt (any kind) | Answered responses are applied like any other evidence (EXT-04, CMP-05). Unanswered questions produce none. |
 | Baseline | **Not applied to LU retention.** The baseline precedes the learning and belongs to topic-level evidence (D-04 §3.4). |
 | LU merge/split | The new LU's state is rebuilt by replaying the union of its lineage evidence in time order. |
@@ -215,6 +225,12 @@ The same attempt with only 1/4 correct (wrong answers d = 0.5, W = 3.25, p = 0.3
 
 If both had been correct: D' = **0.950** and H' stays **12.425** (RET_SAME_DAY_NO_GROWTH).
 
+**Example 5: manual revision of an exited LU (audit Q-20).** The nominal LU of Example 1 exits after Day 21, with H = 99.401 and D = 0.90. Thirty days later the student manually revises it: 4/4 correct.
+- No `I_sched` exists, so B = **1.0** and G = 1 + 2 × 1 × 1.0 = **3.0**. H' = **298.2**.
+- D' = (2 × 0.90 + 4 × 1.0)/6 = **0.967**. Reasons: RET_MANUAL_REVISION_EVIDENCE, RET_STRENGTHENED.
+- With 1/4 correct (wrong answers d = 0.5): p = 0.308, G = 0.5, H' = **49.70**. No spacing factor is needed.
+- No schedule is created. The LU stays exited unless the student confirms re-entry (A-07).
+
 ## 11. Failure modes
 
 | Failure mode | Effect | Mitigation |
@@ -228,7 +244,7 @@ If both had been correct: D' = **0.950** and H' stays **12.425** (RET_SAME_DAY_N
 
 ## 12. Invariants (must always hold; property-test these)
 
-1. `0 ≤ D ≤ 1`, `0 < R(t) ≤ 1`, `H_MIN ≤ H ≤ H_MAX`.
+1. `0 ≤ D ≤ 1`, `0 < R(t) ≤ 1`, `H_MIN ≤ H ≤ H_MAX`. R's lower bound holds in floating point through the Step 5 numerical floor (audit Q-22).
 2. D and H change **only** on evidence events. Logging, confidence, time passing and AI output never change them.
 3. `min(D_prev, p) ≤ D' ≤ max(D_prev, p)` (or D' = p on first evidence). An all-correct event never lowers D, and an all-incorrect event never raises it.
 4. `p ≥ R_TARGET ⇒ H' ≥ H`, and `p < R_TARGET ⇒ H' ≤ H`.
