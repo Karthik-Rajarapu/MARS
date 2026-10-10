@@ -190,6 +190,15 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | Q-21 | D-02 C3 kept the stage unchanged for same-day non-first evidence, contradicting invariant 4 (`p < 0.35 ⇒ s' = 0`). (Raised during Milestone 1A.) | **A same-day non-first assessment never advances the stage, but a score below 0.35 still resets it to 0.** It then gets I = 1 (C4), and next_due = min(existing, tomorrow). At exactly 0.35 or above, the stage is unchanged. All other constraints are unchanged (D-02 C3, §5, inv. 4–5). |
 | Q-22 | D-01 R(t) = 2^(−Δt/H) underflows to 0 in floating point for Δt/H above about 1074, violating `0 < R ≤ 1`. (Raised during Milestone 1A.) | **Numerical floor:** a result that underflows to exactly 0 is reported as the smallest positive double. All representable results are unchanged. Monotonicity and the bounds hold. No core calculation consumes R (D-01 §3 Step 5, §5, inv. 1). |
 
+### Resolved (2026-10-10; raised during Milestone 1C implementation, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-23 | Official figures may be published in different measures (marks, question counts, percentages). Which measure resolves a level? | **One measure per level, never combined:** marks if every needed figure has marks, otherwise question counts, otherwise percentages. If no single measure covers every needed figure, official weightage is unavailable (`IMP_OFFICIAL_INCOMPLETE`). Applies to chapter and topic levels (D-05 §3.1, §3.5, §5). |
+| Q-24 | How is the total formed when chapter-level and section-level figures are mixed? | **Unsectioned chapters contribute their own figure; each section figure is counted exactly once.** A chapter with its own figure inside a section is covered by the section's figure and not added again. Section-to-chapter allocation is unchanged (D-05 §3.1, Ex. 6). |
+| Q-25 | A section's chapters all have their own figures, but those figures do not add up to the section's figure. | **Official weightage is unavailable** (`IMP_OFFICIAL_INCOMPLETE`). The chapter figures are never renormalized to hide the inconsistency. Residuals within the D-22 tolerance (1e-9 × the section figure) are rounding and count as 0 (D-05 §3.1, §5, Ex. 6). |
+| Q-26 | A chapter is listed in more than one section. | **Official weightage is unavailable** (`IMP_OFFICIAL_INCOMPLETE`), even if the chapter has its own figure, because its coverage would enter several section totals. Existing fallbacks apply (D-05 §3.1, §5, Ex. 6). |
+
 ### Open
 
 None. The original wording of Q-10–Q-13 is preserved below for traceability.

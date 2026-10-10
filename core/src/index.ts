@@ -1,9 +1,9 @@
 /**
  * MARS deterministic core — public API (D-22).
  * Milestone 1A: local dates, the versioned parameter set, D-01 retention and D-02 intervals.
- * Milestone 1B: D-03 mastery.
+ * Milestone 1B: D-03 mastery. Milestone 1C: D-05 chapter importance.
  */
-export { InvalidInputError } from './errors.ts';
+export { InvalidCatalogError, InvalidInputError, type CatalogErrorCode } from './errors.ts';
 export {
   addDays,
   daysBetween,
@@ -15,6 +15,7 @@ export {
 } from './time/local-date.ts';
 export {
   PARAMETER_SET_V1,
+  type ImportanceParameters,
   type IntervalParameters,
   type MasteryParameters,
   type ParameterSet,
@@ -76,3 +77,21 @@ export {
   type QuestionLevel,
   type QuestionSource,
 } from './mastery/mastery.ts';
+export {
+  computeImportance,
+  type ChapterImportance,
+  type ChapterInput,
+  type ImportanceBasis,
+  type ImportanceCatalog,
+  type ImportanceReason,
+  type ImportanceReasonCode,
+  type ImportanceResult,
+  type LevelWeights,
+  type OfficialFigure,
+  type OfficialRange,
+  type OfficialSection,
+  type PyqPaper,
+  type PyqQuestion,
+  type TopicInput,
+  type WeightedItem,
+} from './importance/importance.ts';

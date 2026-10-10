@@ -18,6 +18,8 @@
 > - Historical PYQ shares of a chapter or topic use only papers dated on or after its first-appeared version's effective date. Pre-introduction papers are excluded, not counted as zeros. This amends Q-14's "historical share formulas are unchanged".
 > - The §3.3 rescale also normalizes when no item is new.
 > - `PYQ_MIN_YEARS` and `PYQ_YEARS_WINDOW` count distinct qualifying exam years.
+>
+> **Amended 2026-10-10 (audit Q-23–Q-26, approved during Milestone 1C):** the official measure is chosen per level (marks, then question counts, then percentages), and units are never combined. Unsectioned chapters contribute their own figure, and each section figure counts exactly once. An unexplained section residual makes official weightage unavailable. A chapter in several sections makes it unavailable even when the chapter has its own figure (§3.1, §3.5, §5, Example 6).
 > **Rules served:** RDY-05, RDY-01, JRN-03, SYL-01/02, QS-02, AI_BOUNDARIES §3.
 > **Consumed by:** [D-04](D-04_READINESS_MODEL.md) (I_c, ω_t) and quiz selection (exam importance).
 > **Date:** 2026-09-26
@@ -83,12 +85,27 @@ The equal split within a section is deliberate. Splitting by PYQ share would cou
 
 **Completeness (Q-11).** Official weightage is **available** only when every active chapter receives exactly one unambiguous official share. Missing or unlisted data is never read as a published zero. (A chapter the authority explicitly lists with 0 marks *is* covered, see §5.)
 
-**Mixed publication.** Chapter-level and section-level figures may be combined when they resolve to one deterministic share per active chapter:
-- All figures are expressed as shares of the same exam total (marks preferred, ranges → midpoint).
-- A chapter with its own chapter-level figure takes it.
-- Every remaining chapter belongs to exactly one section. That section's share, minus the chapter-level figures of its chapters, is split equally among its remaining chapters (the equal-split rule above).
+**Measure (Q-23).** A level is resolved in exactly one measure. The figures needed are all chapter-level and section-level figures at chapter level, and all topic figures at topic level (§3.5).
+- Use **marks** if every needed figure is published in marks.
+- Otherwise use **question counts** if every needed figure has a question count.
+- Otherwise use **percentages of the exam** if every needed figure has one.
+- Units are never combined in one calculation. If no single measure covers every needed figure, official weightage is unavailable (`IMP_OFFICIAL_INCOMPLETE`).
+- Ranges resolve to their midpoint within the chosen measure.
 
-If any active chapter cannot be given a share this way, official weightage is treated as **unavailable** for the whole exam (`IMP_OFFICIAL_INCOMPLETE`) and flagged for catalog review. Examples: a chapter in no section, a chapter in several sections, figures with no common total, or a negative section remainder. The §3.4 fallbacks then apply unchanged.
+**Mixed publication.** Chapter-level and section-level figures may be combined when they resolve to one deterministic share per active chapter:
+- A chapter with its own chapter-level figure takes it.
+- **Total (Q-24).** `T` = the own figures of the chapters in no section, plus each section's figure counted **exactly once**. A chapter with its own figure inside a section is covered by that section's figure and is not counted again.
+- Every remaining chapter belongs to exactly one section. That section's figure, minus the chapter-level figures of its chapters, is split equally among its remaining chapters (the equal-split rule above).
+- `official_share_c = value_c / T`. With chapter-level figures only, this is `m_c / Σ m`. With section-level figures only, it is `S_k / n_k`.
+
+Official weightage is **unavailable** for the whole exam (`IMP_OFFICIAL_INCOMPLETE`), and flagged for catalog review, when any active chapter cannot be given a share this way. The §3.4 fallbacks then apply unchanged. That happens when:
+- no single measure covers every needed figure (Q-23);
+- a chapter is in no section and has no figure of its own;
+- **a chapter is listed in more than one section, even if it also has its own figure (Q-26).** Its coverage would enter several section totals, so it is ambiguous;
+- a section remainder is negative (its chapters' own figures exceed the section's figure);
+- **a section's chapters all have their own figures, but those figures do not account for the section's figure (Q-25).** The positive residual has no chapter to absorb it. The chapter figures are **never** renormalized to hide the inconsistency.
+
+Residuals are compared within the D-22 numerical tolerance. A residual whose magnitude is at most `1e-9 ×` the section figure is floating-point rounding, not an unexplained difference, and is treated as 0.
 
 If the published figures sum to **zero**, no share is defined (`m_c / Σ m` has a zero denominator). Official weightage is then unavailable and flagged (`IMP_ZERO_OFFICIAL_FLAGGED`). The same applies to official topic figures within a chapter (§3.5).
 
@@ -163,7 +180,7 @@ The same table is applied to the topics of each chapter, with:
 - PYQ topic shares from the same mapped questions, with sufficiency `≥ PYQ_TOPIC_MIN_QUESTIONS (10)` mapped PYQ questions in the chapter across the window (topics are much sparser than chapters),
 - the uniform fallback `1/n_topics`, and the same floor rule for a PYQ-only basis.
 
-**Official topic share (Q-11).** Official topic weightage is available for a chapter only when **every** active topic of that chapter has an unambiguous official figure on a common scale. Then `official_share_t = figure_t / Σ figures`. A partial topic list is treated as unavailable for that chapter (`IMP_OFFICIAL_INCOMPLETE`) and never read as zeros for the unlisted topics.
+**Official topic share (Q-11).** Official topic weightage is available for a chapter only when **every** active topic of that chapter has an unambiguous official figure in one common measure, chosen as in §3.1 (marks, then question counts, then percentages; units never combined, Q-23). Then `official_share_t = figure_t / Σ figures`. A partial topic list is treated as unavailable for that chapter (`IMP_OFFICIAL_INCOMPLETE`) and never read as zeros for the unlisted topics.
 
 **PYQ topic share (Q-12).**
 
@@ -224,6 +241,12 @@ Nothing about a student's own activity changes importance.
 | Official ranges | Midpoint. |
 | Official weightage omits an active chapter (or topic) and no section covers it unambiguously | Official unavailable for that level (`IMP_OFFICIAL_INCOMPLETE`), flagged for catalog review. The omission is never treated as 0 (Q-11). |
 | Mixed chapter- and section-level official data | Allowed when it resolves to one deterministic share per active chapter (§3.1). Otherwise unavailable. |
+| Every figure has both marks and question counts | Marks are used (Q-23). |
+| Some figure lacks marks, but every figure has a question count (or a percentage) | That common measure is used. Units are never combined (Q-23). |
+| No single measure covers every needed figure (e.g. one chapter in marks, another only in percent) | Official unavailable (`IMP_OFFICIAL_INCOMPLETE`, Q-23). |
+| A chapter with its own figure sits inside a section | It takes its own figure. The section's figure is counted once in `T`, and the chapter's figure is not added again (Q-24). |
+| A section's chapters all have their own figures, which do not add up to the section's figure | Official unavailable (`IMP_OFFICIAL_INCOMPLETE`), never renormalized (Q-25). If they add up exactly (within 1e-9 × the section figure), official is available. |
+| A chapter listed in two sections | Official unavailable (`IMP_OFFICIAL_INCOMPLETE`), even if the chapter has its own figure (Q-26). |
 | A chapter has no mapped PYQ marks in some qualifying years | Those years are excluded from its topic shares (§3.5, Q-12). |
 | Every observable item has PYQ share 0 (with or without new items) | PYQ treated as insufficient at that level (`IMP_PYQ_NO_OBSERVABLE_HISTORY`). Basis official, else uniform. New items keep exactly their neutral share (§3.3). |
 | Published official figures sum to 0 | Official unavailable, flagged (`IMP_ZERO_OFFICIAL_FLAGGED`). No division by zero (§3.1). |
@@ -277,6 +300,9 @@ For students, the explanation is only relative ("Network Layer carries the most 
 **Example 6: incomplete vs. mixed official weightage (Q-11).** 5 chapters, sufficient pyq_share = [0.30, 0.25, 0.15, 0.20, 0.10]. The paper totals 100 marks.
 - *Incomplete:* the authority lists only Ch1 = 30, Ch2 = 20 and Ch3 = 10 marks. Ch4 and Ch5 are in no section. Official is unavailable (`IMP_OFFICIAL_INCOMPLETE`, flagged), and Ch4/Ch5 are **not** read as 0. Basis `pyq`, FLOOR = 0.10 → I = **[0.30, 0.25, 0.15, 0.20, 0.10]**. If PYQ were also insufficient: uniform 0.20 each.
 - *Mixed:* the same chapter figures, plus "Section B = 40 marks: Ch4, Ch5". Official = [0.30, 0.20, 0.10, 0.20, 0.20] (B split equally). Basis official+pyq → I = **[0.30, 0.225, 0.125, 0.20, 0.15]**.
+- *Section figure counted once (Q-24):* 3 chapters. "Section A = 60 marks: Ch1, Ch2", Ch1 = 30 marks, and Ch3 (in no section) = 40 marks. `T` = 40 + 60 = **100**, not 130. Official = [0.30, 0.30, 0.40]: Ch2 takes A's remainder, 60 − 30.
+- *Unexplained residual (Q-25):* if Section A instead listed only Ch1 (30 marks) while publishing 60 marks, the 30-mark residual has no chapter to go to. Official is unavailable, and Ch1's figure is not rescaled.
+- *Two sections (Q-26):* if Ch1 were listed in both A and another section, official is unavailable, even though Ch1 has its own figure.
 
 **Example 7: topic weights (Q-12).** A chapter with topics IP, Routing and NAT, all introduced before 2021 (so Q-17 excludes nothing). No official topic weightage. 12 mapped PYQ questions (sufficient).
 

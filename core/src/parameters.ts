@@ -3,7 +3,7 @@
  * live here, never as magic numbers in model code. Every derived result reports the
  * version of the set that produced it.
  *
- * Values: D-01 §13 (retention), D-02 §13 (intervals), D-03 §13 (mastery). All are provisional until
+ * Values: D-01 §13 (retention), D-02 §13 (intervals), D-03 §13 (mastery), D-05 §13 (importance). All are provisional until
  * calibrated (D-01 §14); changing any value is a new version.
  */
 
@@ -68,11 +68,25 @@ export interface MasteryParameters {
   readonly baselineEvidenceWeight: number;
 }
 
+export interface ImportanceParameters {
+  /** PYQ_MIN_YEARS: distinct qualifying exam years for PYQ sufficiency and for observability (Q-14, Q-18). */
+  readonly pyqMinYears: number;
+  /** PYQ_YEARS_WINDOW: the most recent distinct qualifying exam years used (Q-18). */
+  readonly pyqYearsWindow: number;
+  /** MAPPING_MIN: a paper qualifies when this share of its marks maps to the current syllabus. */
+  readonly mappingMin: number;
+  /** FLOOR = floorFractionOfUniform / N on a PYQ-only basis (half an equal share). */
+  readonly floorFractionOfUniform: number;
+  /** PYQ_TOPIC_MIN_QUESTIONS: mapped PYQ questions in the chapter needed for topic-level PYQ sufficiency. */
+  readonly topicMinQuestions: number;
+}
+
 export interface ParameterSet {
   readonly version: string;
   readonly retention: RetentionParameters;
   readonly interval: IntervalParameters;
   readonly mastery: MasteryParameters;
+  readonly importance: ImportanceParameters;
 }
 
 /** The V1 parameter set (D-01 §13, D-02 §13). */
@@ -112,5 +126,13 @@ export const PARAMETER_SET_V1: ParameterSet = {
     examLevelDistinctDays: 2,
     examEquivalentWeight: 0.8,
     baselineEvidenceWeight: 0.5,
+  },
+  // D-05 §13. The official/PYQ combination is a fixed mean (product rule), not a parameter.
+  importance: {
+    pyqMinYears: 3,
+    pyqYearsWindow: 10,
+    mappingMin: 0.8,
+    floorFractionOfUniform: 0.5,
+    topicMinQuestions: 10,
   },
 };
