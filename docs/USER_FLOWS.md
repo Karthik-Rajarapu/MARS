@@ -101,9 +101,10 @@ A qualifying attempt clears the item it was issued for: today's required assessm
    *"You've got 3 quizzes waiting. Clear one to keep logging new learning — this protects what you've already learned."*
    Primary action: **Start quiz**.
 3. Still available: quizzes, the dashboard, manual revision, GDL logging (DEBT-08).
-4. The student completes a quiz:
-   - **≥ 35%** → unlocked immediately (DEBT-05), and debt drops by one. MARS keeps encouraging toward zero ("2 left — clear another tomorrow or now").
+4. The student completes a debt-clearing quiz, today's primary quiz, or a retry of either:
+   - **≥ 35%** → unlocked immediately (DEBT-05). A debt-clearing quiz also drops debt by one. Today's primary quiz unlocks without reducing the count, because it clears today's assessment, not an existing item. MARS keeps encouraging toward zero ("2 left — clear another tomorrow or now").
    - **< 35%** → still locked → F9. An immediate retry is offered.
+   - Extension, post-log and manual-revision quizzes never unlock, whatever the score. Their answers still count as evidence (DEBT-05).
 5. If the count increases again while ≥ 3, the lock re-engages.
 
 ---

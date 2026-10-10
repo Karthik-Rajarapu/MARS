@@ -2,6 +2,7 @@
 
 > **Status:** Accepted (design). Component weights are provisional until calibrated against mock and exam outcomes.
 > **Amended 2026-09-26:** `model_version_change` trigger (decision C, audit Q-08). New PYQ/catalog data takes effect at the next assessment, with reason codes (decision D, audit Q-09).
+> **Amended 2026-10-10:** a catalog with an active chapter but no active topic is rejected before calculation (audit Q-15). Such catalogs are also blocked at syllabus activation and catalog mutation, and the readiness check remains as a defensive guard (audit Q-19).
 > **Rules served:** RDY-01…09 (C-01 resolved), KN-03, LOG-04, EXIT-02, SYL-02, BASE-04, DASH-01, POST-01.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (D), [D-03](D-03_MASTERY_MODEL.md) (level, M), [D-05](D-05_CHAPTER_IMPORTANCE.md) (chapter importance I_c, topic weights ω_t).
 > **Date:** 2026-09-26
@@ -46,7 +47,7 @@ Rejected alternatives:
 
 | Input | Source |
 |---|---|
-| Active syllabus: chapters c, topics t, topic weights ω_t, chapter importance I_c | Exam Catalog, D-05 |
+| Active syllabus: chapters c, topics t, topic weights ω_t, chapter importance I_c. Precondition: every active chapter has ≥ 1 active topic (§5) | Exam Catalog, D-05 |
 | Per LU: D, W_cum (D-01), level (D-03), mapped topics, status (`active` / `exited` / `inactive`) | Derived state |
 | Responses mapped to each topic: correctness, level, source type, first-time flag, baseline flag, order | Assessment facts |
 | Bank availability per topic: has official PYQs? has any L3/L4 questions? | Question Bank |
@@ -153,6 +154,7 @@ All components, q_t, Readiness_c and overall readiness are in [0,1] and displaye
 | Exited LU | Frozen D and level 4 contribute unchanged. |
 | LU mapped to topics in two chapters | Contributes to both. Each chapter is still a weighted mean, so nothing is double-summed in the overall number (C-15). |
 | Topic removed by syllabus change | Excluded, and ω renormalized. Its history is kept (SYL-02). |
+| Active chapter with no active SyllabusTopic (e.g. all its topics removed) | **Invalid catalog** (DOMAIN_MODEL Chapter invariant, audit Q-15, Q-19). It should never get here: SYL-01 rejects activating such a syllabus and rejects mutations that would create one. As a **defensive guard**, readiness validates the catalog before any calculation and rejects it with `CATALOG_CHAPTER_WITHOUT_TOPICS`. No new snapshot is produced. The chapter is never silently omitted, no topic weights are invented, and `Σ_{t∈c} ω_t = 0` is never divided by. The catalog stays unusable for readiness until corrected. |
 
 ## 6. Minimum-data behavior
 
@@ -255,6 +257,7 @@ Overall = 0.25·0.614 + 0.35·0.620 + 0.15·0.400 + 0 = **0.430 → 43%**. The n
 7. PYQ Performance uses only official PYQ responses.
 8. Uncovered topics contribute 0. An evidence-free journey shows "not yet assessed".
 9. No uncertainty or confidence indicator is exposed (RDY-05).
+10. A snapshot is never produced from a catalog in which an active chapter has no active topic. Such a catalog is rejected (`CATALOG_CHAPTER_WITHOUT_TOPICS`) before any value is computed, and no new snapshot is produced. This is a defensive guard behind activation and mutation validation (audit Q-15, Q-19).
 
 ## 13. Parameters
 

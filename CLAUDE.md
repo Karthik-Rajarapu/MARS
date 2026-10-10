@@ -30,7 +30,7 @@ If code and docs disagree, the docs win. Fix the code, or propose a doc change e
 4. Qualifying score is 35%. It is completion, **not** mastery.
 5. No exit from the retention queue before Day 21 plus L4 clearance. One correct answer never clears L4. Mastery advances at most one level per assessment.
 6. Exited LUs are never automatically resurfaced.
-7. Debt lock at 3 unresolved debt items (unfinished required assessments) blocks only new Exam Prep logging. One qualifying quiz unlocks it.
+7. Debt lock at 3 unresolved debt items (unfinished required assessments) blocks only new Exam Prep logging. One qualifying quiz that resolves a required assessment or debt item unlocks it (DEBT-05).
 8. The primary quiz is ≤ 20 minutes. Longer assessment is an opt-in extension.
 9. Prerequisites advise and never block.
 10. AI proposes. Deterministic logic decides scores, dates, states, thresholds and exits.
@@ -49,4 +49,4 @@ If code and docs disagree, the docs win. Fix the code, or propose a doc change e
 
 ## Current stage
 
-Documentation foundation, deterministic model designs (D-01…D-05, amended by decisions A–G) and the core language (D-22: TypeScript, Node 24) are decided. The application stack is not (D-09). The deterministic core (`core/`) is next, blocked on open questions Q-10–Q-13 in FOUNDATION_AUDIT. No application code, migrations or APIs exist; do not build them until their decision records exist.
+Documentation foundation, deterministic model designs (D-01…D-05, amended by decisions A–G and audit resolutions Q-10–Q-19) and the core language (D-22: TypeScript, Node 24) are decided. The application stack is not (D-09). The deterministic core (`core/`) is next. Rules whose parameters are still *TBD* in the registry (TECHNICAL_ARCHITECTURE §3) wait for their decision records. No application code, migrations or APIs exist; do not build them until their decision records exist.

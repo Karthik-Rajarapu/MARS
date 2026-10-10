@@ -222,7 +222,7 @@ candidate questions
 
 **CMP-02** A submitted attempt with score ≥ `QUALIFYING_SCORE = 35%` is **qualifying**. It:
 - counts as completed,
-- clears one revision-debt item (§7),
+- clears the required assessment or debt item it was issued for, if any (DEBT-03, §7),
 - contributes evidence.
 
 **CMP-03** A submitted attempt with score < 35%:
@@ -298,7 +298,7 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 
 **MAS-02** Level progression is based on retention and demonstrated performance at the current level. It needs sufficient evidence, never one lucky answer. It advances **at most one level per assessment event**, with no skipping (decision B). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
-**MAS-03** Mastery may **regress** when evidence shows performance has dropped.
+**MAS-03** Mastery may **regress** when evidence shows performance has dropped. Regression needs evidence of decline **in that assessment event**: a new incorrect answer at the affected level, or demonstrated retention falling below 50%. A correct answer never lowers the level. Regression is evaluated before advancement, and an event that regresses never also advances ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.4, audit Q-10).
 
 **MAS-04** Clearing L4 needs repeated success at L4 as defined by `L4_CLEARANCE_CRITERIA` ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.5: ≥ 3 weighted first-time L4 answers, smoothed accuracy ≥ 0.70, correct on ≥ 2 distinct days, no baseline evidence). **One correct difficult answer is never sufficient.**
 
@@ -340,7 +340,10 @@ A submitted attempt below 35% provides evidence but clears nothing.
 
 **DEBT-04** **Lock:** three unresolved debt items trigger the lock. When the outstanding count reaches `DEBT_LOCK_THRESHOLD = 3` (on the increment that makes it ≥ 3), new Exam Prep learning logging is locked.
 
-**DEBT-05** **Unlock:** completing one qualifying quiz while locked unlocks logging, even if the count is still ≥ 3. The lock re-engages on the next increment while the count is ≥ 3. [C-10]
+**DEBT-05** **Unlock:** completing one qualifying quiz of an unlock-capable kind (below) while locked unlocks logging, even if the count is still ≥ 3. The lock re-engages on the next increment while the count is ≥ 3. [C-10]
+- Only a qualifying attempt that **resolves a required assessment or a debt item** unlocks. The unlock-capable kinds are primary (Recommended), primary Topic Focus, retry and debt-clearing.
+- Extension, baseline, post-log, manual-revision and GDL attempts **never** unlock, whatever their score. Their answered responses still count as evidence.
+- A qualifying primary quiz that resolves **today's** required assessment unlocks without reducing the outstanding count, since it clears no existing debt item. A qualifying debt-clearing quiz both unlocks and reduces the count by one. (Audit Q-13.)
 
 **DEBT-06** While debt > 0, MARS offers optional **debt-clearing quizzes**. They are valid assessments (primary-type, built from the carried-forward LUs of the targeted item, re-prioritized for current state) and let debt move toward zero. [A-05, resolved]
 
@@ -388,9 +391,9 @@ It also shows the **main weakness** (the lowest-contributing topic or LU, named 
 **RDY-04** **Overall readiness** = the importance-weighted aggregate of chapter readiness. Recency enters through evidence (count-based windows, and delayed assessments measuring lower recall), never through the passage of time alone. Model: [DR D-04](DECISION_RECORDS/D-04_READINESS_MODEL.md).
 
 **RDY-05** **Chapter importance** (model: [DR D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md)):
-- `official_share`: from the official exam structure/weightage,
+- `official_share`: from the official exam structure/weightage. It is available only when every active chapter gets an unambiguous official share (chapter-level, section-level or a deterministic mix). Partial official data is treated as unavailable, never as zeros for unlisted chapters. The same applies to topics within a chapter (D-05 §3.1, §3.5, audit Q-11),
 - `pyq_share`: from the historical PYQ distribution,
-- if PYQ data is sufficient (`PYQ_SUFFICIENCY` *TBD*, [D-05]): `importance = mean(official_share, pyq_share)`,
+- if PYQ data is sufficient (`PYQ_SUFFICIENCY`: ≥ `PYQ_MIN_YEARS` = 3 **distinct** qualifying exam years. A year qualifies with ≥ 1 paper whose mapping is ≥ `MAPPING_MIN` = 0.80. Several papers in one year count once; [DR D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) §3.2, audit Q-18): `importance = mean(official_share, pyq_share)`,
 - otherwise: `importance = official_share`,
 - uncertainty stays internal. **No confidence or uncertainty indicator is shown to the student in V1.**
 
@@ -431,7 +434,10 @@ It also shows the **main weakness** (the lowest-contributing topic or LU, named 
 
 ## 11. Official syllabus updates
 
-**SYL-01** When the official authority publishes a syllabus change, it is ingested and validated. The new syllabus becomes active and the previous one is retained as history.
+**SYL-01** When the official authority publishes a syllabus change, it is ingested and validated. The new syllabus becomes active and the previous one is retained as history. Every active chapter must have at least one active syllabus topic in that version:
+- Activation of a syllabus version that violates this is **rejected**.
+- A catalog mutation that would make an active syllabus violate it is **rejected**.
+- Readiness keeps a defensive check. If invalid data reaches it anyway, the calculation is rejected with `CATALOG_CHAPTER_WITHOUT_TOPICS` and no new readiness snapshot is produced. The chapter is never omitted, and no weights are invented (audit Q-15, Q-19).
 
 **SYL-02** New topics become active. Removed topics stop contributing to readiness and to the active retention queue. Historical evidence is **kept**, not deleted.
 

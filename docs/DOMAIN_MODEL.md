@@ -53,14 +53,17 @@ A specific exam defined by an official exam authority.
 ### Syllabus *(reference)*
 One version of an exam's official syllabus.
 - **Key attributes:** exam, version label, effective date, source document reference, status (`active` | `superseded`).
-- **Invariants:** exactly one `active` version per exam (SYL-04). Content is never AI-invented. AI-parsed structure must be validated before activation.
+- **Invariants:** exactly one `active` version per exam (SYL-04). Content is never AI-invented. AI-parsed structure must be validated before activation. Activation is **rejected** if any of the version's active chapters has no active SyllabusTopic (Chapter invariant, audit Q-19).
 
 ### Chapter *(reference)*
 An official grouping in a syllabus version. It is the **primary reporting unit**.
-- **Key attributes:** syllabus version, title, order, `official_share` (official weightage, if available), `pyq_share` (derived from the PYQ distribution), derived `importance` (RDY-05).
-- **Invariants:** belongs to exactly one syllabus version. A student cannot create chapters.
+- **Key attributes:** syllabus version, first-appeared syllabus version (to detect chapters too new for PYQ history, D-05 §3.3), title, order, `official_share` (official weightage, if available), `pyq_share` (derived from the PYQ distribution), derived `importance` (RDY-05).
+- **Invariants:** belongs to exactly one syllabus version. A student cannot create chapters. Every active chapter has **at least one active SyllabusTopic** in the same syllabus version. This is enforced at three points:
+  - **Activation:** a syllabus version that violates it cannot be activated (SYL-01).
+  - **Catalog mutation:** a change to an active syllabus that would violate it is rejected (SYL-01).
+  - **Readiness (defensive guard):** if invalid data reaches readiness anyway, the calculation is rejected with `CATALOG_CHAPTER_WITHOUT_TOPICS` and no new snapshot is produced. The chapter is never omitted, no topic weights are invented, and nothing divides by zero (D-04 §5, D-05 §5, audit Q-15, Q-19).
 
-*Supporting entity:* **SyllabusTopic** [A-04]. The finest official unit inside a chapter: chapter, title, official text, optional weightage. LUs map to SyllabusTopics, and chapters aggregate through them.
+*Supporting entity:* **SyllabusTopic** [A-04]. The finest official unit inside a chapter: chapter, title, official text, optional weightage, first-appeared syllabus version (to detect topics too new for PYQ history, D-05 §3.5). LUs map to SyllabusTopics, and chapters aggregate through them.
 
 ### LearningUnit (LU) *(canonical knowledge)*
 MARS's internal unit of knowledge the student has learned. **It is not a chapter.**
@@ -86,7 +89,7 @@ A directed relationship between LUs.
 
 ### Question *(reference)*
 An assessable item.
-- **Key attributes:** id, stem, answer spec (auto-scorable, [A-03]), mapped SyllabusTopics / LUs, mastery level (L1–L4), difficulty (source value, AI refinement, calibrated global value — stored separately), estimated duration, question type, `is_official_pyq`, PYQ metadata (exam, year, paper) when applicable, source reference, status.
+- **Key attributes:** id, stem, answer spec (auto-scorable, [A-03]), mapped SyllabusTopics / LUs, mastery level (L1–L4), difficulty (source value, AI refinement, calibrated global value — stored separately), estimated duration, question type, `is_official_pyq`, PYQ metadata (exam, year, paper, and the paper's **exact calendar exam date**, required; it is compared with syllabus effective dates for D-05 newness and the post-introduction window: a paper on the effective date counts, a paper before it does not; audit Q-14, Q-17) when applicable, source reference, status.
 - **Invariants:**
   - `is_official_pyq = true` only when backed by a verified official QuestionSource. **Never set by AI** (QS-02, QS-03),
   - AI-generated content is never labeled PYQ and is excluded from V1 Exam Prep quizzes (QS-05),
@@ -130,7 +133,7 @@ One answer within an attempt.
 
 ### MasteryState *(derived; per user × LU)*
 - **Key attributes:** current level (L0–L4), per-level evidence counts and accuracy, L4 clearance flag and date, model version.
-- **Invariants:** progression requires sufficient evidence (MAS-02) and is at most +1 level per assessment event. It can regress (MAS-03). L4 clearance is never granted from one response (MAS-04). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
+- **Invariants:** progression requires sufficient evidence (MAS-02) and is at most +1 level per assessment event. It can regress (MAS-03), but only on evidence of decline in that event, and regression is evaluated before advancement (D-03 §3.4). L4 clearance is never granted from one response (MAS-04). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
 ### RevisionSchedule *(derived; per user × LU)*
 - **Key attributes:** cycle anchor (Day 0), ladder stage, next due date, raw interval, adaptive interval, blended interval, reason, status (`active` | `exited` | `inactive`), exit date.
@@ -144,7 +147,7 @@ One answer within an attempt.
 - **Key attributes:** outstanding debt items (each has a date and the due LUs it represented), count, lock state (`unlocked` | `locked`), last lock/unlock event.
 - **Invariants:**
   - one item = one unfinished required assessment (DEBT-01). It is cleared only by a qualifying attempt issued for it (DEBT-03),
-  - lock and unlock follow DEBT-04/05 exactly,
+  - lock and unlock follow DEBT-04/05 exactly. Only a qualifying attempt of kind `primary_recommended`, `primary_topic_focus`, `retry` or `debt_clearing` that resolves a required assessment or debt item releases the lock. `extension`, `baseline`, `post_log`, `manual_revision` and `gdl` never do,
   - GDL never contributes (DEBT-09).
 
 ### ReadinessSnapshot *(derived; immutable)*

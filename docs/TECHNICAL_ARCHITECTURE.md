@@ -151,7 +151,7 @@ applyEvidence(attempt, priorStates, params, now)
 
 # Revision Debt (core)
 closeDay(user, localDate, quizzesDue, attempts) -> DebtState'
-applyQualifying(debtState, attempt) -> DebtState'     # clears the item the attempt was issued for; releases lock
+applyQualifying(debtState, attempt) -> DebtState'     # clears the item the attempt was issued for; releases lock only for unlock-capable kinds (DEBT-05)
 isLocked(debtState) -> bool
 
 # Readiness (core)
