@@ -3,7 +3,8 @@
  * live here, never as magic numbers in model code. Every derived result reports the
  * version of the set that produced it.
  *
- * Values: D-01 §13 (retention), D-02 §13 (intervals), D-03 §13 (mastery), D-05 §13 (importance). All are provisional until
+ * Values: D-01 §13 (retention), D-02 §13 (intervals), D-03 §13 (mastery), D-04 §13 (readiness),
+ * D-05 §13 (importance). All are provisional until
  * calibrated (D-01 §14); changing any value is a new version.
  */
 
@@ -81,12 +82,33 @@ export interface ImportanceParameters {
   readonly topicMinQuestions: number;
 }
 
+/** Topic-quality component weights (D-04 §3.3). They sum to 1. */
+export interface ReadinessComponentWeights {
+  readonly retention: number;
+  readonly mastery: number;
+  readonly pyq: number;
+  readonly examLevel: number;
+  readonly accuracy: number;
+}
+
+export interface ReadinessParameters {
+  /** w_R, w_M, w_P, w_X, w_A before structural redistribution. */
+  readonly componentWeights: ReadinessComponentWeights;
+  /** N_FULL: evidence weight needed for full credit (φ). */
+  readonly fullEvidence: number;
+  /** Windows for A / P / X, in responses. */
+  readonly accuracyWindow: number;
+  readonly pyqWindow: number;
+  readonly examLevelWindow: number;
+}
+
 export interface ParameterSet {
   readonly version: string;
   readonly retention: RetentionParameters;
   readonly interval: IntervalParameters;
   readonly mastery: MasteryParameters;
   readonly importance: ImportanceParameters;
+  readonly readiness: ReadinessParameters;
 }
 
 /** The V1 parameter set (D-01 §13, D-02 §13). */
@@ -134,5 +156,13 @@ export const PARAMETER_SET_V1: ParameterSet = {
     mappingMin: 0.8,
     floorFractionOfUniform: 0.5,
     topicMinQuestions: 10,
+  },
+  // D-04 §13. Exam-equivalent (0.8) and baseline (0.5) weights are reused from `mastery`.
+  readiness: {
+    componentWeights: { retention: 0.3, mastery: 0.25, pyq: 0.2, examLevel: 0.15, accuracy: 0.1 },
+    fullEvidence: 3,
+    accuracyWindow: 10,
+    pyqWindow: 6,
+    examLevelWindow: 6,
   },
 };

@@ -49,4 +49,4 @@ If code and docs disagree, the docs win. Fix the code, or propose a doc change e
 
 ## Current stage
 
-Documentation foundation, deterministic model designs (D-01…D-05, amended by decisions A–G and audit resolutions Q-10–Q-26) and the core language (D-22: TypeScript, Node 24) are decided. The application stack is not (D-09). The deterministic core (`core/`) is next. Rules whose parameters are still *TBD* in the registry (TECHNICAL_ARCHITECTURE §3) wait for their decision records. No application code, migrations or APIs exist; do not build them until their decision records exist.
+Documentation foundation, deterministic model designs (D-01…D-05, amended by decisions A–G and audit resolutions Q-10–Q-27) and the core language (D-22: TypeScript, Node 24) are decided. The application stack is not (D-09). The deterministic core (`core/`) is next. Rules whose parameters are still *TBD* in the registry (TECHNICAL_ARCHITECTURE §3) wait for their decision records. No application code, migrations or APIs exist; do not build them until their decision records exist.

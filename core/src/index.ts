@@ -1,7 +1,7 @@
 /**
  * MARS deterministic core — public API (D-22).
  * Milestone 1A: local dates, the versioned parameter set, D-01 retention and D-02 intervals.
- * Milestone 1B: D-03 mastery. Milestone 1C: D-05 chapter importance.
+ * Milestone 1B: D-03 mastery. Milestone 1C: D-05 chapter importance. Milestone 1D: D-04 readiness.
  */
 export { InvalidCatalogError, InvalidInputError, type CatalogErrorCode } from './errors.ts';
 export {
@@ -19,6 +19,8 @@ export {
   type IntervalParameters,
   type MasteryParameters,
   type ParameterSet,
+  type ReadinessComponentWeights,
+  type ReadinessParameters,
   type RetentionParameters,
 } from './parameters.ts';
 export {
@@ -95,3 +97,25 @@ export {
   type TopicInput,
   type WeightedItem,
 } from './importance/importance.ts';
+export {
+  aggregateChapterReadiness,
+  aggregateOverallReadiness,
+  computeReadinessSnapshot,
+  evidenceCredit,
+  readinessComponentWeights,
+  topicComponents,
+  topicQuality,
+  type AssessedResponse,
+  type ChapterAggregateInput,
+  type ChapterReadiness,
+  type ReadinessComponents,
+  type ReadinessInput,
+  type ReadinessLu,
+  type ReadinessReason,
+  type ReadinessReasonCode,
+  type ReadinessSnapshot,
+  type ReadinessTrigger,
+  type ReadinessTriggerKind,
+  type TopicBankAvailability,
+  type TopicReadiness,
+} from './readiness/readiness.ts';

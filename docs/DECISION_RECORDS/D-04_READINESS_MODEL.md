@@ -3,6 +3,10 @@
 > **Status:** Accepted (design). Component weights are provisional until calibrated against mock and exam outcomes.
 > **Amended 2026-09-26:** `model_version_change` trigger (decision C, audit Q-08). New PYQ/catalog data takes effect at the next assessment, with reason codes (decision D, audit Q-09).
 > **Amended 2026-10-10:** a catalog with an active chapter but no active topic is rejected before calculation (audit Q-15). Such catalogs are also blocked at syllabus activation and catalog mutation, and the readiness check remains as a defensive guard (audit Q-19).
+> **Amended 2026-10-10 (audit Q-27, raised during Milestone 1D):**
+> - Invariant 4 no longer promises that correctness moves every displayed value monotonically. The formulas are unchanged.
+> - Four cases are documented explicitly: exam-equivalent weights in X (§3.1, §3.2), chapter component averages (§3.4), an all-wrong attempt on a newly covered topic whose LU carries evidence from another topic (§5), and coverage as evidence availability (§3.4).
+> - Examples 1–2 use unrounded intermediates.
 > **Rules served:** RDY-01…09 (C-01 resolved), KN-03, LOG-04, EXIT-02, SYL-02, BASE-04, DASH-01, POST-01.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (D), [D-03](D-03_MASTERY_MODEL.md) (level, M), [D-05](D-05_CHAPTER_IMPORTANCE.md) (chapter importance I_c, topic weights ω_t).
 > **Date:** 2026-09-26
@@ -72,7 +76,13 @@ An immutable **ReadinessSnapshot** containing:
 φ(n) = min(1, n / N_FULL)          N_FULL = 3
 ```
 
-**Full credit requires at least 3 answers' worth of evidence.** One correct answer gives 33% credit, not 100%. Accuracy components use the equivalent form `Σ w·c / max(Σ w, N_FULL)` (= accuracy × φ(Σ w)). Retention uses correct evidence only (§3.2). In both forms a wrong answer can never increase a value.
+**Full credit requires at least 3 answers' worth of evidence.** One correct answer gives 33% credit, not 100%. Accuracy components use the equivalent form `Σ w·c / max(Σ w, N_FULL)` (= accuracy × φ(Σ w)). Retention uses correct evidence only (§3.2), so a wrong answer never raises R.
+
+**Windows with unequal weights (Q-27).** For a fixed set of responses, adding a wrong answer never raises an accuracy component, and adding a correct one never lowers it. The A, P and X windows, however, are count-based, and their responses can carry different weights: in X, official PYQ 1.0 vs exam-equivalent 0.8; in A and P, baseline 0.5. When a new response evicts an older response of a different weight, the component can move against the new answer's correctness:
+- A **correct** exam-equivalent answer can **lower** X. Window `[✓1.0, ✗1.0 ×5]` gives 1/6 ≈ 0.167. Adding `✓0.8` evicts the `✓1.0` and gives 0.8/5.8 ≈ 0.138.
+- A **wrong** exam-equivalent answer can **raise** X. Window `[✗1.0, ✓1.0, ✗1.0 ×4]` gives 1/6. Adding `✗0.8` evicts the first `✗1.0` and gives 1/5.8 ≈ 0.172.
+
+This follows from the specified weights and windows. Both are kept unchanged.
 
 ### 3.2 Topic components (for a covered topic t)
 
@@ -84,7 +94,7 @@ A topic is **covered** if it has ≥ 1 answered assessment response mapped to it
 | **M_t** Mastery | Mean `M` (D-03) over LUs mapped to t **that have evidence** | Unassessed LUs are excluded, so logging can never move readiness. |
 | **A_t** Quiz accuracy | Weighted accuracy × φ(weight) | Last 10 responses on t, all levels and sources (baseline 0.5). |
 | **P_t** PYQ Performance | Weighted accuracy × φ(weight) | Last 6 **first-time official-PYQ** responses only. |
-| **X_t** Exam-level performance | Weighted accuracy × φ(weight) | Last 6 first-time L3/L4 responses, PYQ 1.0 and exam-equivalent 0.8 (D-03). |
+| **X_t** Exam-level performance | Weighted accuracy × φ(weight) | Last 6 first-time L3/L4 responses, PYQ 1.0 and exam-equivalent 0.8 (D-03). Because the weights differ, a correct exam-equivalent answer can lower X and a wrong one can raise it (§3.1, Q-27). |
 
 If a component has no evidence yet, it is **0** (conservative).
 
@@ -114,6 +124,10 @@ Main weakness_c = argmax over covered t of ω_t · (1 − q_t)   (tie → lower 
 ```
 
 With uniform weights, `Readiness_c = Coverage_c × Quality_c`. Displayed components are explanatory aggregates of the same inputs.
+
+**Coverage measures evidence availability, not correctness (Q-27).** A topic becomes covered as soon as it has an answered response, right or wrong. Coverage therefore rises after an incorrect attempt that adds a topic's first answered response. It never decreases except on `syllabus_change` (invariant 6), and it carries no correctness guarantee.
+
+**Component averages follow the covered set (Q-27).** `Component_c` is an ω-weighted mean over **covered** topics only. When the covered set changes, the mean is taken over a different set of topics and can move in either direction, whatever the answers' correctness. For example, if a covered topic has A = 1.0 and a newly covered topic has A = 0.333, Quiz accuracy for the chapter falls, while `Readiness_c` rises because the new topic no longer contributes 0. The averaging formula is unchanged.
 
 Baseline-only topics are covered and use baseline evidence at half weight (§3.2). As LU evidence arrives, it replaces baseline values (R_t switches to LU-based) and outweighs them in the windows (BASE-02).
 
@@ -150,7 +164,10 @@ All components, q_t, Readiness_c and overall readiness are in [0,1] and displaye
 | Brand-new journey, no baseline | "Not yet assessed" everywhere. |
 | Every covered topic perfect with full evidence, full coverage | Readiness = 1.0 (achievable). |
 | One correct answer on a new topic | q_t ≤ 0.333 (φ = 1/3). Readiness rises only modestly. |
-| Answered but all wrong on a new topic | Covered with q_t = 0. Readiness is unchanged. Coverage rises, and quality falls to match. |
+| Answered but all wrong on a new topic, whose LUs have no evidence | Covered with q_t = 0. Readiness is unchanged. Coverage rises (evidence availability, not correctness), and quality falls to match. |
+| Answered but all wrong on a new topic, whose LU already carries evidence from **another** topic | Covered. R_t and M_t are LU-based (§3.2), so the topic inherits that LU's retention and mastery: q_t > 0, and `Readiness_c` can **rise** although every answer was wrong (Q-27). Example: an LU spans topics a and b with D = 1, C_cum = 3, level 2 of 4. After a wrong first answer on b, D = 0.6 and b is covered with R_b = 0.6 and M_b = 0.5. Chapter readiness with ω = 0.5/0.5 goes from 0.5 × q_a(before) to 0.5 × q_a(after) + 0.5 × q_b, a net increase. This is the specified formula's result. It is documented, not hidden. |
+| A correct exam-equivalent answer, or a wrong one | Can lower or raise X respectively through window eviction with unequal weights (§3.1, Q-27). |
+| A topic becomes covered | Coverage rises. Chapter component averages can fall or rise because the covered set changed (§3.4, Q-27). |
 | Exited LU | Frozen D and level 4 contribute unchanged. |
 | LU mapped to topics in two chapters | Contributes to both. Each chapter is still a weighted mean, so nothing is double-summed in the overall number (C-15). |
 | Topic removed by syllabus change | Excluded, and ω renormalized. Its history is kept (SYL-02). |
@@ -200,7 +217,7 @@ A missed assessment changes **nothing displayed**. There is no snapshot. The nex
 | UDP | 0.20 | 0.95 | 1.00 | 0.90 | 0.90 | 0.95 | 0.945 | 0.011 |
 | Socket API | 0.20 | — | — | — | — | — | 0 (uncovered) | — |
 
-Example: q(TCP) = 0.3·0.90 + 0.25·0.75 + 0.2·0.80 + 0.15·0.80 + 0.1·0.90 = **0.828**.
+Example: q(TCP) = 0.3·0.90 + 0.25·0.75 + 0.2·0.80 + 0.15·0.80 + 0.1·0.90 = **0.8275** (shown as 0.828). q(Congestion) = **0.5875** (shown as 0.588). The table shows q rounded to three decimals; calculations use the unrounded values.
 
 Displayed:
 
@@ -208,7 +225,7 @@ Displayed:
 > Coverage 80% · Retention 84% · Mastery 72% · PYQ Performance 71% · Exam-level 73% · Quiz accuracy 84%
 > Main weakness: **Congestion control**
 
-Check: Readiness = (0.3·0.828 + 0.3·0.588 + 0.2·0.945)/1.0 = **0.6135**, and Coverage × Quality = 0.80 × 0.767 = 0.6135.
+Check: Readiness = (0.3·0.8275 + 0.3·0.5875 + 0.2·0.945)/1.0 = **0.6135**, and Coverage × Quality = 0.80 × 0.766875 = 0.6135.
 
 **Example 2: overall readiness, and what an assessment changes.**
 
@@ -222,7 +239,7 @@ Check: Readiness = (0.3·0.828 + 0.3·0.588 + 0.2·0.945)/1.0 = **0.6135**, and 
 Overall = 0.25·0.614 + 0.35·0.620 + 0.15·0.400 + 0 = **0.430 → 43%**. The naive mean of the four chapter scores would be 40.8%, and the mean of assessed chapters only would be 54.5% (overstated).
 
 - **30 days pass without a quiz:** no snapshot. **43%** is still displayed, and the chapter cards show "last assessed 30 days ago".
-- **Next day's quiz touches only Congestion control:** its components improve (R 0.70→0.80, P 0.50→0.65, X 0.55→0.65, A 0.70→0.78) and q rises to 0.671. Transport Layer becomes (0.3·0.828 + 0.3·0.671 + 0.2·0.945) = **0.639**. Network and Security are **unchanged** (not touched). Overall = **0.437 → 44%**.
+- **Next day's quiz touches only Congestion control:** its components improve (R 0.70→0.80, P 0.50→0.65, X 0.55→0.65, A 0.70→0.78) and q rises to 0.6705. Transport Layer becomes 0.3·0.8275 + 0.3·0.6705 + 0.2·0.945 = **0.6384**, calculated from unrounded q values. (An earlier version showed 0.639, from q(TCP) rounded to 0.828.) Network and Security are **unchanged** (not touched). Overall = 0.25·0.6384 + 0.35·0.620 + 0.15·0.400 = 0.4366 → **44%**.
 
 **Example 3: weight redistribution for content gaps.** Topic components R 0.80, M 0.50, X 0.60, A 0.80.
 - No official PYQs exist for the topic: w_X = 0.15 + 0.20 = 0.35 → q = 0.3·0.8 + 0.25·0.5 + 0.35·0.6 + 0.1·0.8 = **0.655**.
@@ -238,11 +255,11 @@ Overall = 0.25·0.614 + 0.35·0.620 + 0.15·0.400 + 0 = **0.430 → 43%**. The n
 | Failure mode | Mitigation |
 |---|---|
 | Stale readiness after long absence (the accepted C-01 trade-off) | "Last assessed" dates per chapter. Due reviews in the next action. Debt and nudges push assessment. |
-| Coverage padded with cheap answers | Coverage alone scores nothing, because q_t reflects quality. All-wrong coverage adds 0. |
+| Coverage padded with cheap answers | Coverage alone scores nothing, because q_t reflects quality. All-wrong coverage adds 0, unless the topic's LUs already carry evidence from other topics: then the topic shows that LU-based retention and mastery (§5, Q-27). |
 | Chapters with sparse PYQs showing volatile P | φ and windows. Weight moves to X only when PYQs are structurally absent. |
 | Topic/LU mapping errors | Validated mappings. Replay after correction (the correction itself is not a trigger; the next assessment picks it up). |
 | Weights mis-specified for a given exam | A single versioned weight set. Calibrate against mock/exam outcomes (§14). |
-| A perfect quiz on brand-new material lowers a topic average (invariant 4 exception) | Honest (new material starts with partial credit), but can feel discouraging. The post-quiz summary leads with what was retained and uses `RDY_NEW_LU_ASSESSED`. |
+| A perfect quiz on brand-new material lowers a topic average (see invariant 4) | Honest (new material starts with partial credit), but can feel discouraging. The post-quiz summary leads with what was retained and uses `RDY_NEW_LU_ASSESSED`. |
 | Model/parameter change silently alters readiness | Only via the explicit `model_version_change` trigger, with `RDY_MODEL_VERSION_RECOMPUTE`. |
 | Catalog update (new PYQs) shifts the overall number at the next assessment | Carries `RDY_IMPORTANCE_UPDATED` / `RDY_BANK_AVAILABILITY_CHANGED` (decision D). |
 
@@ -251,7 +268,8 @@ Overall = 0.25·0.614 + 0.35·0.620 + 0.15·0.400 + 0 = **0.430 → 43%**. The n
 1. Readiness is computed without a clock. The same evidence, catalog and parameters give identical snapshots.
 2. Snapshots exist only for triggers `assessment`, `syllabus_change` and `model_version_change`. Learning logs, time passing and question-bank updates never produce or alter a snapshot.
 3. An `assessment` snapshot changes only touched chapters. Untouched chapter values are bit-identical to the previous snapshot.
-4. Holding the catalog (importance, bank availability) and the model/parameter version constant, an attempt whose responses are **all incorrect** never increases any displayed value. An attempt whose responses are **all correct** never decreases any displayed value, with one documented exception: it gives an LU its **first** evidence, and that LU enters its topic's R/M averages with partial credit. That case must carry `RDY_NEW_LU_ASSESSED`.
+4. **No blanket correctness monotonicity (Q-27).** Individual assessment correctness does not guarantee monotonic changes in all displayed readiness metrics. Coverage may increase whenever qualifying evidence is added, irrespective of correctness. Component averages and aggregate readiness may change in either direction when the covered-topic set, evidence-source weights or aggregation denominators change. All outputs must stay within their specified bounds (§4, invariant 5) and must be calculated by their documented formulas. No cross-snapshot monotonicity is guaranteed unless a specific invariant establishes it (e.g. invariant 6 for coverage; D-01 invariant 3 for D; D-03 invariant 2 for mastery levels).
+   Explanation requirement, kept from the earlier invariant: when an LU's **first** evidence enters a topic's R/M averages with partial credit and lowers one of them, the change carries `RDY_NEW_LU_ASSESSED`.
 5. `0 ≤ Readiness_c ≤ Coverage_c ≤ 1`.
 6. Coverage never decreases except on `syllabus_change`.
 7. PYQ Performance uses only official PYQ responses.

@@ -199,6 +199,12 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | Q-25 | A section's chapters all have their own figures, but those figures do not add up to the section's figure. | **Official weightage is unavailable** (`IMP_OFFICIAL_INCOMPLETE`). The chapter figures are never renormalized to hide the inconsistency. Residuals within the D-22 tolerance (1e-9 × the section figure) are rounding and count as 0 (D-05 §3.1, §5, Ex. 6). |
 | Q-26 | A chapter is listed in more than one section. | **Official weightage is unavailable** (`IMP_OFFICIAL_INCOMPLETE`), even if the chapter has its own figure, because its coverage would enter several section totals. Existing fallbacks apply (D-05 §3.1, §5, Ex. 6). |
 
+### Resolved (2026-10-10; raised during Milestone 1D implementation, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-27 | D-04 invariant 4 promised that all-correct attempts never lower, and all-wrong attempts never raise, any displayed value. The specified formulas contradict it in four places: (1) X mixes PYQ 1.0 and exam-equivalent 0.8 weights in a count-based window; (2) chapter component averages are taken over the covered set, which changes; (3) an all-wrong attempt on a newly covered topic inherits R/M from an LU shared with another topic and can raise readiness; (4) coverage rises after incorrect attempts. Example 2 also used rounded intermediates (0.639 vs. the exact 0.6384). | **Keep the formulas; amend invariant 4.** Correctness does not guarantee monotonic changes in all displayed metrics. Coverage measures evidence availability and may rise irrespective of correctness. Component averages and aggregate readiness may move either way when the covered set, source weights or denominators change. All outputs stay in bounds and follow their formulas. No cross-snapshot monotonicity holds unless a specific invariant states it. The `RDY_NEW_LU_ASSESSED` explanation requirement is kept. The four cases are documented with boundary rows. Examples 1–2 use unrounded intermediates (Transport 0.6384; overall still 44%). The TECHNICAL_ARCHITECTURE readiness signature has no clock input (D-04 §3.1, §3.2, §3.4, §5, §11, §12 inv. 4; TECHNICAL_ARCHITECTURE §3, §5). |
+
 ### Open
 
 None. The original wording of Q-10–Q-13 is preserved below for traceability.

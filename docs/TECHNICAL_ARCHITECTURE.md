@@ -69,8 +69,8 @@
 
 ## 3. Deterministic core requirements
 
-1. **Pure functions.** Core computations have the form `f(facts, reference data, parameters, now) → result + reasons`.
-2. **Injected clock.** `now` and the user's timezone are always inputs. No hidden system-time reads. "Day" boundaries are computed in the user's local timezone [A-01].
+1. **Pure functions.** Core computations have the form `f(facts, reference data, parameters, now) → result + reasons`, where `now` is present only for time-dependent computations (readiness has none, D-04).
+2. **Injected clock.** Wherever a computation depends on time, `now` and the user's timezone are inputs. No hidden system-time reads. Readiness has no clock input at all (D-04). "Day" boundaries are computed in the user's local timezone [A-01].
 3. **Versioned parameters.** Thresholds, weights, ladder steps and limits live in a versioned `ParameterSet`. Every derived record stores the parameter-set version and the model/engine version that produced it.
 4. **Reasons as data.** Every result returns structured reason codes (e.g. `DUE_DAY7`, `CONFIDENCE_MISMATCH`, `DECAY_SINCE_LAST_QUIZ`). The Explanation module renders them into text.
 5. **Reproducibility.** Replaying the same facts with the same parameter set and clock yields identical results. This is a test requirement.
@@ -155,8 +155,9 @@ applyQualifying(debtState, attempt) -> DebtState'     # clears the item the atte
 isLocked(debtState) -> bool
 
 # Readiness (core)
-computeReadiness(states, catalog, params, now, trigger) -> ReadinessSnapshot
+computeReadiness(states, catalog, params, trigger, previousSnapshot) -> ReadinessSnapshot
   invariant: trigger ∈ {assessment, syllabus_change, model_version_change}; assessment touches only its chapters
+  no clock input: readiness never changes because time passes (D-04, C-01)
 
 # Recovery (core)
 chooseIntervention(attemptHistory, graph, states, params) -> Intervention[]
