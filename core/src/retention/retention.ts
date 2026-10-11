@@ -7,7 +7,7 @@
  */
 import { InvalidInputError } from '../errors.ts';
 import type { ParameterSet, RetentionParameters } from '../parameters.ts';
-import { daysBetween, type LocalDate } from '../time/local-date.ts';
+import { assertLocalDate, daysBetween, type LocalDate } from '../time/local-date.ts';
 
 /** Attempt kinds (DOMAIN_MODEL Quiz.kind). */
 export type AttemptKind =
@@ -57,7 +57,8 @@ export interface RetentionEvidenceInput {
   /** t: the assessment's local date (injected). */
   readonly assessedOn: LocalDate;
   /**
-   * I_sched: interval (whole days ≥ 1) scheduled for this review by D-02.
+   * I_sched: the interval D-02 computed at the LU's last interval-computing assessment, read from the
+   * persisted RevisionSchedule (`scheduledIntervalDays`), never reconstructed from dates (audit Q-28).
    * Required for an active LU; must be null for an exited LU, which has no schedule (audit Q-20).
    */
   readonly scheduledIntervalDays: number | null;
@@ -142,6 +143,7 @@ export function initialHalfLifeDays(params: RetentionParameters): number {
 
 /** Initial state at the Day-0 log (D-01 §3 "Initial state"). */
 export function createRetentionState(loggedOn: LocalDate, params: ParameterSet): RetentionState {
+  assertLocalDate(loggedOn, 'loggedOn');
   return {
     halfLifeDays: initialHalfLifeDays(params.retention),
     demonstratedRetention: null,
@@ -170,6 +172,7 @@ function validateResponse(response: RetentionResponse): void {
 
 /** Validates a state against D-01 §4 bounds and its own consistency. */
 export function validateRetentionState(state: RetentionState, params: RetentionParameters): void {
+  assertLocalDate(state.lastEvidenceOn, 'lastEvidenceOn');
   assertFinite(state.halfLifeDays, 'halfLifeDays');
   if (state.halfLifeDays < params.halfLifeMinDays || state.halfLifeDays > params.halfLifeMaxDays) {
     throw new InvalidInputError(

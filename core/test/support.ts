@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { addDays, parseLocalDate, type LocalDate } from '../src/time/local-date.ts';
 import type { RetentionResponse } from '../src/retention/retention.ts';
+import type { RevisionSchedule, ScheduleStatus } from '../src/scheduling/interval.ts';
 
 export const ANCHOR: LocalDate = parseLocalDate('2026-01-01');
 
@@ -28,6 +29,20 @@ export function assertClose(actual: number, expected: number, tolerance = 1e-9, 
     Math.abs(actual - expected) <= tolerance,
     `${label}: expected ${expected} ± ${tolerance}, got ${actual}`,
   );
+}
+
+/**
+ * The same schedule with a non-active status: no due date and no I_sched (D-02 inv. 9, 14). An exited
+ * schedule gets an exit date (its last assessment, else its anchor), as the exit transition records.
+ */
+export function withStatus(schedule: RevisionSchedule, status: Exclude<ScheduleStatus, 'active'>): RevisionSchedule {
+  return {
+    ...schedule,
+    status,
+    nextDueOn: null,
+    scheduledIntervalDays: null,
+    exitedOn: status === 'exited' ? (schedule.lastAssessedOn ?? schedule.anchorOn) : null,
+  };
 }
 
 /** Fixed seed for every property test (D-22). */

@@ -4,11 +4,13 @@ import fc from 'fast-check';
 import { InvalidInputError } from '../src/errors.ts';
 import {
   addDays,
+  assertLocalDate,
   daysBetween,
   fromDayNumber,
   minLocalDate,
   parseLocalDate,
   toDayNumber,
+  type LocalDate,
 } from '../src/time/local-date.ts';
 import { PROPERTY_SEED } from './support.ts';
 
@@ -45,6 +47,53 @@ describe('local dates (decision G, D-22 integer calendar math)', () => {
     assert.throws(() => addDays(parseLocalDate('2026-01-01'), 0.5), InvalidInputError);
     assert.throws(() => addDays(parseLocalDate('9999-12-31'), 1), InvalidInputError);
     assert.throws(() => fromDayNumber(Number.NaN), InvalidInputError);
+  });
+
+  describe('runtime validation behind the compile-time brand (audit F3)', () => {
+    // The LocalDate brand is erased at runtime: these values reach the core through casts or untyped callers.
+    const forged = (value: unknown): LocalDate => value as LocalDate;
+    const bad = ['2026-13-45', 'abc', '2026-02-30', '2025-02-29', '2026-04-31', '2026-00-01', '2026-01-00', '0000-12-31', '', '2026-1-1', ' 2026-01-01'];
+
+    it('every calendar operation rejects malformed and impossible dates with InvalidInputError', () => {
+      const ok = parseLocalDate('2026-01-01');
+      for (const value of bad) {
+        assert.throws(() => toDayNumber(forged(value)), InvalidInputError, `toDayNumber ${value}`);
+        assert.throws(() => addDays(forged(value), 1), InvalidInputError, `addDays ${value}`);
+        assert.throws(() => daysBetween(forged(value), ok), InvalidInputError, `daysBetween from ${value}`);
+        assert.throws(() => daysBetween(ok, forged(value)), InvalidInputError, `daysBetween to ${value}`);
+        assert.throws(() => minLocalDate(ok, forged(value)), InvalidInputError, `minLocalDate ${value}`);
+        assert.throws(() => assertLocalDate(forged(value), 'x'), InvalidInputError, `assertLocalDate ${value}`);
+      }
+    });
+
+    it('rejects non-string values instead of coercing them', () => {
+      for (const value of [20260101, null, undefined, { toString: () => '2026-01-01' }]) {
+        assert.throws(() => parseLocalDate(value as string), InvalidInputError);
+        assert.throws(() => toDayNumber(forged(value)), InvalidInputError);
+      }
+    });
+
+    it('never returns NaN for an invalid date (it throws before any arithmetic)', () => {
+      for (const value of bad) {
+        let result: number | undefined;
+        try {
+          result = toDayNumber(forged(value));
+        } catch (error: unknown) {
+          assert.ok(error instanceof InvalidInputError);
+        }
+        assert.equal(result, undefined);
+      }
+    });
+
+    it('keeps valid dates, leap days and boundary dates working', () => {
+      assert.equal(daysBetween(parseLocalDate('2024-02-28'), parseLocalDate('2024-03-01')), 2);
+      assert.equal(daysBetween(parseLocalDate('2025-02-28'), parseLocalDate('2025-03-01')), 1);
+      assert.equal(addDays(parseLocalDate('2000-02-28'), 1), '2000-02-29');
+      assert.equal(addDays(parseLocalDate('2100-02-28'), 1), '2100-03-01');
+      assert.equal(toDayNumber(parseLocalDate('0001-01-01')) < toDayNumber(parseLocalDate('9999-12-31')), true);
+      assert.equal(addDays(parseLocalDate('0001-01-02'), -1), '0001-01-01');
+      assert.throws(() => addDays(parseLocalDate('0001-01-01'), -1), InvalidInputError);
+    });
   });
 
   it('property: day numbers match Date.UTC and round-trip (years 100–9999)', () => {

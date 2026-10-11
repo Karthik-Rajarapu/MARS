@@ -242,6 +242,7 @@ The audit of Milestones 1A–1D confirmed the P0/P1 findings below. Each row rec
 | Finding | Priority | Issue | Resolution |
 |---|---|---|---|
 | F1 | P0 | On the event where D-03 reports exit, D-02 could still return an active schedule with a future due date. | The core applies the events in a fixed order and performs the exit transition on the same event ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2, D-02 C1, inv. 13). |
+| F3 | P1 | `LocalDate` is a compile-time brand only. Invalid strings such as `2026-13-45` or `abc` reached the calendar arithmetic and could put NaN into state. | Every calendar computation validates its input at runtime: `toDayNumber`, the shared conversion behind `daysBetween`, `addDays` and `minLocalDate`, rejects malformed and impossible dates with `InvalidInputError`. State validators and creators check every stored date, so an invalid date can no longer enter retention, mastery, schedule or pipeline state. |
 | F6 | P1 | Several implemented behaviors had ambiguous or incomplete normative text. | Ratified as written in the code and tests (§8.1). Nothing in that list changes behavior. |
 
 ### 8.1 Ratified implementation interpretations

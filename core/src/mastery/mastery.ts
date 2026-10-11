@@ -9,7 +9,7 @@
 import { InvalidInputError } from '../errors.ts';
 import type { MasteryParameters, ParameterSet } from '../parameters.ts';
 import type { AttemptKind } from '../retention/retention.ts';
-import { addDays, daysBetween, type LocalDate } from '../time/local-date.ts';
+import { addDays, assertLocalDate, daysBetween, type LocalDate } from '../time/local-date.ts';
 
 /** Stored level: 0 = nothing demonstrated yet; "level ℓ attained" ⇔ ℓ ≤ level (D-03 §2). */
 export type MasteryLevel = 0 | 1 | 2 | 3 | 4;
@@ -166,6 +166,8 @@ export function validateMasteryState(state: MasteryState, params: MasteryParamet
   if ((state.level === 4) !== (state.levelFourClearedOn !== null)) {
     throw new InvalidInputError('levelFourClearedOn must be set exactly when level is 4');
   }
+  if (state.levelFourClearedOn !== null) assertLocalDate(state.levelFourClearedOn, 'levelFourClearedOn');
+  if (state.lastEventOn !== null) assertLocalDate(state.lastEventOn, 'lastEventOn');
   for (const level of QUESTION_LEVELS) {
     const window = state.windows[level];
     if (window.length > params.windowSize) {
@@ -178,6 +180,7 @@ export function validateMasteryState(state: MasteryState, params: MasteryParamet
       if (level === 4 && entry.baseline) {
         throw new InvalidInputError('Baseline responses never enter the L4 window (BASE-03)');
       }
+      assertLocalDate(entry.on, `level-${level} window date`);
     }
   }
 }
@@ -300,6 +303,8 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
   const mp = params.mastery;
   const { state } = input;
   validateMasteryState(state, mp);
+  assertLocalDate(input.assessedOn, 'assessedOn');
+  assertLocalDate(input.anchorOn, 'anchorOn');
   if (input.responses.length === 0) {
     throw new InvalidInputError('An evidence event needs at least one response');
   }

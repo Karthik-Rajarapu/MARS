@@ -31,8 +31,17 @@ function daysInMonth(year: number, month: number): number {
   }
 }
 
-/** Validates `YYYY-MM-DD` and returns it as a LocalDate. */
+/**
+ * Validates `YYYY-MM-DD` and returns it as a LocalDate.
+ *
+ * The LocalDate brand exists only at compile time. Every calendar computation therefore
+ * re-validates its inputs at runtime (through toDayNumber), so a malformed or impossible
+ * string can never reach the arithmetic and produce NaN (post-milestone audit F3).
+ */
 export function parseLocalDate(value: string): LocalDate {
+  if (typeof value !== 'string') {
+    throw new InvalidInputError(`Not an ISO local date (YYYY-MM-DD): ${String(value)}`);
+  }
   const match = ISO_DATE.exec(value);
   if (match === null) {
     throw new InvalidInputError(`Not an ISO local date (YYYY-MM-DD): "${value}"`);
@@ -46,11 +55,25 @@ export function parseLocalDate(value: string): LocalDate {
   return value as LocalDate;
 }
 
+/** Runtime check that a value typed as LocalDate really is one; throws InvalidInputError otherwise. */
+export function assertLocalDate(value: LocalDate, name: string): void {
+  try {
+    parseLocalDate(value);
+  } catch (error: unknown) {
+    if (error instanceof InvalidInputError) {
+      throw new InvalidInputError(`${name}: ${error.message}`);
+    }
+    throw error;
+  }
+}
+
 /**
  * Days since 1970-01-01 in the proleptic Gregorian calendar.
- * Integer-only algorithm (H. Hinnant, "days_from_civil").
+ * Integer-only algorithm (H. Hinnant, "days_from_civil"). The input is validated first, so
+ * every date computation in the core (daysBetween, addDays, minLocalDate) rejects invalid dates.
  */
 export function toDayNumber(date: LocalDate): number {
+  parseLocalDate(date);
   const month = Number(date.slice(5, 7));
   const day = Number(date.slice(8, 10));
   const year = Number(date.slice(0, 4)) - (month <= 2 ? 1 : 0);

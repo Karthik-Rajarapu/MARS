@@ -7,7 +7,7 @@
  */
 import { InvalidInputError } from '../errors.ts';
 import type { ParameterSet } from '../parameters.ts';
-import { addDays, daysBetween, minLocalDate, toDayNumber, type LocalDate } from '../time/local-date.ts';
+import { addDays, assertLocalDate, daysBetween, minLocalDate, toDayNumber, type LocalDate } from '../time/local-date.ts';
 
 /** Ladder stage s ∈ {0,1,2,3}; it indexes GAPS. */
 export type LadderStage = 0 | 1 | 2 | 3;
@@ -17,14 +17,24 @@ export type ScheduleStatus = 'active' | 'exited' | 'inactive';
 
 /** Per user × LU revision schedule (DOMAIN_MODEL RevisionSchedule). */
 export interface RevisionSchedule {
-  /** Cycle anchor, Day 0 [A-01]. */
+  /** Cycle anchor, Day 0 [A-01]. A confirmed re-entry starts a new cycle with a new anchor (D-23 §3). */
   readonly anchorOn: LocalDate;
+  /** Cycle number: 1 for the first cycle, +1 per confirmed re-entry (D-23 §3). */
+  readonly cycle: number;
   readonly stage: LadderStage;
   /** null exactly when the LU is exited or inactive (D-02 invariant 9). */
   readonly nextDueOn: LocalDate | null;
-  /** Local date of the latest assessment applied; decides "first of the local day". */
+  /**
+   * I_sched: the interval I computed at the last first-of-day interval-computing assessment of this
+   * cycle, or 1 at cycle creation (audit Q-28, D-23 §1). C3, C6 and C7 move nextDueOn without
+   * changing it. D-01 reads it from here. null exactly when nextDueOn is null (invariant 14).
+   */
+  readonly scheduledIntervalDays: number | null;
+  /** Local date of the latest assessment applied in this cycle; decides "first of the local day". */
   readonly lastAssessedOn: LocalDate | null;
   readonly status: ScheduleStatus;
+  /** Date of the event that exited the LU (D-23 §2); null unless status is `exited`. */
+  readonly exitedOn: LocalDate | null;
 }
 
 export interface ScheduleAssessmentInput {
@@ -37,8 +47,13 @@ export interface ScheduleAssessmentInput {
   readonly updatedHalfLifeDays: number;
   /** Optional confidence, normalized to [0,1] (D-02 §1); null when absent. */
   readonly confidence: number | null;
-  /** D-03 reports L4 attained and the LU has not exited (C6). */
+  /** D-03 reports L4 attained after this event (C6). */
   readonly levelFourAttained: boolean;
+  /**
+   * D-03 reports exit (EXIT-01, E1–E4) on this event. C1 then applies to this same event: the
+   * schedule becomes exited with no due date and no I_sched (finding F1, D-23 §2).
+   */
+  readonly exitedThisEvent: boolean;
   /** Exam attempt date, used only to record SCH_BEYOND_ATTEMPT_DATE (D-12 deferred). */
   readonly examAttemptOn: LocalDate | null;
 }
@@ -78,12 +93,13 @@ export interface IntervalComputation {
 
 export interface ScheduleUpdate {
   readonly schedule: RevisionSchedule;
-  /** null when no interval is computed (C1 exited/inactive, C2 Day-0 evidence). */
+  /** null when no interval is computed (C1 exited/inactive or exiting now, C2 Day-0 evidence). */
   readonly computation: IntervalComputation | null;
   readonly reasons: readonly ScheduleReason[];
   readonly parameterSetVersion: string;
 }
 
+const LADDER_STAGES: readonly LadderStage[] = [0, 1, 2, 3];
 const NEXT_STAGE: Readonly<Record<LadderStage, LadderStage>> = { 0: 1, 1: 2, 2: 3, 3: 3 };
 
 function assertUnitInterval(value: number, name: string): void {
@@ -112,29 +128,62 @@ export function normalizeConfidence(value: number, scaleMin: number, scaleMax: n
   return (value - scaleMin) / (scaleMax - scaleMin);
 }
 
-/** Validates the schedule's internal consistency. */
+/** Validates the schedule's internal consistency, including its dates at runtime (audit F3). */
 export function validateRevisionSchedule(schedule: RevisionSchedule): void {
+  assertLocalDate(schedule.anchorOn, 'anchorOn');
+  if (!Number.isSafeInteger(schedule.cycle) || schedule.cycle < 1) {
+    throw new InvalidInputError(`cycle must be an integer ≥ 1, got ${schedule.cycle}`);
+  }
+  if (!(LADDER_STAGES as readonly number[]).includes(schedule.stage)) {
+    throw new InvalidInputError(`stage must be 0..3, got ${schedule.stage}`);
+  }
   if (schedule.status === 'active') {
     if (schedule.nextDueOn === null) {
       throw new InvalidInputError('An active schedule must have a next due date');
     }
-  } else if (schedule.nextDueOn !== null) {
-    throw new InvalidInputError(`A ${schedule.status} LU has no due date (D-02 invariant 9)`);
+    assertLocalDate(schedule.nextDueOn, 'nextDueOn');
+    const interval = schedule.scheduledIntervalDays;
+    if (interval === null || !Number.isSafeInteger(interval) || interval < 1) {
+      throw new InvalidInputError(`An active schedule needs scheduledIntervalDays as an integer ≥ 1, got ${interval}`);
+    }
+  } else {
+    if (schedule.nextDueOn !== null) {
+      throw new InvalidInputError(`A ${schedule.status} LU has no due date (D-02 invariant 9)`);
+    }
+    if (schedule.scheduledIntervalDays !== null) {
+      throw new InvalidInputError(`A ${schedule.status} LU has no scheduled interval (D-02 invariant 14)`);
+    }
+  }
+  if ((schedule.status === 'exited') !== (schedule.exitedOn !== null)) {
+    throw new InvalidInputError('exitedOn must be set exactly when the schedule is exited');
+  }
+  if (schedule.exitedOn !== null && daysBetween(schedule.anchorOn, schedule.exitedOn) < 0) {
+    throw new InvalidInputError('exitedOn is before the cycle anchor');
   }
   if (schedule.lastAssessedOn !== null && daysBetween(schedule.anchorOn, schedule.lastAssessedOn) < 0) {
     throw new InvalidInputError('lastAssessedOn is before the cycle anchor');
   }
 }
 
-/** A newly logged LU: stage 0, due on Day 1 whatever the self-report (D-02 §3.1, §5). */
-export function createRevisionSchedule(anchorOn: LocalDate, params: ParameterSet): ScheduleUpdate {
+/**
+ * A new cycle: stage 0, due on Day 1 whatever the self-report, I_sched = GAPS[0] (D-02 §3.1, §5;
+ * audit Q-28). Used for a newly logged LU (cycle 1) and, through re-entry, for later cycles (D-23 §3).
+ */
+export function createRevisionSchedule(anchorOn: LocalDate, params: ParameterSet, cycle = 1): ScheduleUpdate {
+  if (!Number.isSafeInteger(cycle) || cycle < 1) {
+    throw new InvalidInputError(`cycle must be an integer ≥ 1, got ${cycle}`);
+  }
+  const firstGap = params.interval.ladderGapsDays[0];
   return {
     schedule: {
       anchorOn,
+      cycle,
       stage: 0,
-      nextDueOn: addDays(anchorOn, params.interval.ladderGapsDays[0]),
+      nextDueOn: addDays(anchorOn, firstGap),
+      scheduledIntervalDays: firstGap,
       lastAssessedOn: null,
       status: 'active',
+      exitedOn: null,
     },
     computation: null,
     reasons: [{ code: 'SCH_FIRST_REVIEW_DAY1', values: {} }],
@@ -169,9 +218,38 @@ export function applyAssessmentToSchedule(input: ScheduleAssessmentInput, params
     throw new InvalidInputError(`assessedOn (${input.assessedOn}) is before the last assessment (${schedule.lastAssessedOn})`);
   }
 
+  if (input.exitedThisEvent) {
+    // D-03 can only exit an active LU at level 4 on or after Day 21 (E1, E2, E4; D-23 §2).
+    if (schedule.status !== 'active') {
+      throw new InvalidInputError(`A ${schedule.status} LU cannot exit (D-03 E4)`);
+    }
+    if (!input.levelFourAttained) {
+      throw new InvalidInputError('An exit requires L4 attained (D-03 E1)');
+    }
+    if (offset < ip.minCycleDays) {
+      throw new InvalidInputError(`An exit before Day ${ip.minCycleDays} is impossible (EXIT-01, D-03 E2)`);
+    }
+  }
+
   // C1: an exited (or inactive, invariant 9) LU has no due date. Stop.
   if (schedule.status !== 'active' || schedule.nextDueOn === null) {
     return { schedule, computation: null, reasons: [], parameterSetVersion: params.version };
+  }
+  // C1 on the exiting event itself: exited, no due date, no I_sched, no interval (F1, D-23 §2).
+  if (input.exitedThisEvent) {
+    return {
+      schedule: {
+        ...schedule,
+        status: 'exited',
+        nextDueOn: null,
+        scheduledIntervalDays: null,
+        lastAssessedOn: input.assessedOn,
+        exitedOn: input.assessedOn,
+      },
+      computation: null,
+      reasons: [],
+      parameterSetVersion: params.version,
+    };
   }
   const existingDue = schedule.nextDueOn;
 
@@ -280,8 +358,12 @@ export function applyAssessmentToSchedule(input: ScheduleAssessmentInput, params
     reasons.push({ code: 'SCH_BEYOND_ATTEMPT_DATE', values: {} });
   }
 
+  // I_sched (audit Q-28): set by a first-of-day interval-computing event; C3 keeps it, and C6
+  // changed only the date above, never the computed interval.
+  const scheduledIntervalDays = firstOfDay ? intervalDays : schedule.scheduledIntervalDays;
+
   return {
-    schedule: { ...schedule, stage, nextDueOn, lastAssessedOn: input.assessedOn },
+    schedule: { ...schedule, stage, nextDueOn, scheduledIntervalDays, lastAssessedOn: input.assessedOn },
     computation: { rawIntervalDays, adaptiveIntervalDays, blendedIntervalDays, recallTarget, overconfident, intervalDays },
     reasons,
     parameterSetVersion: params.version,
@@ -313,7 +395,7 @@ export function applyRelearnToSchedule(schedule: RevisionSchedule, loggedOn: Loc
 export function applySyllabusRemovalToSchedule(schedule: RevisionSchedule, params: ParameterSet): ScheduleUpdate {
   validateRevisionSchedule(schedule);
   return {
-    schedule: { ...schedule, status: 'inactive', nextDueOn: null },
+    schedule: { ...schedule, status: 'inactive', nextDueOn: null, scheduledIntervalDays: null, exitedOn: null },
     computation: null,
     reasons: [],
     parameterSetVersion: params.version,

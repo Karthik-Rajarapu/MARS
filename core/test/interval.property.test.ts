@@ -12,7 +12,7 @@ import {
   type ScheduleUpdate,
 } from '../src/scheduling/interval.ts';
 import { addDays, daysBetween, toDayNumber } from '../src/time/local-date.ts';
-import { ANCHOR, PROPERTY_SEED } from './support.ts';
+import { ANCHOR, PROPERTY_SEED, withStatus } from './support.ts';
 
 const CAL_OFF: ParameterSet = { ...P, version: 'test-calibration-off', interval: { ...P.interval, calibrationMode: false } };
 
@@ -57,6 +57,7 @@ function run(events: readonly Event[], params: ParameterSet): Observed[] {
       updatedHalfLifeDays: e.halfLife,
       confidence: e.confidence,
       levelFourAttained: e.levelFourAttained,
+      exitedThisEvent: false,
       examAttemptOn: null,
     };
     const after = applyAssessmentToSchedule(input, params);
@@ -205,12 +206,30 @@ describe('D-02 §12 invariants (property-based)', () => {
   it('9: exited and inactive LUs never get a due date from evidence', () => {
     fc.assert(
       fc.property(eventArb, fc.constantFrom('exited' as const, 'inactive' as const), (e, status) => {
-        const s: RevisionSchedule = { ...createRevisionSchedule(ANCHOR, P).schedule, status, nextDueOn: null };
+        const s = withStatus(createRevisionSchedule(ANCHOR, P).schedule, status);
         const u = applyAssessmentToSchedule(
-          { schedule: s, assessedOn: addDays(ANCHOR, e.gap), accuracy: e.accuracy, updatedHalfLifeDays: e.halfLife, confidence: e.confidence, levelFourAttained: e.levelFourAttained, examAttemptOn: null },
+          { schedule: s, assessedOn: addDays(ANCHOR, e.gap), accuracy: e.accuracy, updatedHalfLifeDays: e.halfLife, confidence: e.confidence, levelFourAttained: e.levelFourAttained, exitedThisEvent: false, examAttemptOn: null },
           P,
         );
         assert.equal(u.schedule.nextDueOn, null);
+        assert.equal(u.schedule.scheduledIntervalDays, null);
+      }),
+      RUNS,
+    );
+  });
+
+  it('Q-28 / inv. 14: I_sched is the interval of the last first-of-day computing event; C3 never changes it', () => {
+    fc.assert(
+      fc.property(sequenceArb, ({ events, calibration }) => {
+        const params = calibration ? P : CAL_OFF;
+        let expected = createRevisionSchedule(ANCHOR, params).schedule.scheduledIntervalDays;
+        assert.equal(expected, 1);
+        for (const o of run(events, params)) {
+          const firstOfDay = o.before.lastAssessedOn !== o.input.assessedOn;
+          if (o.after.computation !== null && firstOfDay) expected = o.after.computation.intervalDays;
+          assert.equal(o.after.schedule.scheduledIntervalDays, expected);
+          assert.ok(o.after.schedule.nextDueOn !== null);
+        }
       }),
       RUNS,
     );

@@ -2,10 +2,12 @@
  * MARS deterministic core — public API (D-22).
  * Milestone 1A: local dates, the versioned parameter set, D-01 retention and D-02 intervals.
  * Milestone 1B: D-03 mastery. Milestone 1C: D-05 chapter importance. Milestone 1D: D-04 readiness.
+ * Post-milestone hardening: D-23 evidence pipeline, exit transition and re-entry cycles.
  */
 export { InvalidCatalogError, InvalidInputError, type CatalogErrorCode } from './errors.ts';
 export {
   addDays,
+  assertLocalDate,
   daysBetween,
   fromDayNumber,
   minLocalDate,
@@ -119,3 +121,13 @@ export {
   type TopicBankAvailability,
   type TopicReadiness,
 } from './readiness/readiness.ts';
+export {
+  applyLuEvidence,
+  reenterRetentionCycle,
+  type LuEvidenceInput,
+  type LuEvidenceResponse,
+  type LuEvidenceResult,
+  type LuState,
+  type ReentryInput,
+  type ReentryResult,
+} from './evidence/evidence.ts';

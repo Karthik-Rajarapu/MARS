@@ -16,7 +16,7 @@ import {
   type ScheduleUpdate,
 } from '../src/scheduling/interval.ts';
 import { daysBetween } from '../src/time/local-date.ts';
-import { ANCHOR, assertClose, day, responses } from './support.ts';
+import { ANCHOR, assertClose, day, responses, withStatus } from './support.ts';
 
 const CAL_OFF: ParameterSet = { ...P, version: 'test-calibration-off', interval: { ...P.interval, calibrationMode: false } };
 
@@ -33,13 +33,12 @@ interface Step {
 }
 
 /**
- * Chains D-01 and D-02 as the worked examples do. I_sched for each review is the interval
- * the previous event scheduled (next_due − date it was set from).
+ * Chains D-01 and D-02 as the worked examples do. I_sched for each review is read from the
+ * persisted schedule, never reconstructed from dates (audit Q-28).
  */
 function simulate(reviews: readonly Review[], params: ParameterSet = P): Step[] {
   let retention = createRetentionState(ANCHOR, params);
   let schedule: RevisionSchedule = createRevisionSchedule(ANCHOR, params).schedule;
-  let scheduledFrom = ANCHOR;
   const steps: Step[] = [];
   for (const review of reviews) {
     const assessedOn = day(review.onDay);
@@ -51,7 +50,7 @@ function simulate(reviews: readonly Review[], params: ParameterSet = P): Step[] 
         attemptKind: 'primary_recommended',
         responses: review.responses,
         assessedOn,
-        scheduledIntervalDays: daysBetween(scheduledFrom, schedule.nextDueOn),
+        scheduledIntervalDays: schedule.scheduledIntervalDays,
       },
       params,
     );
@@ -64,13 +63,13 @@ function simulate(reviews: readonly Review[], params: ParameterSet = P): Step[] 
         updatedHalfLifeDays: r.state.halfLifeDays,
         confidence: review.confidence ?? null,
         levelFourAttained: review.levelFourAttained ?? false,
+        exitedThisEvent: false,
         examAttemptOn: null,
       },
       params,
     );
     retention = r.state;
     schedule = update.schedule;
-    scheduledFrom = assessedOn;
     steps.push({ retention, update });
   }
   return steps;
@@ -228,6 +227,7 @@ function input(schedule: RevisionSchedule, onDay: number, accuracy: number, half
     updatedHalfLifeDays: halfLife,
     confidence: null,
     levelFourAttained: false,
+    exitedThisEvent: false,
     examAttemptOn: null,
     ...extra,
   };
@@ -253,7 +253,7 @@ describe('D-02 constraints and boundaries', () => {
 
   it('C1: exited and inactive LUs have no due date and are not rescheduled', () => {
     for (const status of ['exited', 'inactive'] as const) {
-      const s: RevisionSchedule = { ...fresh(), status, nextDueOn: null };
+      const s = withStatus(fresh(), status);
       const u = applyAssessmentToSchedule(input(s, 5, 0.9, 10), P);
       assert.equal(u.schedule, s);
       assert.equal(u.computation, null);
@@ -362,7 +362,7 @@ describe('D-02 constraints and boundaries', () => {
     const s: RevisionSchedule = { ...fresh(), stage: 2, nextDueOn: day(10) };
     assert.equal(dueDay(applyRelearnToSchedule(s, day(4), P)), 5);
     assert.equal(dueDay(applyRelearnToSchedule(s, day(12), P)), 10);
-    const exited: RevisionSchedule = { ...s, status: 'exited', nextDueOn: null };
+    const exited = withStatus(s, 'exited');
     assert.equal(applyRelearnToSchedule(exited, day(4), P).schedule.nextDueOn, null);
   });
 
@@ -376,7 +376,7 @@ describe('D-02 constraints and boundaries', () => {
     const s: RevisionSchedule = { ...fresh(), nextDueOn: day(3) };
     assert.equal(overdueDays(s, day(2)), 0);
     assert.equal(overdueDays(s, day(7)), 4);
-    assert.equal(overdueDays({ ...s, status: 'exited', nextDueOn: null }, day(7)), null);
+    assert.equal(overdueDays(withStatus(s, 'exited'), day(7)), null);
   });
 
   it('confidence scales map linearly onto [0,1]', () => {
