@@ -70,7 +70,7 @@ describe('CMP-02/03/04 qualifying at QUALIFYING_SCORE = 35%', () => {
 
   it('CMP-04: the result carries completion only — no mastery or retention field', () => {
     const s = scoreAttempt({ status: 'submitted', questions: questions([1, 1]) }, P);
-    assert.deepEqual(Object.keys(s).sort(), ['completed', 'evidenceQuestionIds', 'lowScoreRecovery', 'parameterSetVersion', 'pointsEarned', 'pointsPossible', 'qualifying', 'score', 'status']);
+    assert.deepEqual(Object.keys(s).sort(), ['completed', 'engineVersion', 'evidenceQuestionIds', 'lowScoreRecovery', 'parameterSetVersion', 'pointsEarned', 'pointsPossible', 'qualifying', 'score', 'status']);
   });
 });
 

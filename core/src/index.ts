@@ -2,7 +2,7 @@
  * MARS deterministic core — public API (D-22).
  * Milestone 1A: local dates, the versioned parameter set, D-01 retention and D-02 intervals.
  * Milestone 1B: D-03 mastery. Milestone 1C: D-05 chapter importance. Milestone 1D: D-04 readiness.
- * Post-milestone hardening: D-23 evidence pipeline, exit transition and re-entry cycles;
+ * Post-milestone hardening: D-23 evidence pipeline, exit transition and re-entry cycles; engine version;
  * assessment scoring (CMP-01…05) and revision debt (DEBT-01…09).
  */
 export { InvalidCatalogError, InvalidInputError, type CatalogErrorCode } from './errors.ts';
@@ -158,3 +158,4 @@ export {
   type DebtUpdate,
   type RequiredAssessment,
 } from './debt/debt.ts';
+export { ENGINE_VERSION } from './version.ts';

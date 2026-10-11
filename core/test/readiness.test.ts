@@ -392,7 +392,7 @@ describe('D-04 §3.6 update protocol and snapshots', () => {
       { ...P, version: 'v2' },
     );
     assert.deepEqual(model.touchedChapterIds, ['c1', 'c2']);
-    assert.ok(model.reasons.some((r) => r.code === 'RDY_MODEL_VERSION_RECOMPUTE' && r.subject === 'v1→v2'));
+    assert.ok(model.reasons.some((r) => r.code === 'RDY_MODEL_VERSION_RECOMPUTE' && r.subject === 'v1@1.0.0→v2@1.0.0'));
     assert.ok(model.chapters.every((c) => c.parameterSetVersion === 'v2'));
   });
 

@@ -12,6 +12,7 @@
  */
 import { validateAttemptScore, type AttemptScore } from '../assessment/assessment.ts';
 import { InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import type { ParameterSet } from '../parameters.ts';
 import type { AttemptKind } from '../retention/retention.ts';
 import type { RevisionSchedule } from '../scheduling/interval.ts';
@@ -78,6 +79,7 @@ export interface DebtUpdate {
   readonly noEffect: DebtNoEffectCause | null;
   readonly transitions: readonly DebtTransition[];
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 /** Kinds that can resolve a required assessment or debt item, and so unlock (DEBT-05, Q-13). */
@@ -186,7 +188,7 @@ export function applyAttemptToDebt(state: DebtState, attempt: DebtAttempt, param
     throw new InvalidInputError('A debt-clearing quiz is issued for a specific debt item (DEBT-03, A-15)');
   }
 
-  const none = (noEffect: DebtNoEffectCause): DebtUpdate => ({ state, noEffect, transitions: [], parameterSetVersion: params.version });
+  const none = (noEffect: DebtNoEffectCause): DebtUpdate => ({ state, noEffect, transitions: [], parameterSetVersion: params.version, engineVersion: ENGINE_VERSION });
   if (attempt.kind === 'gdl') return none('gdl');
   if (allowed.length === 0) return none('not_unlock_capable');
   if (!attempt.score.qualifying) return none('not_qualifying');
@@ -209,7 +211,7 @@ export function applyAttemptToDebt(state: DebtState, attempt: DebtAttempt, param
     next = { ...next, locked: false }; // one resolving qualifying attempt unlocks, even if count ≥ 3 (C-10)
     transitions.push({ kind: 'lock_released' });
   }
-  return { state: next, noEffect: null, transitions, parameterSetVersion: params.version };
+  return { state: next, noEffect: null, transitions, parameterSetVersion: params.version, engineVersion: ENGINE_VERSION };
 }
 
 /**
@@ -233,7 +235,7 @@ export function closeDebtDay(state: DebtState, on: LocalDate, required: Required
 
   const closed: DebtState = { ...state, lastClosedOn: on, requiredResolvedOn: null };
   if (required === null || state.requiredResolvedOn === on) {
-    return { state: closed, noEffect: null, transitions: [], parameterSetVersion: params.version };
+    return { state: closed, noEffect: null, transitions: [], parameterSetVersion: params.version, engineVersion: ENGINE_VERSION };
   }
   const items = [...state.items, { requiredOn: on, dueLuIds: [...required.dueLuIds] }];
   const transitions: DebtTransition[] = [{ kind: 'debt_item_created', requiredOn: on }];
@@ -242,7 +244,7 @@ export function closeDebtDay(state: DebtState, on: LocalDate, required: Required
     locked = true;
     transitions.push({ kind: 'lock_engaged' });
   }
-  return { state: { ...closed, items, locked }, noEffect: null, transitions, parameterSetVersion: params.version };
+  return { state: { ...closed, items, locked }, noEffect: null, transitions, parameterSetVersion: params.version, engineVersion: ENGINE_VERSION };
 }
 
 /** LOG-05, DEBT-08: the lock blocks only new Exam Prep logging; GDL logging is always available. */

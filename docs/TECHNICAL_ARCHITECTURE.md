@@ -71,7 +71,10 @@
 
 1. **Pure functions.** Core computations have the form `f(facts, reference data, parameters, now) → result + reasons`, where `now` is present only for time-dependent computations (readiness has none, D-04).
 2. **Injected clock.** Wherever a computation depends on time, `now` and the user's timezone are inputs. No hidden system-time reads. Readiness has no clock input at all (D-04). "Day" boundaries are computed in the user's local timezone [A-01].
-3. **Versioned parameters.** Thresholds, weights, ladder steps and limits live in a versioned `ParameterSet`. Every derived record stores the parameter-set version and the model/engine version that produced it.
+3. **Versioned parameters.** Thresholds, weights, ladder steps and limits live in a versioned `ParameterSet`. Every derived record stores the parameter-set version and the model/engine version that produced it. These are two separate identifiers:
+   - `parameterSetVersion` names the **numbers** (the ParameterSet).
+   - `engineVersion` names the **rules and formulas**. It is a single constant, `ENGINE_VERSION` in `core/src/version.ts`, with a change history.
+   Every core result and snapshot carries both: retention, mastery and schedule updates, the evidence pipeline and re-entry, scoring, debt, importance, readiness snapshots and each chapter entry. Any change to derived results for the same facts and parameters bumps `ENGINE_VERSION` in the same commit. The golden replay fixtures record the version they were derived for, so an unbumped change fails them. Stored state moves to a new version through `model_version_change` (decision C).
 4. **Reasons as data.** Every result returns structured reason codes (e.g. `DUE_DAY7`, `CONFIDENCE_MISMATCH`, `DECAY_SINCE_LAST_QUIZ`). The Explanation module renders them into text.
 5. **Reproducibility.** Replaying the same facts with the same parameter set and clock yields identical results. This is a test requirement.
 6. **Determinism of selection.** Any tie-breaking or sampling in Quiz Selection uses a seeded, recorded procedure, so a quiz can be reproduced.
@@ -195,7 +198,7 @@ Full rules: [AI_BOUNDARIES](AI_BOUNDARIES.md).
 
 | Layer | Required tests |
 |---|---|
-| Deterministic core | Unit tests per rule ID. Property tests for invariants (readiness never rises without an assessment trigger, no exit before Day 21, a single L4 response never clears, debt lock/unlock transitions). Golden-file replay tests for reproducibility. |
+| Deterministic core | Unit tests per rule ID. Property tests for invariants (readiness never rises without an assessment trigger, no exit before Day 21, a single L4 response never clears, debt lock/unlock transitions). Golden replay tests for reproducibility: committed fixtures in `core/test/fixtures/` with hand-derived expectations, compared within 1e-9 for continuous values and exactly for dates, statuses and reason codes (D-22). |
 | Quiz Selection | Fixture banks covering scarcity (smaller quiz, no padding), the time ceiling, EXT-03 repetition rules, exited-LU exclusion, PYQ labeling integrity. |
 | AI boundary | Validation tests with malformed, hallucinated (non-existent topic) and adversarial outputs. AI-unavailable degradation tests. |
 | Integration | Event flows: `AttemptSubmitted` end-to-end, `DayClosed` debt creation, `SyllabusActivated`. |

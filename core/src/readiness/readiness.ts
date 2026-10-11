@@ -12,6 +12,7 @@
  * Rules served: RDY-01…07, RDY-09, KN-03, LOG-04, EXIT-02, SYL-02, BASE-04.
  */
 import { InvalidCatalogError, InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import type { ImportanceResult } from '../importance/importance.ts';
 import {
   masteryEvidenceWeight,
@@ -132,6 +133,7 @@ export interface ChapterReadiness {
   readonly assessed: boolean;
   readonly topics: readonly TopicReadiness[];
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 /** An immutable ReadinessSnapshot (RDY-07). */
@@ -145,6 +147,7 @@ export interface ReadinessSnapshot {
   readonly chapters: readonly ChapterReadiness[];
   readonly reasons: readonly ReadinessReason[];
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 const SUM_TOLERANCE = 1e-9; // D-22: sums compared within 1e-9
@@ -469,6 +472,7 @@ export function computeReadinessSnapshot(input: ReadinessInput, params: Paramete
       assessed: aggregate.coverage > 0,
       topics,
       parameterSetVersion: params.version,
+      engineVersion: ENGINE_VERSION,
     };
   };
 
@@ -497,6 +501,7 @@ export function computeReadinessSnapshot(input: ReadinessInput, params: Paramete
     chapters: entries,
     reasons,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 
@@ -512,7 +517,9 @@ function snapshotReasons(
   if (trigger.kind === 'assessment') reasons.push(reason('RDY_UPDATED_FROM_QUIZ', null, { chapters: touched.size }));
   if (trigger.kind === 'syllabus_change') reasons.push(reason('RDY_SYLLABUS_CHANGE', null));
   if (trigger.kind === 'model_version_change') {
-    reasons.push(reason('RDY_MODEL_VERSION_RECOMPUTE', previous === null ? null : `${previous.parameterSetVersion}→${params.version}`));
+    // Subject names both versions, parameterSet@engine, before → after (TECHNICAL_ARCHITECTURE §3.3).
+    const from = previous === null ? null : `${previous.parameterSetVersion}@${previous.engineVersion}`;
+    reasons.push(reason('RDY_MODEL_VERSION_RECOMPUTE', from === null ? null : `${from}→${params.version}@${ENGINE_VERSION}`));
   }
   if (overall === null) reasons.push(reason('RDY_NOT_YET_ASSESSED', null));
 

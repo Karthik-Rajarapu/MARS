@@ -6,6 +6,7 @@
  * Rules served: RET-01, RET-02, EXIT-02, EXIT-03, BASE-03, CONF-02, LOG-04.
  */
 import { InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import type { ParameterSet, RetentionParameters } from '../parameters.ts';
 import { assertLocalDate, daysBetween, type LocalDate } from '../time/local-date.ts';
 
@@ -106,6 +107,7 @@ export type RetentionUpdate =
       readonly evidence: EventEvidence;
       readonly reasons: readonly RetentionReason[];
       readonly parameterSetVersion: string;
+      readonly engineVersion: string;
     }
   | {
       readonly outcome: 'not_applied';
@@ -114,6 +116,7 @@ export type RetentionUpdate =
       readonly state: RetentionState;
       readonly reasons: readonly RetentionReason[];
       readonly parameterSetVersion: string;
+      readonly engineVersion: string;
     };
 
 function assertFinite(value: number, name: string): void {
@@ -237,7 +240,7 @@ export function applyRetentionEvidence(input: RetentionEvidenceInput, params: Pa
   }
 
   if (input.attemptKind === 'baseline') {
-    return { outcome: 'not_applied', cause: 'baseline_not_applied', state, reasons: [], parameterSetVersion: params.version };
+    return { outcome: 'not_applied', cause: 'baseline_not_applied', state, reasons: [], parameterSetVersion: params.version, engineVersion: ENGINE_VERSION };
   }
   if (input.status === 'exited' && input.attemptKind !== 'manual_revision') {
     return {
@@ -246,6 +249,7 @@ export function applyRetentionEvidence(input: RetentionEvidenceInput, params: Pa
       state,
       reasons: [{ code: 'RET_FROZEN_EXITED', values: {} }],
       parameterSetVersion: params.version,
+      engineVersion: ENGINE_VERSION,
     };
   }
 
@@ -339,6 +343,7 @@ export function applyRetentionEvidence(input: RetentionEvidenceInput, params: Pa
     evidence: { weight, correctWeight, accuracy, growthFactor, spacingFactor, elapsedDays },
     reasons,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 

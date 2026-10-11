@@ -6,6 +6,7 @@
  * Rules served: SCH-01…07, CONF-03, REC-01, STR-01, EXIT-01, CAD-03, LOG-04.
  */
 import { InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import type { ParameterSet } from '../parameters.ts';
 import { addDays, assertLocalDate, daysBetween, minLocalDate, toDayNumber, type LocalDate } from '../time/local-date.ts';
 
@@ -97,6 +98,7 @@ export interface ScheduleUpdate {
   readonly computation: IntervalComputation | null;
   readonly reasons: readonly ScheduleReason[];
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 const LADDER_STAGES: readonly LadderStage[] = [0, 1, 2, 3];
@@ -188,6 +190,7 @@ export function createRevisionSchedule(anchorOn: LocalDate, params: ParameterSet
     computation: null,
     reasons: [{ code: 'SCH_FIRST_REVIEW_DAY1', values: {} }],
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 
@@ -233,7 +236,7 @@ export function applyAssessmentToSchedule(input: ScheduleAssessmentInput, params
 
   // C1: an exited (or inactive, invariant 9) LU has no due date. Stop.
   if (schedule.status !== 'active' || schedule.nextDueOn === null) {
-    return { schedule, computation: null, reasons: [], parameterSetVersion: params.version };
+    return { schedule, computation: null, reasons: [], parameterSetVersion: params.version, engineVersion: ENGINE_VERSION };
   }
   // C1 on the exiting event itself: exited, no due date, no I_sched, no interval (F1, D-23 §2).
   if (input.exitedThisEvent) {
@@ -249,6 +252,7 @@ export function applyAssessmentToSchedule(input: ScheduleAssessmentInput, params
       computation: null,
       reasons: [],
       parameterSetVersion: params.version,
+      engineVersion: ENGINE_VERSION,
     };
   }
   const existingDue = schedule.nextDueOn;
@@ -260,6 +264,7 @@ export function applyAssessmentToSchedule(input: ScheduleAssessmentInput, params
       computation: null,
       reasons: [{ code: 'SCH_DAY0_KEEPS_DAY1', values: {} }],
       parameterSetVersion: params.version,
+      engineVersion: ENGINE_VERSION,
     };
   }
 
@@ -368,6 +373,7 @@ export function applyAssessmentToSchedule(input: ScheduleAssessmentInput, params
     computation: { rawIntervalDays, adaptiveIntervalDays, blendedIntervalDays, recallTarget, overconfident, intervalDays },
     reasons,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 
@@ -382,13 +388,14 @@ export function applyRelearnToSchedule(schedule: RevisionSchedule, loggedOn: Loc
     throw new InvalidInputError(`loggedOn (${loggedOn}) is before the cycle anchor (${schedule.anchorOn})`);
   }
   if (schedule.status !== 'active' || schedule.nextDueOn === null) {
-    return { schedule, computation: null, reasons: [], parameterSetVersion: params.version };
+    return { schedule, computation: null, reasons: [], parameterSetVersion: params.version, engineVersion: ENGINE_VERSION };
   }
   return {
     schedule: { ...schedule, nextDueOn: minLocalDate(schedule.nextDueOn, addDays(loggedOn, 1)) },
     computation: null,
     reasons: [{ code: 'SCH_RELEARN_LOGGED', values: {} }],
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 
@@ -400,6 +407,7 @@ export function applySyllabusRemovalToSchedule(schedule: RevisionSchedule, param
     computation: null,
     reasons: [],
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 

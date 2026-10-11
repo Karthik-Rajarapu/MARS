@@ -13,6 +13,7 @@
  * Rules served: RDY-05, RDY-01, JRN-03, SYL-01/02, QS-02.
  */
 import { InvalidCatalogError, InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import type { ImportanceParameters, ParameterSet } from '../parameters.ts';
 import { toDayNumber, type LocalDate } from '../time/local-date.ts';
 
@@ -137,6 +138,7 @@ export interface ImportanceResult {
   readonly qualifyingYears: readonly number[];
   readonly reasons: readonly ImportanceReason[];
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 type Measure = 'marks' | 'questionCount' | 'percent';
@@ -674,6 +676,7 @@ export function computeImportance(catalog: ImportanceCatalog, params: ParameterS
     qualifyingYears: window.years,
     reasons,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 

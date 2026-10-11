@@ -9,6 +9,7 @@
  * Rules served: EXIT-01…04, SCH-01…07, MAS-02…04, RET-01, CAD-03, A-07; product invariants 5 and 6.
  */
 import { InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import {
   applyMasteryEvidence,
   createMasteryState,
@@ -73,6 +74,7 @@ export interface LuEvidenceResult {
   /** EXIT-01 was met on this event; the returned schedule is exited with no due date (F1). */
   readonly exited: boolean;
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 function validateLuState(state: LuState, params: ParameterSet): void {
@@ -167,6 +169,7 @@ export function applyLuEvidence(input: LuEvidenceInput, params: ParameterSet): L
     schedule: scheduleUpdate,
     exited,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 
@@ -181,6 +184,7 @@ export interface ReentryResult {
   readonly state: LuState;
   readonly reasons: readonly ScheduleReason[];
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 /**
@@ -218,5 +222,6 @@ export function reenterRetentionCycle(input: ReentryInput, params: ParameterSet)
     state: { retention: state.retention, mastery: createMasteryState(), schedule: created.schedule },
     reasons: created.reasons,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }

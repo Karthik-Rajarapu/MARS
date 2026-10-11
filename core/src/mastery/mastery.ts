@@ -7,6 +7,7 @@
  * Rules served: DIF-03, DIF-04, MAS-01…04, EXIT-01…03, BASE-02/03, STR-01, CMP-04.
  */
 import { InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import type { MasteryParameters, ParameterSet } from '../parameters.ts';
 import type { AttemptKind } from '../retention/retention.ts';
 import { addDays, assertLocalDate, daysBetween, type LocalDate } from '../time/local-date.ts';
@@ -113,6 +114,7 @@ export type MasteryUpdate =
       readonly exited: boolean;
       readonly reasons: readonly MasteryReason[];
       readonly parameterSetVersion: string;
+      readonly engineVersion: string;
     }
   | {
       readonly outcome: 'not_applied';
@@ -121,6 +123,7 @@ export type MasteryUpdate =
       readonly state: MasteryState;
       readonly reasons: readonly MasteryReason[];
       readonly parameterSetVersion: string;
+      readonly engineVersion: string;
     };
 
 const QUESTION_LEVELS: readonly QuestionLevel[] = [1, 2, 3, 4];
@@ -322,7 +325,7 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
 
   // EXIT-02: an exited LU is frozen; only manual revision updates it (EXIT-03).
   if (input.status === 'exited' && input.attemptKind !== 'manual_revision') {
-    return { outcome: 'not_applied', cause: 'exited_frozen', state, reasons: [], parameterSetVersion: params.version };
+    return { outcome: 'not_applied', cause: 'exited_frozen', state, reasons: [], parameterSetVersion: params.version, engineVersion: ENGINE_VERSION };
   }
 
   // §3.1 / §3.3: add this event's counted first-time responses to the level windows.
@@ -475,6 +478,7 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
     exited,
     reasons,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 

@@ -10,6 +10,7 @@
  * touches retention or mastery. Which item an attempt clears is Revision Debt's job (DEBT-03).
  */
 import { InvalidInputError } from '../errors.ts';
+import { ENGINE_VERSION } from '../version.ts';
 import type { ParameterSet } from '../parameters.ts';
 
 /** QuizAttempt.status (DOMAIN_MODEL). Only finished attempts are scored. */
@@ -48,6 +49,7 @@ export interface AttemptScore {
   /** Answered questions: the attempt's evidence (CMP-03, CMP-05, EXT-04). */
   readonly evidenceQuestionIds: readonly string[];
   readonly parameterSetVersion: string;
+  readonly engineVersion: string;
 }
 
 /** Scores a finished attempt (CMP-01…05). An in-progress attempt is not scorable. */
@@ -96,6 +98,7 @@ export function scoreAttempt(input: AttemptScoringInput, params: ParameterSet): 
     lowScoreRecovery: submitted && !meetsThreshold,
     evidenceQuestionIds,
     parameterSetVersion: params.version,
+    engineVersion: ENGINE_VERSION,
   };
 }
 
