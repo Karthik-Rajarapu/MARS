@@ -18,7 +18,7 @@ The docs are authoritative. Read the relevant ones before changing anything:
 | [docs/DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md) | Experience and information hierarchy |
 | [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) | Module boundaries, data flow, parameter registry |
 | [docs/FOUNDATION_AUDIT.md](docs/FOUNDATION_AUDIT.md) | Resolved contradictions (C-*), assumptions (A-*), deferred decisions (D-*) |
-| [docs/DECISION_RECORDS/](docs/DECISION_RECORDS/) | Deterministic models and other decisions (D-01…D-05 so far) |
+| [docs/DECISION_RECORDS/](docs/DECISION_RECORDS/) | Deterministic models and other decisions (D-01…D-05, D-22 core language, D-23 evidence pipeline and cycles) |
 
 If code and docs disagree, the docs win. Fix the code, or propose a doc change explicitly. Never let them drift silently.
 

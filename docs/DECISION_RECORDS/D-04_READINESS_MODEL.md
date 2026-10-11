@@ -7,6 +7,7 @@
 > - Invariant 4 no longer promises that correctness moves every displayed value monotonically. The formulas are unchanged.
 > - Four cases are documented explicitly: exam-equivalent weights in X (§3.1, §3.2), chapter component averages (§3.4), an all-wrong attempt on a newly covered topic whose LU carries evidence from another topic (§5), and coverage as evidence availability (§3.4).
 > - Examples 1–2 use unrounded intermediates.
+> **Amended 2026-10-11:** the implemented interpretations of evidence eligibility, baseline and exam-equivalent weights, topic sharing, removed topics and first-snapshot requirements are ratified in §3.7. No formula changes.
 > **Rules served:** RDY-01…09 (C-01 resolved), KN-03, LOG-04, EXIT-02, SYL-02, BASE-04, DASH-01, POST-01.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (D), [D-03](D-03_MASTERY_MODEL.md) (level, M), [D-05](D-05_CHAPTER_IMPORTANCE.md) (chapter importance I_c, topic weights ω_t).
 > **Date:** 2026-09-26
@@ -152,6 +153,33 @@ If no chapter is covered, the overall readiness is **"not yet assessed"**, not 0
 Recomputing under a new model version is a **derived-value recomputation**, not a time effect: it uses the same immutable evidence and no clock. Every snapshot records its parameter/model version, and so does every chapter entry.
 
 When an `assessment` snapshot uses importance or bank availability that differs from the previous snapshot, the resulting change must carry `RDY_IMPORTANCE_UPDATED` or `RDY_BANK_AVAILABILITY_CHANGED` (decision D).
+
+### 3.7 Ratified interpretations (2026-10-11)
+
+These rules were implemented and tested in Milestone 1D but stated only implicitly above. They are now normative. None changes a formula.
+
+**Evidence eligibility per component.**
+
+| Component | Responses that count | Weight per response |
+|---|---|---|
+| Coverage | Any answered response mapped to the topic: first-time or repeat, any level, any source, baseline included | — |
+| A_t | The last 10 answered responses on the topic, including repeats, all levels and sources | baseline 0.5, otherwise 1 |
+| P_t | The last 6 **first-time** official-PYQ responses | baseline 0.5, otherwise 1 |
+| X_t | The last 6 **first-time** L3/L4 responses that D-03 §3.1 makes eligible | D-03 `v` with m = 1: PYQ 1.0, exam-equivalent 0.8, × 0.5 for baseline at L3. Baseline L4, practice, and trusted questions not marked exam-equivalent are excluded (D-03 §3.1). |
+| R_t | LUs mapped to the topic with D defined. When none has D: the topic's baseline responses (§3.2) | — |
+| M_t | LUs mapped to the topic that have **any** applied evidence: D-01 W_cum > 0, or any D-03 event (a baseline-only or repeats-only event included) | — |
+
+**Topic sharing.**
+- A response mapped to several topics counts at **full weight in each** topic's Coverage, A_t, P_t and X_t. There is no 1/n split at topic level, because the 1/m split is an LU-level rule (D-01, D-03).
+- A topic listed twice in one response counts once.
+- An LU mapped to several topics contributes its full R and M to each. Chapters remain weighted means, so nothing is double-summed in the overall number (C-15).
+
+**Removed topics (SYL-02).** Topic ids that are not active in the catalog are ignored. This applies to responses, LU mappings and touched-chapter detection. A response whose topics are all removed contributes nothing, and an error is never raised for it.
+
+**First snapshot and structure.**
+- With no previous snapshot, an `assessment` snapshot computes its touched chapters. Untouched chapters without evidence are "not yet assessed". An untouched chapter that already has evidence is rejected, because its value was never displayed and a non-touching assessment cannot introduce it.
+- An `assessment` trigger whose chapter or topic structure differs from the previous snapshot is rejected: a structure change needs `syllabus_change`.
+- `syllabus_change` and `model_version_change` recompute every chapter.
 
 ## 4. Normalization
 

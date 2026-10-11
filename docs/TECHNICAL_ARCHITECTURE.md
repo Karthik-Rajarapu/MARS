@@ -115,7 +115,7 @@ Core named parameters (registry). Values and rationale for model parameters live
    - `SyllabusActivated` → Knowledge (inactivate LUs), Scheduling, Readiness (structural recompute)
    - `ModelVersionActivated` → replay stored evidence under the new ParameterSet, then a Readiness `model_version_change` snapshot
    - `QuestionBankUpdated` (e.g. new PYQs) → Question Bank and importance inputs only. **No readiness snapshot.** The effect appears at the next assessment.
-   - `LearningUnitExited`, `DebtLockEngaged`, `DebtLockReleased`
+   - `LearningUnitExited` (emitted by the same event processing that applies the exit, D-23 §2), `ReentryConfirmed` → Scheduling and Mastery start a new cycle (D-23 §3), `DebtLockEngaged`, `DebtLockReleased`
 4. **Ordered evidence processing.** For one user, evidence is applied in submission order. Processing is idempotent (safe re-delivery).
 5. **Recomputability.** Any derived state for a user can be rebuilt from their facts plus the reference data plus the parameter set. This supports parameter changes, bug fixes and audits.
 6. **Readiness gate.** The Readiness module produces a snapshot only for triggers `assessment`, `syllabus_change` or `model_version_change`. An `assessment` snapshot may change only the chapters touched by that assessment (RDY-06, D-04). This is enforced in code, not by convention.
@@ -145,9 +145,12 @@ buildQuiz(user, kind, focus?, timeBudget, state, bank, graph, catalog, params, n
 # Assessment (core)
 scoreAttempt(attempt, responses, bank) -> { score, qualifying }
 
-# Evidence application (core)
+# Evidence application (core); per LU, order D-01 → D-03 → D-02 (DR D-23 §2)
 applyEvidence(attempt, priorStates, params, now)
   -> { retention', mastery', schedule', exits[], reasons[] }
+  invariant: an LU that exits on this event leaves with schedule' exited and no due date
+reenterCycle(priorStates, confirmedOn, params)            # student-confirmed only (EXIT-04, DR D-23 §3)
+  -> { schedule' (new cycle), mastery' (initial), retention (unchanged) }
 
 # Revision Debt (core)
 closeDay(user, localDate, quizzesDue, attempts) -> DebtState'

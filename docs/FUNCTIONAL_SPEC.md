@@ -290,7 +290,7 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 
 **SCH-06** Scheduling decisions are deterministic, versioned and explainable ("Next review Tue 14 Oct: Day-7 step, adjusted earlier due to 58% accuracy on L2").
 
-**SCH-07** **Calibration mode** (a ParameterSet property, on in V1): during an LU's first cycle, D1/D3/D7/D21 are hard reference **ceilings**. Adaptive scheduling may bring a review earlier, but never past the next uncovered checkpoint. Calibration mode ends only through a new parameter/model version, never per student. Day 21 remains the Level-4 exit minimum in all modes (decision A, [DR D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md) C5a).
+**SCH-07** **Calibration mode** (a ParameterSet property, on in V1): during each of an LU's cycles (the first, and every cycle started by a confirmed re-entry, EXIT-04), D1/D3/D7/D21 are hard reference **ceilings**. Adaptive scheduling may bring a review earlier, but never past the next uncovered checkpoint. Calibration mode ends only through a new parameter/model version, never per student. Day 21 remains the Level-4 exit minimum in all modes (decision A, [DR D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md) C5a).
 
 ### 6.3 Mastery
 
@@ -309,12 +309,19 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 2. L4 clearance (MAS-04) is achieved with evidence dated **on or after Day 21**,
 3. the LU is in the active syllabus.
 
-**EXIT-02** Once exited:
+**EXIT-02** Once exited (the exit applies on the same assessment event that meets EXIT-01: the LU has no next review from that moment, [DR D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2):
 - MARS **completely stops** automatically resurfacing it. There are no hidden maintenance quizzes, and it is not resurfaced for prerequisite checks or strong-topic sampling,
 - the student can still revise it **manually**,
 - its retention value is held at its exit value for readiness purposes. No automatic decay is applied. [C-07]
 
-**EXIT-03** Evidence from manual revision of an exited LU updates its state. If it shows material weakness (< `QUALIFYING_SCORE`), MARS **recommends** re-entering the cycle and the student confirms. [A-07]
+**EXIT-03** Evidence from manual revision of an exited LU updates its state. It never re-activates the LU by itself. If it shows material weakness (< `QUALIFYING_SCORE`), MARS **recommends** re-entering the cycle and the student confirms. [A-07]
+
+**EXIT-04** A confirmed re-entry starts a **fresh cycle** anchored on the confirmation date (Day 0):
+- the revision ladder restarts at Day 1, and calibration ceilings apply again (SCH-07),
+- mastery restarts at L0, and EXIT-01 (Day 21 and L4 clearance) must be met again in the new cycle,
+- demonstrated retention and the memory estimate are **kept**. Re-entry is not evidence and never rewrites history.
+
+Model: [DR D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3 (audit Q-29). What exactly counts as "material weakness", and whether re-entry may be confirmed without a recommendation, is open (audit Q-30).
 
 ### 6.5 Strong topics
 

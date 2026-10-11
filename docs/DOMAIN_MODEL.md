@@ -80,7 +80,7 @@ One logged learning event.
 - **Invariants:**
   - cannot be created for `exam_prep` while the debt lock is active (LOG-05),
   - never changes displayed readiness (LOG-04),
-  - a structured session that creates or reinforces an LU with no active cycle starts one (sets the Day-0 anchor).
+  - a structured session that creates an LU, or reinforces an LU that never had a cycle, starts one (sets the Day-0 anchor). Whether reinforcing an **exited** LU starts a new cycle is open (audit Q-31). Until it is decided, the core leaves an exited LU's schedule unchanged on re-logged learning (D-02 C7, invariant 9). Re-entry happens only by the student's confirmation (EXIT-04).
 
 ### KnowledgeRelationship
 A directed relationship between LUs.
@@ -132,15 +132,17 @@ One answer within an attempt.
   - reproducible by replaying evidence.
 
 ### MasteryState *(derived; per user × LU)*
-- **Key attributes:** current level (L0–L4), per-level evidence counts and accuracy, L4 clearance flag and date, model version.
+- **Key attributes:** current level (L0–L4), per-level evidence counts and accuracy, L4 clearance flag and date, model version. A confirmed re-entry resets it to the initial state (L0, no evidence windows) for the new cycle (EXIT-04, D-23 §3).
 - **Invariants:** progression requires sufficient evidence (MAS-02) and is at most +1 level per assessment event. It can regress (MAS-03), but only on evidence of decline in that event, and regression is evaluated before advancement (D-03 §3.4). L4 clearance is never granted from one response (MAS-04). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
 ### RevisionSchedule *(derived; per user × LU)*
-- **Key attributes:** cycle anchor (Day 0), ladder stage, next due date, raw interval, adaptive interval, blended interval, reason, status (`active` | `exited` | `inactive`), exit date.
+- **Key attributes:** cycle anchor (Day 0), cycle number (1 for the first cycle, +1 per confirmed re-entry), ladder stage, next due date, **scheduled interval** `I_sched` (the interval D-02 computed at the last interval-computing assessment), raw interval, adaptive interval, blended interval, reason, status (`active` | `exited` | `inactive`), exit date.
 - **Invariants:**
   - `next_interval = w_raw × raw + w_adaptive × adaptive` with versioned weights (SCH-02, [DR D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md)),
-  - `exited` only when EXIT-01 holds,
-  - in calibration mode, during the first cycle, `next due ≤` the next uncovered D1/D3/D7/D21 checkpoint (SCH-07),
+  - `exited` only when EXIT-01 holds. It becomes `exited` on the same event that meets EXIT-01, with no next due date and no scheduled interval (D-23 §2),
+  - `exited` → `active` only through a student-confirmed re-entry, which starts a new cycle (EXIT-04),
+  - the scheduled interval is kept separate from the next due date: C3, C6 and C7 move the date without redefining the interval (D-23 §1, audit Q-28),
+  - in calibration mode, during each cycle, `next due ≤` the next uncovered D1/D3/D7/D21 checkpoint of that cycle (SCH-07),
   - a missed due date moves forward and is never dropped (SCH-03).
 
 ### RevisionDebt *(derived; per user, Exam Prep only)*

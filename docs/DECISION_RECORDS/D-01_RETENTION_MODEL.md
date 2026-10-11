@@ -3,6 +3,7 @@
 > **Status:** Accepted (design). Parameter values are provisional until calibrated against real evidence (see §14).
 > **Amended 2026-09-26:** elapsed time is measured in whole local calendar days (decision G). Answered responses from abandoned attempts are evidence (decisions E and C-16).
 > **Amended 2026-10-10:** a successful manual revision of an exited LU uses a neutral spacing factor B = 1.0, because an exited LU has no scheduled interval (audit Q-20). A predicted-recall value that underflows to zero in floating point is reported as the smallest positive double, so 0 < R ≤ 1 always holds (audit Q-22).
+> **Amended 2026-10-11:** `I_sched` is the interval D-02 computed at the last interval-computing assessment. It is persisted on the RevisionSchedule and read from there. Later moves of `next_due` under C3, C6 or C7 do not redefine it (audit Q-28, [D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §1). Re-entry after exit keeps H, D, W_cum, C_cum and t_last unchanged (audit Q-29, D-23 §3).
 > **Rules served:** RET-01, RET-02, EXIT-02, EXIT-03, BASE-03, CONF-02, LOG-04.
 > **Consumers:** [D-02](D-02_ADAPTIVE_INTERVAL.md) (scheduling), [D-03](D-03_MASTERY_MODEL.md) (retention gate), [D-04](D-04_READINESS_MODEL.md) (retention component).
 > **Date:** 2026-09-26
@@ -47,7 +48,7 @@ Per update event (one attempt × one LU):
 | Prior state | `H` (half-life, days), `D` (demonstrated retention), `W_cum` (cumulative evidence weight), `C_cum` (cumulative correct-weighted evidence), `t_last` (time of last evidence, or the Day-0 log time), status |
 | Responses | For each answered question mapped to the LU: correctness `c ∈ {0,1}`, normalized difficulty `d ∈ [0,1]`, and mapping multiplicity `m` (the number of LUs the question maps to) |
 | `t` | Assessment **local date** (injected). Timezone mechanics stay outside the core (decision G). |
-| `I_sched` | The interval (days) that was scheduled for this review, from D-02 |
+| `I_sched` | The interval (days) D-02 computed at the LU's last interval-computing assessment, or 1 for a new cycle. It is read from the persisted RevisionSchedule and never reconstructed from `next_due`, which C3, C6 and C7 can move without changing it (audit Q-28, [D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §1). An exited LU has none (Q-20). |
 | Flags | `same_local_day` (t and t_last fall on the same local day), attempt kind (`manual_revision`, `baseline`, …), LU status (`active` / `exited`) |
 | Parameter set | See §13 |
 
@@ -148,6 +149,7 @@ D = undefined ("not yet assessed"), W_cum = 0, t_last = log time
 | `Δt/H` so large that `2^(−Δt/H)` underflows to 0 | R is reported as the smallest positive double, never 0 (audit Q-22). Representable values are unchanged. |
 | Abandoned attempt (any kind) | Answered responses are applied like any other evidence (EXT-04, CMP-05). Unanswered questions produce none. |
 | Baseline | **Not applied to LU retention.** The baseline precedes the learning and belongs to topic-level evidence (D-04 §3.4). |
+| Re-entry after exit (student-confirmed) | Not evidence. H, D, W_cum, C_cum and t_last stay unchanged. The first review of the new cycle measures Δt from t_last against `I_sched` = 1 (audit Q-29, D-23 §3). |
 | LU merge/split | The new LU's state is rebuilt by replaying the union of its lineage evidence in time order. |
 | Learning re-logged on an existing LU | No change to H or D (LOG-04). Scheduling effect is in D-02 (RELEARN_LOGGED). |
 
@@ -229,7 +231,7 @@ If both had been correct: D' = **0.950** and H' stays **12.425** (RET_SAME_DAY_N
 - No `I_sched` exists, so B = **1.0** and G = 1 + 2 × 1 × 1.0 = **3.0**. H' = **298.2**.
 - D' = (2 × 0.90 + 4 × 1.0)/6 = **0.967**. Reasons: RET_MANUAL_REVISION_EVIDENCE, RET_STRENGTHENED.
 - With 1/4 correct (wrong answers d = 0.5): p = 0.308, G = 0.5, H' = **49.70**. No spacing factor is needed.
-- No schedule is created. The LU stays exited unless the student confirms re-entry (A-07).
+- No schedule is created. The LU stays exited unless the student confirms re-entry (A-07). Re-entry starts a fresh cycle and keeps this retention state unchanged ([D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3).
 
 ## 11. Failure modes
 

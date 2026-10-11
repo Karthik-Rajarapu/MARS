@@ -95,6 +95,7 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | D-20 | Baseline assessment time budget and composition | Baseline implementation |
 | D-21 | Learning-depth scale values | Intake form |
 | D-22 ✅ | Deterministic core language/runtime → **decided**: [D-22_CORE_LANGUAGE](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) (TypeScript, Node 24, no runtime deps) | Core implementation |
+| D-23 ✅ | Evidence application order, exit transition, scheduled interval and re-entry cycles → **decided**: [D-23_EVIDENCE_PIPELINE_AND_CYCLES](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) (Q-28, Q-29) | Evidence pipeline implementation |
 
 `BASELINE_EVIDENCE_WEIGHT` (0.5) is now set in D-03. `READINESS_DECAY_RECOMPUTE` was removed by the C-01 decision. Remaining *TBD* parameters (`PREREQ_WEAK_THRESHOLD`, `REPEATED_FAILURE_COUNT`, `MAX_OVERDUE_TOLERANCE_DAYS`, `L4_DIFFICULTY_CUTOFF`) are listed in the parameter registry in [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) §3.
 
@@ -108,6 +109,7 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | [D-04](DECISION_RECORDS/D-04_READINESS_MODEL.md) | Topic quality → chapter (Coverage × Quality) → importance-weighted overall. No clock input. | Weights R .30, M .25, P .20, X .15, A .10. N_FULL 3. |
 | [D-22](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) | Core language/runtime: TypeScript, Node 24, no runtime dependencies | — |
 | [D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) | mean(official, PYQ), with fallbacks official → PYQ (floored) → uniform | PYQ_MIN_YEARS 3, window 10, MAPPING_MIN 0.80, FLOOR 0.5/N |
+| [D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) | Per-LU event order D-01 → D-03 → D-02 with the exit applied on the same event. Persisted `I_sched`. Re-entry as a fresh cycle that keeps D and H. | — (no new parameters) |
 
 ---
 
@@ -205,9 +207,24 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 |---|---|---|
 | Q-27 | D-04 invariant 4 promised that all-correct attempts never lower, and all-wrong attempts never raise, any displayed value. The specified formulas contradict it in four places: (1) X mixes PYQ 1.0 and exam-equivalent 0.8 weights in a count-based window; (2) chapter component averages are taken over the covered set, which changes; (3) an all-wrong attempt on a newly covered topic inherits R/M from an LU shared with another topic and can raise readiness; (4) coverage rises after incorrect attempts. Example 2 also used rounded intermediates (0.639 vs. the exact 0.6384). | **Keep the formulas; amend invariant 4.** Correctness does not guarantee monotonic changes in all displayed metrics. Coverage measures evidence availability and may rise irrespective of correctness. Component averages and aggregate readiness may move either way when the covered set, source weights or denominators change. All outputs stay in bounds and follow their formulas. No cross-snapshot monotonicity holds unless a specific invariant states it. The `RDY_NEW_LU_ASSESSED` explanation requirement is kept. The four cases are documented with boundary rows. Examples 1–2 use unrounded intermediates (Transport 0.6384; overall still 44%). The TECHNICAL_ARCHITECTURE readiness signature has no clock input (D-04 §3.1, §3.2, §3.4, §5, §11, §12 inv. 4; TECHNICAL_ARCHITECTURE §3, §5). |
 
+### Resolved (2026-10-11; post-milestone audit of commit `a61d0df`, approved by the product owner)
+
+The post-milestone audit labeled these Q-A and Q-B.
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-28 (Q-A) | D-01's spacing factor needs `I_sched`, "the interval scheduled for this review". After C3, C6 or C7 move `next_due`, is `I_sched` the interval D-02 computed, or the distance to the moved due date? Callers reconstructed it from dates. | **Option B: the interval D-02 computed at the last assessment.** It is 1 at cycle creation. It is set to `I` (after C4, C5, C5a) by each first-of-day interval-computing assessment, and is unchanged by C2, C3, C6, C7 and missed reviews. It is persisted on the RevisionSchedule, absent exactly when `next_due` is absent, and read by D-01 from the schedule, never reconstructed. An early review caused by C3, C6 or C7 therefore has B < 1 ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §1; D-01 §1; D-02 §2, §3.4, inv. 9, 14; DOMAIN_MODEL RevisionSchedule). |
+| Q-29 (Q-B) | A-07/EXIT-03 let the student confirm re-entry after weak manual revision, but nothing defined what re-entry does. | **Option A: a fresh scheduling and mastery cycle that keeps D-01's memory estimates.** The new anchor is the confirmation date, with stage 0, Day 1 due, `I_sched` = 1 and cycle number + 1. Calibration ceilings, the Day-21 minimum and L4 clearance apply again from the new anchor. Mastery returns to the D-03 initial state. H, D, W_cum, C_cum and t_last are kept, with no backdating. Evidence before the new anchor is rejected. Re-entry is an explicit transition: assessment processing never re-activates an exited LU. A-13 stays per student × question ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3; EXIT-04; SCH-07; D-01 §5; D-02 §3.1, inv. 11; D-03 §3.5). |
+
 ### Open
 
-None. The original wording of Q-10–Q-13 is preserved below for traceability.
+| ID | Type | Question | Current core behavior |
+|---|---|---|---|
+| Q-30 | Gap (EXIT-03) | Is the "material weakness (< `QUALIFYING_SCORE`)" that triggers the re-entry recommendation the LU's D-01 event accuracy p, or the manual-revision attempt's score (CMP-01)? May the student confirm re-entry without a recommendation? | No recommendation is computed. The re-entry transition requires an exited LU and an explicit confirmation date (D-23 §4). |
+| Q-31 | Contradiction (DOMAIN_MODEL LearningSession vs. D-02 C7/inv. 9, Q-29) | "A session that reinforces an LU with no active cycle starts one" could make re-logging an exited LU restart its cycle without the confirmation that Q-29 requires. Does re-logging an exited LU start a cycle, and if so, is it the D-23 §3 transition? | Re-logged learning leaves an exited LU's schedule unchanged (D-02 C7, inv. 9). Re-entry happens only through the confirmed transition. |
+| Q-32 (Q-C, P2) | Gap (TECHNICAL_ARCHITECTURE §3.4) | Full reason-code emission policy: which codes each result must emit, on which events, and with which values. | Each module emits the codes its record lists (D-01…D-05 §9). The scoring and debt modules (CMP, DEBT) have no specified reason codes, so they report structured outcomes and transitions without codes. Deferred as P2. It does not block P0/P1 work. |
+
+The original wording of Q-10–Q-13 is preserved below for traceability.
 
 | ID | Type | Issue | Proposed resolution (as raised; superseded by the decisions above) |
 |---|---|---|---|
@@ -215,3 +232,23 @@ None. The original wording of Q-10–Q-13 is preserved below for traceability.
 | Q-11 | Gap (D-05) | Official weightage covering only **some** chapters (neither complete chapter-level nor section-level) is undefined. | Official is "available" only if it covers every active chapter (chapter or section level). Otherwise it is treated as unavailable (`IMP_OFFICIAL_INCOMPLETE`) and flagged for catalog review. |
 | Q-12 | Gap (D-05 §3.5) | Topic-level PYQ share computation, and whether §3.3 (neutral share for new items) applies to topics, are unspecified. | Topic share = mean over qualifying years in which the chapter has mapped marks of (topic marks / chapter marks), mirroring the chapter rule. §3.3 applies at topic level too. |
 | Q-13 | Gap (DEBT-05) | "One qualifying quiz unlocks" does not say which attempt kinds count. | An attempt unlocks only if it qualifies **and** resolves a required assessment or debt item (primary, topic focus, retry, debt-clearing). Extensions, baseline and post-log quizzes never unlock (consistent with EXT-05). |
+
+---
+
+## 8. Post-milestone audit (2026-10-11, commit `a61d0df`)
+
+The audit of Milestones 1A–1D confirmed the P0/P1 findings below. Each row records where its resolution is specified.
+
+| Finding | Priority | Issue | Resolution |
+|---|---|---|---|
+| F1 | P0 | On the event where D-03 reports exit, D-02 could still return an active schedule with a future due date. | The core applies the events in a fixed order and performs the exit transition on the same event ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2, D-02 C1, inv. 13). |
+| F6 | P1 | Several implemented behaviors had ambiguous or incomplete normative text. | Ratified as written in the code and tests (§8.1). Nothing in that list changes behavior. |
+
+### 8.1 Ratified implementation interpretations
+
+| Record | Interpretation (now normative) |
+|---|---|
+| D-02 §3.4 | C3's `min(existing next_due, today + I)` uses I after C4, C5 and C5a. C6 applies after it. The table order C1–C8 names the constraints and is not an evaluation order that would apply the `min` first. |
+| D-03 §3.1 | Baseline L4 responses are not eligible evidence (A5 holds structurally). Trusted questions not marked exam-equivalent are not eligible at L3/L4. Only trusted questions can be exam-equivalent, and an official PYQ is L3 or L4. |
+| D-03 §3.4 | When several windows qualify for window regression in one event, `MAS_REGRESSED` reports the lowest level j. The level still drops by exactly one. |
+| D-04 §3.7 | Baseline weighs 0.5 in A and P. X uses D-03 weights with m = 1 and excludes baseline L4. Responses count fully in each mapped topic, an LU contributes fully to each mapped topic, and duplicate topic ids count once. A includes repeats, while P and X are first-time only. M counts LUs with any applied evidence. Removed topic ids are ignored. On a first snapshot, an untouched chapter with evidence is rejected, and an assessment trigger with a changed structure is rejected. |
