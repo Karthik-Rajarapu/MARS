@@ -142,8 +142,10 @@ evaluatePrerequisites(targetLU, graph, evidenceState) -> PrereqAdvice[]   # neve
 buildQuiz(user, kind, focus?, timeBudget, state, bank, graph, catalog, params, now, seed)
   -> QuizPlan { questions[], reasons[], estDuration, extensionSuggested: bool }
 
-# Assessment (core)
-scoreAttempt(attempt, responses, bank) -> { score, qualifying }
+# Assessment (core); CMP-01…05
+scoreAttempt({ status, questions[pointsPossible, answer?] }, params)
+  -> { score, qualifying, completed, lowScoreRecovery, evidenceQuestionIds }
+  # score over every presented question; abandoned never qualifies; earned points carry no negative marking
 
 # Evidence application (core); per LU, order D-01 → D-03 → D-02 (DR D-23 §2)
 applyEvidence(attempt, priorStates, params, now)
@@ -152,10 +154,12 @@ applyEvidence(attempt, priorStates, params, now)
 reenterCycle(priorStates, confirmedOn, params)            # student-confirmed only (EXIT-04, DR D-23 §3)
   -> { schedule' (new cycle), mastery' (initial), retention (unchanged) }
 
-# Revision Debt (core)
-closeDay(user, localDate, quizzesDue, attempts) -> DebtState'
-applyQualifying(debtState, attempt) -> DebtState'     # clears the item the attempt was issued for; releases lock only for unlock-capable kinds (DEBT-05)
-isLocked(debtState) -> bool
+# Revision Debt (core); DEBT-01…09
+requiredAssessmentFor(examPrepSchedulesAtStartOfDay, localDate) -> { dueLuIds } | null
+applyAttemptToDebt(debtState, { kind, on, issuedFor, score }, params) -> DebtState' + transitions
+  # clears exactly the target it was issued for (A-15); releases the lock only for unlock-capable kinds (DEBT-05)
+closeDebtDay(debtState, localDate, requiredAssessment, params) -> DebtState' + transitions   # days close in order
+canLogLearning(debtState, domain) -> bool               # the lock blocks Exam Prep logging only (DEBT-08)
 
 # Readiness (core)
 computeReadiness(states, catalog, params, trigger, previousSnapshot) -> ReadinessSnapshot

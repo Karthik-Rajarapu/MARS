@@ -264,7 +264,8 @@ export function applyAssessmentToSchedule(input: ScheduleAssessmentInput, params
   }
 
   const firstOfDay = schedule.lastAssessedOn !== input.assessedOn;
-  const passed = input.accuracy >= ip.qualifyingScore;
+  // The raw ladder's pass line is QUALIFYING_SCORE (D-02 §3.1, §13).
+  const passed = input.accuracy >= params.assessment.qualifyingScore;
   const reasons: ScheduleReason[] = [];
 
   // §3.1 stage machine. The first assessment of the local day may advance one step. A same-day

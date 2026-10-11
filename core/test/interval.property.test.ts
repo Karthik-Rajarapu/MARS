@@ -113,7 +113,7 @@ describe('D-02 §12 invariants (property-based)', () => {
   it('4: p < 0.35 ⇒ stage 0 and I = 1 on every interval-computing event, including same-day ones (Q-21)', () => {
     forEachObserved((o, params) => {
       const c = o.after.computation;
-      if (c === null || o.input.accuracy >= params.interval.qualifyingScore) return;
+      if (c === null || o.input.accuracy >= params.assessment.qualifyingScore) return;
       assert.equal(c.intervalDays, 1);
       assert.equal(o.after.schedule.stage, 0);
     });
@@ -123,7 +123,7 @@ describe('D-02 §12 invariants (property-based)', () => {
     forEachObserved((o, params) => {
       if (isFirstOfDay(o)) {
         assert.ok(o.after.schedule.stage <= o.before.stage + 1);
-      } else if (o.input.accuracy >= params.interval.qualifyingScore) {
+      } else if (o.input.accuracy >= params.assessment.qualifyingScore) {
         assert.equal(o.after.schedule.stage, o.before.stage);
       } else {
         assert.equal(o.after.schedule.stage, 0);

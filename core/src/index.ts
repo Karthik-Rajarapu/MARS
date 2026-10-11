@@ -2,7 +2,8 @@
  * MARS deterministic core — public API (D-22).
  * Milestone 1A: local dates, the versioned parameter set, D-01 retention and D-02 intervals.
  * Milestone 1B: D-03 mastery. Milestone 1C: D-05 chapter importance. Milestone 1D: D-04 readiness.
- * Post-milestone hardening: D-23 evidence pipeline, exit transition and re-entry cycles.
+ * Post-milestone hardening: D-23 evidence pipeline, exit transition and re-entry cycles;
+ * assessment scoring (CMP-01…05) and revision debt (DEBT-01…09).
  */
 export { InvalidCatalogError, InvalidInputError, type CatalogErrorCode } from './errors.ts';
 export {
@@ -17,6 +18,8 @@ export {
 } from './time/local-date.ts';
 export {
   PARAMETER_SET_V1,
+  type AssessmentParameters,
+  type DebtParameters,
   type ImportanceParameters,
   type IntervalParameters,
   type MasteryParameters,
@@ -131,3 +134,27 @@ export {
   type ReentryInput,
   type ReentryResult,
 } from './evidence/evidence.ts';
+export {
+  scoreAttempt,
+  validateAttemptScore,
+  type AttemptScore,
+  type AttemptScoringInput,
+  type AttemptStatus,
+  type ScoredQuestion,
+} from './assessment/assessment.ts';
+export {
+  applyAttemptToDebt,
+  canLogLearning,
+  closeDebtDay,
+  createDebtState,
+  requiredAssessmentFor,
+  validateDebtState,
+  type AttemptTarget,
+  type DebtAttempt,
+  type DebtItem,
+  type DebtNoEffectCause,
+  type DebtState,
+  type DebtTransition,
+  type DebtUpdate,
+  type RequiredAssessment,
+} from './debt/debt.ts';

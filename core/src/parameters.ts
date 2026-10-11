@@ -29,14 +29,24 @@ export interface RetentionParameters {
   readonly missingDifficulty: number;
 }
 
+/** Assessment completion (CMP-01…05). */
+export interface AssessmentParameters {
+  /** QUALIFYING_SCORE: a submitted attempt with score ≥ this qualifies (CMP-02). Completion, not mastery (CMP-04). */
+  readonly qualifyingScore: number;
+}
+
+/** Revision debt (DEBT-01…09). */
+export interface DebtParameters {
+  /** DEBT_LOCK_THRESHOLD: the lock engages on the increment that makes the outstanding count ≥ this (DEBT-04). */
+  readonly lockThreshold: number;
+}
+
 export interface IntervalParameters {
   /** GAPS: ladder gaps between Day 0, 1, 3, 7, 21, indexed by stage 0..3. */
   readonly ladderGapsDays: readonly [number, number, number, number];
   /** W_RAW / W_ADAPT: product-fixed 30/70 blend (SCH-02). */
   readonly weightRaw: number;
   readonly weightAdaptive: number;
-  /** QUALIFYING_SCORE: raw-ladder pass line (CMP-02). */
-  readonly qualifyingScore: number;
   /** R_TARGET_OVERCONF: stricter recall target when overconfident. */
   readonly overconfidentRecallTarget: number;
   /** CONF_GAP: confidence − p at or above which the student is overconfident. */
@@ -104,6 +114,9 @@ export interface ReadinessParameters {
 
 export interface ParameterSet {
   readonly version: string;
+  /** QUALIFYING_SCORE is also D-02's raw-ladder pass line (D-02 §3.1, §13): one value, one place. */
+  readonly assessment: AssessmentParameters;
+  readonly debt: DebtParameters;
   readonly retention: RetentionParameters;
   readonly interval: IntervalParameters;
   readonly mastery: MasteryParameters;
@@ -114,6 +127,9 @@ export interface ParameterSet {
 /** The V1 parameter set (D-01 §13, D-02 §13). */
 export const PARAMETER_SET_V1: ParameterSet = {
   version: 'v1',
+  // TECHNICAL_ARCHITECTURE §3 registry: QUALIFYING_SCORE (CMP-02), DEBT_LOCK_THRESHOLD (DEBT-04).
+  assessment: { qualifyingScore: 0.35 },
+  debt: { lockThreshold: 3 },
   retention: {
     recallTarget: 0.8,
     growthMax: 3,
@@ -130,7 +146,6 @@ export const PARAMETER_SET_V1: ParameterSet = {
     ladderGapsDays: [1, 2, 4, 14],
     weightRaw: 0.3,
     weightAdaptive: 0.7,
-    qualifyingScore: 0.35,
     overconfidentRecallTarget: 0.85,
     confidenceGap: 0.25,
     intervalMinDays: 1,
