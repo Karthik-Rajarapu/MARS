@@ -142,7 +142,7 @@ export function validateDebtState(state: DebtState, params: ParameterSet): void 
  * The day's required assessment (DEBT-01): the active Exam Prep LUs due or overdue on `on`
  * (next due ≤ on), or null when there are none. GDL LUs never count (DEBT-09); exited and inactive LUs
  * have no due date. A newly logged LU is due on its Day 1 (D-02 invariant 1), so it is included from
- * then; Day-0 learning alone does not make the Day-0 primary required (CAD-03; open as audit Q-33).
+ * then; Day-0 learning alone does not make the Day-0 primary required and creates no debt (CAD-03; audit Q-33).
  *
  * Evaluate it on the schedules as they stood at the **start** of the day, before that day's evidence:
  * the day's reviews move the due dates of the LUs they assess, but the day was still a day on which

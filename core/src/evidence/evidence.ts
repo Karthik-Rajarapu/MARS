@@ -196,7 +196,7 @@ export interface ReentryResult {
  * - Retention: unchanged — H, D, W_cum, C_cum and t_last are kept; nothing is backdated.
  *
  * Only an exited LU can re-enter, on or after its exit date, its last retention evidence and its
- * last mastery event. Whether a recommendation must precede the confirmation is open (audit Q-30).
+ * last mastery event. No recommendation is required, and none is computed here (audit Q-30; policy deferred as D-24).
  */
 export function reenterRetentionCycle(input: ReentryInput, params: ParameterSet): ReentryResult {
   const { state, confirmedOn } = input;

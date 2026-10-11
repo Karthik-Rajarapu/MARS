@@ -80,7 +80,8 @@ One logged learning event.
 - **Invariants:**
   - cannot be created for `exam_prep` while the debt lock is active (LOG-05),
   - never changes displayed readiness (LOG-04),
-  - a structured session that creates an LU, or reinforces an LU that never had a cycle, starts one (sets the Day-0 anchor). Whether reinforcing an **exited** LU starts a new cycle is open (audit Q-31). Until it is decided, the core leaves an exited LU's schedule unchanged on re-logged learning (D-02 C7, invariant 9). Re-entry happens only by the student's confirmation (EXIT-04).
+  - a structured session that creates an LU, or reinforces an LU that never had a cycle, starts one (sets the Day-0 anchor),
+  - a session that re-logs or reinforces an **exited** LU never starts a new cycle and never re-activates its schedule. Only the student-confirmed re-entry transition does (EXIT-02, EXIT-04, D-23 §4, audit Q-31).
 
 ### KnowledgeRelationship
 A directed relationship between LUs.
@@ -140,7 +141,7 @@ One answer within an attempt.
 - **Invariants:**
   - `next_interval = w_raw × raw + w_adaptive × adaptive` with versioned weights (SCH-02, [DR D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md)),
   - `exited` only when EXIT-01 holds. It becomes `exited` on the same event that meets EXIT-01, with no next due date and no scheduled interval (D-23 §2),
-  - `exited` → `active` only through a student-confirmed re-entry, which starts a new cycle (EXIT-04),
+  - `exited` → `active` only through a student-confirmed re-entry, which starts a new cycle (EXIT-04). Neither evidence, re-logged learning nor a recommendation does it (D-23 §4),
   - the scheduled interval is kept separate from the next due date: C3, C6 and C7 move the date without redefining the interval (D-23 §1, audit Q-28),
   - in calibration mode, during each cycle, `next due ≤` the next uncovered D1/D3/D7/D21 checkpoint of that cycle (SCH-07),
   - a missed due date moves forward and is never dropped (SCH-03).
@@ -148,7 +149,7 @@ One answer within an attempt.
 ### RevisionDebt *(derived; per user, Exam Prep only)*
 - **Key attributes:** outstanding debt items (each has a date and the due LUs it represented), count, lock state (`unlocked` | `locked`), last lock/unlock event.
 - **Invariants:**
-  - one item = one unfinished required assessment (DEBT-01). It is cleared only by a qualifying attempt issued for it (DEBT-03),
+  - one item = one unfinished required assessment (DEBT-01). Whether a day has a required assessment is decided from the schedules at the start of the local day. New learning that is not yet due never makes Day 0 required (audit Q-33). An item is cleared only by a qualifying attempt issued for it (DEBT-03),
   - lock and unlock follow DEBT-04/05 exactly. Only a qualifying attempt of kind `primary_recommended`, `primary_topic_focus`, `retry` or `debt_clearing` that resolves a required assessment or debt item releases the lock. `extension`, `baseline`, `post_log`, `manual_revision` and `gdl` never do,
   - GDL never contributes (DEBT-09).
 

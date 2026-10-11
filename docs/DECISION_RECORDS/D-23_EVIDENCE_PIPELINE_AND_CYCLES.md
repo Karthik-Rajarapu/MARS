@@ -1,7 +1,8 @@
 # D-23 — Evidence Application Order, Exit Transition and Retention Cycles
 
 > **Status:** Accepted, 2026-10-11. Approved by the product owner as audit **Q-28** (option B, scheduled-interval semantics) and **Q-29** (option A, re-entry after exit). It also fixes post-milestone audit finding **F1**: an exit event could leave an active schedule with a future due date.
-> **Rules served:** EXIT-01…03, SCH-01…07, MAS-02…04, RET-01, CAD-03, LOG-04, A-07, product invariants 5 and 6.
+> **Amended 2026-10-11:** Q-30 (re-entry recommendations are guidance; confirmation without a recommendation is allowed; the trigger policy is deferred as D-24) and Q-31 (re-logging an exited LU never starts a cycle) are resolved in §4.
+> **Rules served:** EXIT-01…04, SCH-01…07, MAS-02…04, RET-01, CAD-03, LOG-04, A-07, product invariants 5 and 6.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md), [D-02](D-02_ADAPTIVE_INTERVAL.md), [D-03](D-03_MASTERY_MODEL.md). It amends their contracts as stated below and does not change their formulas.
 > **Date:** 2026-10-11
 
@@ -72,7 +73,7 @@ The core owns this ordering. The application persists the three resulting states
 
 Re-entry is an **explicit state transition** that the student confirms (A-07, EXIT-03). Assessment processing never performs it (§2).
 
-**Precondition:** the LU's schedule is `exited`. The confirmation date `c` is not earlier than the exit date, the last retention evidence `t_last` or the last mastery event. Inactive LUs cannot re-enter.
+**Precondition:** the LU's schedule is `exited`. A preceding recommendation is **not** required (§4, Q-30). The confirmation date `c` is not earlier than the exit date, the last retention evidence `t_last` or the last mastery event. Inactive LUs cannot re-enter.
 
 **Effect: a fresh scheduling and mastery cycle, with D-01's memory estimates preserved.**
 
@@ -95,14 +96,23 @@ Re-entry is an **explicit state transition** that the student confirms (A-07, EX
 - **The first review after re-entry** measures Δt from the preserved `t_last` against `I_sched` = 1. A long gap therefore gives the maximum spacing factor B = 1.5 on success and normal shrinkage on failure. This is the existing D-01 rule for a delayed review, applied unchanged.
 - **Readiness.** Re-entry produces no ReadinessSnapshot (RDY-06). The LU's reset mastery level reaches displayed readiness only through the next `assessment` snapshot that touches its chapters. Until the level is re-earned, the LU contributes M = level / ℓ_avail from the fresh state (conservative: never overstates).
 
-### 4. Open questions (not decided here)
+### 4. Recommendations and re-logging (resolved 2026-10-11, approved by the product owner)
 
-These need product decisions. The core implements none of them, and nothing above depends on them.
+**Q-30: material weakness and re-entry recommendations.**
+- A **material weakness** is a weakness of an **individual learning unit**. A low score on a whole manual-revision assessment is not, by itself, a material weakness of any particular LU.
+- A re-entry recommendation is **guidance, not authorization**. It never changes state, and §3 does not depend on it.
+- A student may explicitly confirm re-entry for any exited LU **without** having received a recommendation.
+- The re-entry transition and its validation (§3) remain authoritative and unchanged.
+- **Deferred (D-24):** the threshold that makes an LU's weakness "material" and the policy for when a recommendation is shown. No accuracy threshold or recommendation algorithm is defined, and the core computes **no** recommendation until D-24 is specified.
 
-| ID | Question |
+**Q-31: re-logging an exited LU.**
+- Re-logging or reinforcing an **exited** LU never starts a new cycle and never re-activates its schedule. The schedule stays `exited`, with no due date and no `I_sched` (D-02 C7, invariant 9).
+- Only the explicit, student-confirmed re-entry transition (§3) starts a new cycle, with its new anchor, stage 0, fresh mastery cycle and unchanged D-01 retention state.
+
+| Former open question | Resolution |
 |---|---|
-| Q-30 | **The re-entry recommendation trigger.** EXIT-03 recommends re-entry when manual-revision evidence "shows material weakness (< `QUALIFYING_SCORE`)". Is that the LU's D-01 event accuracy p, or the manual-revision attempt's score (CMP-01)? May a student confirm re-entry without a recommendation? The core computes no recommendation. Its transition requires only an exited LU and an explicit confirmation. |
-| Q-31 | **Learning re-logged on an exited LU.** DOMAIN_MODEL (LearningSession) says a session that "creates or reinforces an LU with no active cycle starts one". D-02 C7 and invariant 9 keep an exited LU without a due date, and Q-29 makes re-entry an explicit, confirmed transition. Does re-logging an exited LU start a new cycle (and if so, is it the §3 transition), or is it recorded with no scheduling effect? The core keeps the D-02 behavior (no effect) until this is decided. |
+| Q-30 (resolved above) | **The re-entry recommendation trigger.** EXIT-03 recommends re-entry when manual-revision evidence "shows material weakness (< `QUALIFYING_SCORE`)". Is that the LU's D-01 event accuracy p, or the manual-revision attempt's score (CMP-01)? May a student confirm re-entry without a recommendation? The core computes no recommendation. Its transition requires only an exited LU and an explicit confirmation. |
+| Q-31 (resolved above) | **Learning re-logged on an exited LU.** DOMAIN_MODEL (LearningSession) says a session that "creates or reinforces an LU with no active cycle starts one". D-02 C7 and invariant 9 keep an exited LU without a due date, and Q-29 makes re-entry an explicit, confirmed transition. Does re-logging an exited LU start a new cycle (and if so, is it the §3 transition), or is it recorded with no scheduling effect? The core keeps the D-02 behavior (no effect) until this is decided. |
 
 ## Rationale
 

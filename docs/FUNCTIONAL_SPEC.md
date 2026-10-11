@@ -240,7 +240,7 @@ candidate questions
 
 **CAD-02** Allowed exceptions: an immediate retry after a < 35% attempt (§5.9), extension quizzes (§5.5), debt-clearing quizzes (§7, [A-05]), and the optional post-log quiz.
 
-**CAD-03** A post-log quiz taken on Day 0 is valid evidence and may qualify, but it does **not** replace the Day-1 review. Retention needs an interval. [C-17]
+**CAD-03** A post-log quiz taken on Day 0 is valid evidence and may qualify, but it does **not** replace the Day-1 review. Retention needs an interval. [C-17] It is optional practice: skipping it never creates required-quiz debt (DEBT-01, audit Q-33).
 
 ### 5.9 Low-score recovery
 
@@ -313,15 +313,19 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 - MARS **completely stops** automatically resurfacing it. There are no hidden maintenance quizzes, and it is not resurfaced for prerequisite checks or strong-topic sampling,
 - the student can still revise it **manually**,
 - its retention value is held at its exit value for readiness purposes. No automatic decay is applied. [C-07]
+- re-logging or reinforcing learning on it does **not** start a new cycle or re-activate its schedule. Only a confirmed re-entry does (EXIT-04, audit Q-31).
 
-**EXIT-03** Evidence from manual revision of an exited LU updates its state. It never re-activates the LU by itself. If it shows material weakness (< `QUALIFYING_SCORE`), MARS **recommends** re-entering the cycle and the student confirms. [A-07]
+**EXIT-03** Evidence from manual revision of an exited LU updates its state. It never re-activates the LU by itself. If it shows a material weakness **of that LU**, MARS **recommends** re-entering the cycle and the student confirms. [A-07]
+- A material weakness is a weakness of an individual LU, not merely a low score on the whole assessment.
+- The recommendation is guidance, not authorization. The student may also confirm re-entry for an exited LU **without** a recommendation (EXIT-04).
+- The threshold for "material" and the trigger policy for showing the recommendation are **deferred** ([D-24]). Until then MARS computes no recommendation. (Audit Q-30.)
 
 **EXIT-04** A confirmed re-entry starts a **fresh cycle** anchored on the confirmation date (Day 0):
 - the revision ladder restarts at Day 1, and calibration ceilings apply again (SCH-07),
 - mastery restarts at L0, and EXIT-01 (Day 21 and L4 clearance) must be met again in the new cycle,
 - demonstrated retention and the memory estimate are **kept**. Re-entry is not evidence and never rewrites history.
 
-Model: [DR D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3 (audit Q-29). What exactly counts as "material weakness", and whether re-entry may be confirmed without a recommendation, is open (audit Q-30).
+Re-entry happens only through this explicit, student-confirmed transition. It needs no prior recommendation (Q-30), and re-logged learning never triggers it (Q-31). Model: [DR D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3–§4 (audit Q-29, Q-30, Q-31).
 
 ### 6.5 Strong topics
 
@@ -335,7 +339,10 @@ Model: [DR D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3 (aud
 
 ## 7. Revision debt
 
-**DEBT-01** One **debt item** represents one **unfinished required assessment**. A *required assessment* is the primary quiz required on a day when Exam Prep assessment is due (due or overdue LUs, or new Exam Prep learning awaiting its first review). If the local day closes without a qualifying attempt for it, the required assessment becomes a debt item. [A-05, resolved]
+**DEBT-01** One **debt item** represents one **unfinished required assessment**. A *required assessment* is the primary quiz required on a day when Exam Prep assessment is due. If the local day closes without a qualifying attempt for it, the required assessment becomes a debt item. [A-05, resolved]
+- A day is one on which assessment is due when at least one active Exam Prep LU is **due or overdue**. This is determined from the schedules as they stood at the **start** of the local day, before that day's assessments move their due dates.
+- New Exam Prep learning counts from its first review (Day 1, SCH-01). A newly logged LU that is not yet due or overdue does **not**, by itself, make the Day-0 primary quiz required, and it creates no debt merely because it was logged that day. The optional post-log check (CAD-03) is practice: it cannot create required-quiz debt solely because of the new learning log, and as a post-log attempt it never resolves or unlocks anything (DEBT-05).
+- The same rule applies to debt creation, the lock (DEBT-04/05) and which attempts resolve a required assessment (DEBT-03). (Audit Q-33.)
 
 **DEBT-02** The due LUs of an unfinished assessment are **not lost**. They carry forward into later quiz selection with delay applied (SCH-03).
 
