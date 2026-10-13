@@ -1,0 +1,24 @@
+{
+  "name": "mars",
+  "private": true,
+  "type": "module",
+  "description": "MARS: retention-first exam preparation. Modular monolith (D-09).",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "core",
+    "packages/contracts",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build -w core && npm run build -w packages/contracts && npm run build -w apps/api && npm run build -w apps/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w core && npm test -w packages/contracts && npm test -w apps/api && npm test -w apps/web",
+    "check": "npm run build && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,147 @@
+/**
+ * The MARS HTTP application (D-09). Builds a Fastify instance from explicit dependencies so tests can run
+ * it against a real database with an injected clock.
+ */
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { InvalidInputError } from '@mars/core';
+import { AuthError, type Identity, type TokenVerifier } from './auth/verifier.ts';
+import type { Config } from './config.ts';
+import type { DatabaseHandle } from './db/pool.ts';
+import { pendingMigrations } from './db/migrate.ts';
+import { AppError } from './http/errors.ts';
+import { registerIdentityRoutes } from './routes/identity.ts';
+import type { Clock } from './time.ts';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    identity: Identity | null;
+  }
+}
+
+export interface AppDeps {
+  readonly config: Config;
+  readonly database: DatabaseHandle;
+  readonly verifier: TokenVerifier;
+  readonly clock: Clock;
+  readonly migrationsDir?: string;
+  /** Reports unexpected (5xx) errors, e.g. to Sentry. Never receives request bodies. */
+  readonly reportError?: (error: unknown, context: { requestId: string; route: string }) => void;
+  /** Test hook: called inside the submission transaction after the core ran, before commit. */
+  readonly faultInjection?: { afterCoreBeforeCommit?: () => void };
+}
+
+const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
+
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const { config } = deps;
+  const app = Fastify({
+    trustProxy: config.trustProxy,
+    bodyLimit: 64 * 1024,
+    genReqId: (req) => {
+      const incoming = req.headers['x-request-id'];
+      return typeof incoming === 'string' && REQUEST_ID.test(incoming) ? incoming : randomUUID();
+    },
+    logger:
+      config.environment === 'test'
+        ? false
+        : {
+            level: config.logLevel,
+            // Never log credentials. Request bodies (free text, answers) are never logged at all.
+            redact: { paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'], remove: true },
+            serializers: {
+              req: (req: FastifyRequest) => ({ method: req.method, url: req.url.split('?')[0] ?? '', remoteAddress: req.ip }),
+            },
+          },
+    // Reject unknown fields instead of silently stripping them; never coerce types.
+    ajv: { customOptions: { removeAdditional: false, coerceTypes: false, allErrors: false } },
+  }).withTypeProvider<TypeBoxTypeProvider>();
+
+  app.decorateRequest('identity', null);
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('x-request-id', request.id);
+  });
+
+  const connectSrc = ["'self'"];
+  if (config.auth.mode === 'oidc') connectSrc.push(new URL(config.auth.issuer).origin);
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:'],
+        connectSrc,
+        frameAncestors: ["'none'"],
+        formAction: ["'self'"],
+        objectSrc: ["'none'"],
+      },
+    },
+    hsts: config.environment === 'production' ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+  });
+  await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute' });
+
+  app.setErrorHandler((error: unknown, request, reply) => {
+    if (error instanceof AppError) return reply.code(error.status).send({ error: error.code, message: error.message });
+    if (error instanceof AuthError) return reply.code(401).send({ error: 'unauthorized', message: error.message });
+    const e = error as { validation?: unknown; statusCode?: number; message?: string; code?: string };
+    if (e.validation !== undefined) return reply.code(400).send({ error: 'invalid_request', message: e.message ?? 'Invalid request' });
+    if (typeof e.statusCode === 'number' && e.statusCode >= 400 && e.statusCode < 500) {
+      return reply.code(e.statusCode).send({ error: e.code ?? 'bad_request', message: e.message ?? 'Bad request' });
+    }
+    // A core InvalidInputError on input the server built means an invariant broke: an internal error, not the student's.
+    request.log.error({ err: error, coreInvariant: error instanceof InvalidInputError }, 'unhandled error');
+    deps.reportError?.(error, { requestId: request.id, route: request.routeOptions.url ?? 'unknown' });
+    return reply.code(500).send({ error: 'internal_error', message: `Something went wrong. Reference: ${request.id}` });
+  });
+
+  // ── Health (liveness and readiness) ─────────────────────────────────────────────────────────────
+  app.get('/healthz', async () => ({ status: 'ok' }));
+  app.get('/readyz', async (_request, reply) => {
+    try {
+      await deps.database.pool.query('SELECT 1');
+      const pending = await pendingMigrations(deps.database.pool, deps.migrationsDir);
+      if (pending.length > 0) return reply.code(503).send({ status: 'unavailable', reason: 'migrations_pending' });
+      return { status: 'ready' };
+    } catch {
+      return reply.code(503).send({ status: 'unavailable', reason: 'database_unreachable' });
+    }
+  });
+
+  // ── API ─────────────────────────────────────────────────────────────────────────────────────────
+  await app.register(
+    async (api) => {
+      registerIdentityRoutes(api, deps);
+    },
+    { prefix: '/api' },
+  );
+
+  // ── Web app (same origin, D-18) ─────────────────────────────────────────────────────────────────
+  const webDir = config.webDistDir === null ? null : resolve(config.webDistDir);
+  if (webDir !== null && existsSync(webDir)) {
+    await app.register(fastifyStatic, { root: webDir, index: ['index.html'], wildcard: false });
+    app.setNotFoundHandler((request, reply) => {
+      if (request.method === 'GET' && !request.url.startsWith('/api/')) return reply.sendFile('index.html');
+      return reply.code(404).send({ error: 'not_found', message: 'Route not found' });
+    });
+  } else {
+    app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found', message: 'Route not found' }));
+  }
+
+  return app;
+}
+
+/** onRequest hook for authenticated routes: verifies the bearer token and sets `request.identity`. */
+export function authenticate(verifier: TokenVerifier) {
+  return async (request: FastifyRequest, _reply: FastifyReply): Promise<void> => {
+    const header = request.headers.authorization;
+    if (typeof header !== 'string' || !header.startsWith('Bearer ')) throw new AuthError('Missing bearer token');
+    request.identity = await verifier.verify(header.slice('Bearer '.length).trim());
+  };
+}
