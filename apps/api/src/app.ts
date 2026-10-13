@@ -17,6 +17,7 @@ import type { DatabaseHandle } from './db/pool.ts';
 import { pendingMigrations } from './db/migrate.ts';
 import { AppError } from './http/errors.ts';
 import { registerIdentityRoutes } from './routes/identity.ts';
+import { registerJourneyRoutes } from './routes/journey.ts';
 import type { Clock } from './time.ts';
 
 declare module 'fastify' {
@@ -118,6 +119,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(
     async (api) => {
       registerIdentityRoutes(api, deps);
+      registerJourneyRoutes(api, deps);
     },
     { prefix: '/api' },
   );

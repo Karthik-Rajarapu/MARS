@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import type { Me } from '@mars/contracts';
 import { ApiError } from './api.ts';
 import { useAuth } from './auth.tsx';
-import { Home } from './pages/Home.tsx';
+import { DashboardPage } from './pages/Dashboard.tsx';
+import { LogLearningPage } from './pages/LogLearning.tsx';
+import { QuizPage } from './pages/Quiz.tsx';
 import { Register } from './pages/Register.tsx';
+import { ResultPage } from './pages/Result.tsx';
 import { SignIn } from './pages/SignIn.tsx';
+import { StartJourney } from './pages/StartJourney.tsx';
 
 export function App() {
   const auth = useAuth();
@@ -29,7 +33,9 @@ export function App() {
   return (
     <div className="shell">
       <header className="top">
-        <strong>MARS</strong>
+        <Link to="/">
+          <strong>MARS</strong>
+        </Link>
         <span className="muted">Learn anywhere. Prove it. Retain it.</span>
         {auth.signedIn && (
           <button className="link" onClick={() => void auth.signOut()}>
@@ -45,9 +51,15 @@ export function App() {
           <p className="muted">Loading…</p>
         ) : me === 'unregistered' ? (
           <Register onDone={refresh} />
+        ) : me.journey === null ? (
+          <StartJourney onStarted={refresh} />
         ) : (
           <Routes>
-            <Route path="*" element={<Home me={me} onChange={refresh} />} />
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/log" element={<LogLearningPage />} />
+            <Route path="/quiz/:quizId" element={<QuizPage />} />
+            <Route path="/result/:quizId" element={<ResultPage />} />
+            <Route path="*" element={<DashboardPage />} />
           </Routes>
         )}
       </main>

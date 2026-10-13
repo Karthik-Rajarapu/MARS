@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { Dashboard, QuizView } from '@mars/contracts';
+import { useAuth } from '../auth.tsx';
+import { masteryName, percent, shortDate } from '../format.ts';
+
+/** DASH-01: the next action first, then readiness, then retention and mastery, then revision state. */
+export function DashboardPage() {
+  const { api } = useAuth();
+  const navigate = useNavigate();
+  const [data, setData] = useState<Dashboard | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.get<Dashboard>('/journey/dashboard').then(setData).catch((e: Error) => setError(e.message));
+  }, [api]);
+
+  const startQuiz = async (kind: 'primary' | 'debt_clearing') => {
+    setBusy(true);
+    setError(null);
+    try {
+      const quiz = await api.post<QuizView>('/journey/quizzes', { kind });
+      navigate(`/quiz/${quiz.quizId}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  if (data === null) return error !== null ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
+  const { nextAction, debt, readiness } = data;
+
+  return (
+    <>
+      <section className="card primary">
+        <p className="muted">
+          {data.journey.examName} · exam on {shortDate(data.journey.attemptOn)} · today is {shortDate(data.today)}
+        </p>
+        <h1>{nextAction.message}</h1>
+        <div className="row">
+          {nextAction.kind === 'take_primary_quiz' && (
+            <button disabled={busy} onClick={() => void startQuiz('primary')}>
+              Start today's quiz
+            </button>
+          )}
+          {debt.outstanding > 0 && (
+            <button className={nextAction.kind === 'clear_debt' ? '' : 'secondary'} disabled={busy} onClick={() => void startQuiz('debt_clearing')}>
+              Clear a backlog quiz
+            </button>
+          )}
+          {debt.locked ? (
+            <span className="warn">New learning logs are paused until a qualifying quiz.</span>
+          ) : (
+            <Link to="/log">
+              <button className={nextAction.kind === 'log_learning' ? '' : 'secondary'}>Log learning</button>
+            </Link>
+          )}
+        </div>
+        {error !== null && <p className="error">{error}</p>}
+      </section>
+
+      <section className="card">
+        <h2>Exam readiness</h2>
+        {readiness.status === 'not_yet_assessed' ? (
+          <p className="muted">Not yet assessed. Readiness grows only from quiz evidence, never from logging alone.</p>
+        ) : (
+          <>
+            <p className="big">{percent(readiness.overall)}</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Chapter</th>
+                  <th>Readiness</th>
+                  <th>Coverage</th>
+                  <th>Main weakness</th>
+                </tr>
+              </thead>
+              <tbody>
+                {readiness.chapters.map((c) => (
+                  <tr key={c.chapterId}>
+                    <td>{c.title}</td>
+                    <td>{c.coverage > 0 ? percent(c.readiness) : 'Not yet assessed'}</td>
+                    <td>{percent(c.coverage)}</td>
+                    <td>{c.mainWeakness ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>What you are retaining</h2>
+        {data.units.length === 0 ? (
+          <p className="muted">Nothing logged yet.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Learning unit</th>
+                <th>Retention</th>
+                <th>Mastery</th>
+                <th>Next review</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.units.map((u) => (
+                <tr key={u.learningUnitId}>
+                  <td>{u.title}</td>
+                  <td>{u.demonstratedRetention === null ? 'Not yet assessed' : percent(u.demonstratedRetention)}</td>
+                  <td>{masteryName(u.masteryLevel)}</td>
+                  <td>{u.status === 'exited' ? 'Retention locked in' : shortDate(u.nextDueOn)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {debt.outstanding > 0 && (
+        <section className="card">
+          <h2>Revision backlog</h2>
+          <p>
+            {debt.outstanding} unfinished required {debt.outstanding === 1 ? 'quiz' : 'quizzes'} (from {debt.items.map((i) => shortDate(i.requiredOn)).join(', ')}).
+            {debt.locked ? ' Logging new Exam Prep learning is paused; quizzes and your dashboard stay available.' : ' Three unfinished quizzes pause new learning logs.'}
+          </p>
+        </section>
+      )}
+    </>
+  );
+}

@@ -10,10 +10,10 @@ QZ-02 names the stages of quiz selection but no decision record fixes their weig
 
 | Quiz | When it can be built | Eligible LUs | Issued for (A-15) |
 |---|---|---|---|
-| Primary (Recommended) | Today has a required assessment (DEBT-01) that is not resolved, and no primary quiz was **submitted** today | Active Exam Prep LUs with next due ≤ today | Today's required assessment |
+| Primary (Recommended) | Today has a required assessment (DEBT-01) that is not resolved, and no primary quiz was **submitted** today | The LUs of today's required assessment that are still active, plus any other active Exam Prep LU with next due ≤ today | Today's required assessment |
 | Debt-clearing | The student has ≥ 1 debt item | Active LUs among the **oldest** item's due LUs (DEBT-03 default, DEBT-06) | That debt item |
 
-Exited and inactive LUs are never eligible (QZ-02, EXIT-02). At most one unsubmitted quiz of each kind exists per day; asking again returns it. Retries, post-log, extension, Topic Focus, baseline, manual-revision and GDL quizzes are not offered in the first release ([D-27](D-27_FIRST_RELEASE_SCOPE.md)).
+Today's required LUs stay eligible even when a debt-clearing quiz already reviewed them earlier the same day (which moves their due date), so the required assessment can always be completed. Exited and inactive LUs are never eligible (QZ-02, EXIT-02). At most one unsubmitted quiz of each kind exists per day; asking again returns it. Retries, post-log, extension, Topic Focus, baseline, manual-revision and GDL quizzes are not offered in the first release ([D-27](D-27_FIRST_RELEASE_SCOPE.md)).
 
 ## 3. Selection procedure
 

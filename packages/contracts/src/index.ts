@@ -222,6 +222,6 @@ export const QuizResult = Type.Object({
       reasons: Type.Array(Type.String()),
     }),
   ),
-  readiness: Type.Union([Type.Null(), Type.Object({ overall: Type.Number(), changedChapterIds: Type.Array(Type.String()), reasons: Type.Array(Type.String()) })]),
+  readiness: Type.Union([Type.Null(), Type.Object({ overall: Type.Union([Type.Null(), Type.Number()]), changedChapterIds: Type.Array(Type.String()), reasons: Type.Array(Type.String()) })]),
 });
 export type QuizResult = Static<typeof QuizResult>;
