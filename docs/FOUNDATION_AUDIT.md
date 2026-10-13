@@ -81,22 +81,25 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | D-06 | Mock-test readiness threshold | Post-quiz recommendation |
 | D-07 | GDL Focus Level presets. GDL question sourcing. | GDL implementation |
 | D-08 | Notification channels, cadence, caps, quiet hours | Notifications |
-| D-09 | Technology stack, persistence, hosting, LLM provider | Any code |
-| D-10 | Question bank acquisition, trusted-source list, licensing | Question Bank ingestion |
+| D-09 ✅ | Technology stack, persistence, hosting → **decided**: [D-09_TECH_STACK](DECISION_RECORDS/D-09_TECH_STACK.md) (Fastify + React/Vite + PostgreSQL/Kysely, Cloud Run + Cloud SQL). The LLM provider is not chosen (no AI in the first release). | Any code |
+| D-10 | Question bank acquisition, trusted-source list, licensing. *First release: original development questions only, never PYQs ([D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) §1).* | Question Bank ingestion with real content |
 | D-11 | Journey lifecycle: ending, switching, and behavior after the attempt date passes | Journey management |
 | D-12 | Behavior when the attempt date falls before Day 21 for recently learned LUs | Scheduling near the exam |
 | D-13 | `DIFFICULTY_CALIBRATION_MIN_N` and the calibration method | Difficulty calibration |
 | D-14 | Learning-source recommendation scope and data | Recovery / recommendations |
 | D-15 | Per-question time estimation model | Quiz Selection |
-| D-16 | `MAX_IMMEDIATE_RETRIES` | Low-score recovery |
+| D-16 | `MAX_IMMEDIATE_RETRIES`. *First release: 0, no retries ([D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) §2).* | Low-score recovery |
 | D-17 | Multiple concurrent exam journeys (post-V1) | V2 |
-| D-18 | Authentication, privacy, data retention | Any user-facing release |
+| D-18 | Authentication → **decided** (managed OIDC). Privacy, data retention, export and deletion → **open**: [D-18_AUTHENTICATION_AND_PRIVACY](DECISION_RECORDS/D-18_AUTHENTICATION_AND_PRIVACY.md) | Access by external users |
 | D-19 | Syllabus versioning beyond a single active-version pointer | Only if V1 proves insufficient |
 | D-20 | Baseline assessment time budget and composition | Baseline implementation |
-| D-21 | Learning-depth scale values | Intake form |
+| D-21 ✅ | Learning-depth scale values → **decided** for the first release: `overview` / `working` / `deep` ([D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) §2) | Intake form |
 | D-22 ✅ | Deterministic core language/runtime → **decided**: [D-22_CORE_LANGUAGE](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) (TypeScript, Node 24, no runtime deps) | Core implementation |
 | D-23 ✅ | Evidence application order, exit transition, scheduled interval and re-entry cycles → **decided**: [D-23_EVIDENCE_PIPELINE_AND_CYCLES](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) (Q-28, Q-29, Q-30, Q-31) | Evidence pipeline implementation |
 | D-24 | Re-entry recommendation policy: the threshold that makes an LU's weakness "material", and when the recommendation is shown (Q-30) | Re-entry recommendation feature |
+| D-25 ✅ | Learning-unit source → **decided**: curated, versioned LU catalog with bounded student choice ([D-25_LEARNING_UNIT_CATALOG](DECISION_RECORDS/D-25_LEARNING_UNIT_CATALOG.md)) | Learning intake |
+| D-26 ✅ | Interim quiz selection → **decided**: [D-26_INTERIM_QUIZ_SELECTION](DECISION_RECORDS/D-26_INTERIM_QUIZ_SELECTION.md) (`qs-1`). The full QZ-02 model and D-15 remain open. | Quiz Selection |
+| D-27 ✅ | First-release exam, content, interim policies and scope → **decided**: [D-27_FIRST_RELEASE_SCOPE](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) | First release |
 
 `BASELINE_EVIDENCE_WEIGHT` (0.5) is now set in D-03. `READINESS_DECAY_RECOMPUTE` was removed by the C-01 decision. Remaining *TBD* parameters (`PREREQ_WEAK_THRESHOLD`, `REPEATED_FAILURE_COUNT`, `MAX_OVERDUE_TOLERANCE_DAYS`, `L4_DIFFICULTY_CUTOFF`) are listed in the parameter registry in [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) §3.
 
@@ -111,6 +114,11 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | [D-22](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) | Core language/runtime: TypeScript, Node 24, no runtime dependencies | — |
 | [D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) | mean(official, PYQ), with fallbacks official → PYQ (floored) → uniform | PYQ_MIN_YEARS 3, window 10, MAPPING_MIN 0.80, FLOOR 0.5/N |
 | [D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) | Per-LU event order D-01 → D-03 → D-02 with the exit applied on the same event. Persisted `I_sched`. Re-entry as a fresh cycle that keeps D and H. | — (no new parameters) |
+| [D-09](DECISION_RECORDS/D-09_TECH_STACK.md) | Application stack and processing model: one transaction per command, per-student journey lock, day ledger, idempotency, replay verification | — |
+| [D-18](DECISION_RECORDS/D-18_AUTHENTICATION_AND_PRIVACY.md) | Managed OIDC; privacy open | — |
+| [D-25](DECISION_RECORDS/D-25_LEARNING_UNIT_CATALOG.md) | Curated, versioned LU catalog | — |
+| [D-26](DECISION_RECORDS/D-26_INTERIM_QUIZ_SELECTION.md) | Deterministic interim selection: due LUs, next-level targeting, round-robin within 15 min | `qs-1` |
+| [D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) | GATE CSE subset, original practice questions, no retries, day-of-attempt and timezone rules, scope | `MAX_IMMEDIATE_RETRIES` 0 (first release) |
 
 ---
 

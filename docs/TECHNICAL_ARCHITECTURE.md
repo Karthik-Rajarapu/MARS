@@ -1,6 +1,6 @@
 # MARS — Technical Architecture (V1 foundation)
 
-> Status: Authoritative for **boundaries, responsibilities and data flow**. No technology stack has been selected [D-09]. Frameworks, languages, databases, hosting and LLM provider are chosen later through decision records (`docs/DECISION_RECORDS/`), and each choice must respect this document.
+> Status: Authoritative for **boundaries, responsibilities and data flow**. The application stack, persistence, processing model and hosting are decided in [D-09](DECISION_RECORDS/D-09_TECH_STACK.md); the LLM provider is not chosen. Every technology choice must respect this document.
 > Interface signatures below are **conceptual** (pseudo-types), not APIs.
 
 ---
@@ -211,8 +211,8 @@ Time-dependent tests use the injected clock and never real time.
 
 | Concern | V1 position |
 |---|---|
-| Stack, persistence, hosting | Not chosen [D-09]. The choice must support transactional fact writes, ordered per-user processing and replay. |
-| Identity and privacy | Required, design deferred [D-18]. Student learning data is personal data. |
+| Stack, persistence, hosting | Decided in [D-09](DECISION_RECORDS/D-09_TECH_STACK.md): one transaction per command, a per-student journey lock for ordered processing, append-only facts and replay verification. |
+| Identity and privacy | Authentication decided (managed OIDC, [D-18](DECISION_RECORDS/D-18_AUTHENTICATION_AND_PRIVACY.md)). Privacy, retention, export and deletion are open and block external users. Student learning data is personal data. |
 | Question bank content and licensing | Deferred [D-10]. Ingestion must preserve source type and PYQ provenance. |
 | Notifications delivery | Deferred [D-08]. |
 | Observability | Log reason codes and parameter versions for every derived change. |
