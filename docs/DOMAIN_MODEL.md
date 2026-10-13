@@ -53,14 +53,17 @@ A specific exam defined by an official exam authority.
 ### Syllabus *(reference)*
 One version of an exam's official syllabus.
 - **Key attributes:** exam, version label, effective date, source document reference, status (`active` | `superseded`).
-- **Invariants:** exactly one `active` version per exam (SYL-04). Content is never AI-invented. AI-parsed structure must be validated before activation.
+- **Invariants:** exactly one `active` version per exam (SYL-04). Content is never AI-invented. AI-parsed structure must be validated before activation. Activation is **rejected** if any of the version's active chapters has no active SyllabusTopic (Chapter invariant, audit Q-19).
 
 ### Chapter *(reference)*
 An official grouping in a syllabus version. It is the **primary reporting unit**.
-- **Key attributes:** syllabus version, title, order, `official_share` (official weightage, if available), `pyq_share` (derived from the PYQ distribution), derived `importance` (RDY-05).
-- **Invariants:** belongs to exactly one syllabus version. A student cannot create chapters.
+- **Key attributes:** syllabus version, first-appeared syllabus version (to detect chapters too new for PYQ history, D-05 §3.3), title, order, `official_share` (official weightage, if available), `pyq_share` (derived from the PYQ distribution), derived `importance` (RDY-05).
+- **Invariants:** belongs to exactly one syllabus version. A student cannot create chapters. Every active chapter has **at least one active SyllabusTopic** in the same syllabus version. This is enforced at three points:
+  - **Activation:** a syllabus version that violates it cannot be activated (SYL-01).
+  - **Catalog mutation:** a change to an active syllabus that would violate it is rejected (SYL-01).
+  - **Readiness (defensive guard):** if invalid data reaches readiness anyway, the calculation is rejected with `CATALOG_CHAPTER_WITHOUT_TOPICS` and no new snapshot is produced. The chapter is never omitted, no topic weights are invented, and nothing divides by zero (D-04 §5, D-05 §5, audit Q-15, Q-19).
 
-*Supporting entity:* **SyllabusTopic** [A-04]. The finest official unit inside a chapter: chapter, title, official text, optional weightage. LUs map to SyllabusTopics, and chapters aggregate through them.
+*Supporting entity:* **SyllabusTopic** [A-04]. The finest official unit inside a chapter: chapter, title, official text, optional weightage, first-appeared syllabus version (to detect topics too new for PYQ history, D-05 §3.5). LUs map to SyllabusTopics, and chapters aggregate through them.
 
 ### LearningUnit (LU) *(canonical knowledge)*
 MARS's internal unit of knowledge the student has learned. **It is not a chapter.**
@@ -77,7 +80,8 @@ One logged learning event.
 - **Invariants:**
   - cannot be created for `exam_prep` while the debt lock is active (LOG-05),
   - never changes displayed readiness (LOG-04),
-  - a structured session that creates or reinforces an LU with no active cycle starts one (sets the Day-0 anchor).
+  - a structured session that creates an LU, or reinforces an LU that never had a cycle, starts one (sets the Day-0 anchor),
+  - a session that re-logs or reinforces an **exited** LU never starts a new cycle and never re-activates its schedule. Only the student-confirmed re-entry transition does (EXIT-02, EXIT-04, D-23 §4, audit Q-31).
 
 ### KnowledgeRelationship
 A directed relationship between LUs.
@@ -86,7 +90,7 @@ A directed relationship between LUs.
 
 ### Question *(reference)*
 An assessable item.
-- **Key attributes:** id, stem, answer spec (auto-scorable, [A-03]), mapped SyllabusTopics / LUs, mastery level (L1–L4), difficulty (source value, AI refinement, calibrated global value — stored separately), estimated duration, question type, `is_official_pyq`, PYQ metadata (exam, year, paper) when applicable, source reference, status.
+- **Key attributes:** id, stem, answer spec (auto-scorable, [A-03]), mapped SyllabusTopics / LUs, mastery level (L1–L4), difficulty (source value, AI refinement, calibrated global value — stored separately), estimated duration, question type, `is_official_pyq`, PYQ metadata (exam, year, paper, and the paper's **exact calendar exam date**, required; it is compared with syllabus effective dates for D-05 newness and the post-introduction window: a paper on the effective date counts, a paper before it does not; audit Q-14, Q-17) when applicable, source reference, status.
 - **Invariants:**
   - `is_official_pyq = true` only when backed by a verified official QuestionSource. **Never set by AI** (QS-02, QS-03),
   - AI-generated content is never labeled PYQ and is excluded from V1 Exam Prep quizzes (QS-05),
@@ -129,22 +133,24 @@ One answer within an attempt.
   - reproducible by replaying evidence.
 
 ### MasteryState *(derived; per user × LU)*
-- **Key attributes:** current level (L0–L4), per-level evidence counts and accuracy, L4 clearance flag and date, model version.
-- **Invariants:** progression requires sufficient evidence (MAS-02) and is at most +1 level per assessment event. It can regress (MAS-03). L4 clearance is never granted from one response (MAS-04). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
+- **Key attributes:** current level (L0–L4), per-level evidence counts and accuracy, L4 clearance flag and date, model version. A confirmed re-entry resets it to the initial state (L0, no evidence windows) for the new cycle (EXIT-04, D-23 §3).
+- **Invariants:** progression requires sufficient evidence (MAS-02) and is at most +1 level per assessment event. It can regress (MAS-03), but only on evidence of decline in that event, and regression is evaluated before advancement (D-03 §3.4). L4 clearance is never granted from one response (MAS-04). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
 ### RevisionSchedule *(derived; per user × LU)*
-- **Key attributes:** cycle anchor (Day 0), ladder stage, next due date, raw interval, adaptive interval, blended interval, reason, status (`active` | `exited` | `inactive`), exit date.
+- **Key attributes:** cycle anchor (Day 0), cycle number (1 for the first cycle, +1 per confirmed re-entry), ladder stage, next due date, **scheduled interval** `I_sched` (the interval D-02 computed at the last interval-computing assessment), raw interval, adaptive interval, blended interval, reason, status (`active` | `exited` | `inactive`), exit date.
 - **Invariants:**
   - `next_interval = w_raw × raw + w_adaptive × adaptive` with versioned weights (SCH-02, [DR D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md)),
-  - `exited` only when EXIT-01 holds,
-  - in calibration mode, during the first cycle, `next due ≤` the next uncovered D1/D3/D7/D21 checkpoint (SCH-07),
+  - `exited` only when EXIT-01 holds. It becomes `exited` on the same event that meets EXIT-01, with no next due date and no scheduled interval (D-23 §2),
+  - `exited` → `active` only through a student-confirmed re-entry, which starts a new cycle (EXIT-04). Neither evidence, re-logged learning nor a recommendation does it (D-23 §4),
+  - the scheduled interval is kept separate from the next due date: C3, C6 and C7 move the date without redefining the interval (D-23 §1, audit Q-28),
+  - in calibration mode, during each cycle, `next due ≤` the next uncovered D1/D3/D7/D21 checkpoint of that cycle (SCH-07),
   - a missed due date moves forward and is never dropped (SCH-03).
 
 ### RevisionDebt *(derived; per user, Exam Prep only)*
 - **Key attributes:** outstanding debt items (each has a date and the due LUs it represented), count, lock state (`unlocked` | `locked`), last lock/unlock event.
 - **Invariants:**
-  - one item = one unfinished required assessment (DEBT-01). It is cleared only by a qualifying attempt issued for it (DEBT-03),
-  - lock and unlock follow DEBT-04/05 exactly,
+  - one item = one unfinished required assessment (DEBT-01). Whether a day has a required assessment is decided from the schedules at the start of the local day. New learning that is not yet due never makes Day 0 required (audit Q-33). An item is cleared only by a qualifying attempt issued for it (DEBT-03),
+  - lock and unlock follow DEBT-04/05 exactly. Only a qualifying attempt of kind `primary_recommended`, `primary_topic_focus`, `retry` or `debt_clearing` that resolves a required assessment or debt item releases the lock. `extension`, `baseline`, `post_log`, `manual_revision` and `gdl` never do,
   - GDL never contributes (DEBT-09).
 
 ### ReadinessSnapshot *(derived; immutable)*

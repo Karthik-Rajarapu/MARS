@@ -35,7 +35,7 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | **C-07** | Exited topics are never automatically resurfaced, yet readiness applies decay. Decay would erode readiness with no path to recover it. | An exited LU's retention is **frozen at its exit value** for readiness until new manual-revision evidence arrives. | EXIT-02 |
 | **C-08** | A syllabus change alters readiness without quiz evidence. | Allowed as an explained **structural recomputation** (`syllabus_change` trigger). | RDY-06, SYL-02 |
 | **C-09** | "One primary quiz per day" vs. "keep encouraging debt toward zero". | Debt-clearing quizzes (confirmed with A-05). | DEBT-06, CAD-02 |
-| **C-10** | "Lock at 3 unfinished" vs. "one qualifying quiz unlocks", even if 3+ remain outstanding. | The lock is **event-based**: it engages on the increment that makes the count ≥ 3, releases on any qualifying quiz, and re-engages on the next increment while ≥ 3. | DEBT-04/05 |
+| **C-10** | "Lock at 3 unfinished" vs. "one qualifying quiz unlocks", even if 3+ remain outstanding. | The lock is **event-based**: it engages on the increment that makes the count ≥ 3, releases on a qualifying quiz that resolves a required assessment or debt item (Q-13), and re-engages on the next increment while ≥ 3. | DEBT-04/05 |
 | **C-11** | The user can "switch" to Topic Focus, but Focus Mode must "not bypass the retention algorithm". | A Topic Focus quiz replaces the day's primary quiz. Due items it does not assess stay due and carry forward with delay applied. Critically overdue items may be included. | FOC-01..03 |
 | **C-12** | The baseline is "evidence", but the Day-21 cycle and exit presume logged learning. | The baseline seeds estimates at reduced weight. It does not start cycles, set anchors or count toward exit. | BASE-02/03 |
 | **C-13** | A critical prerequisite should be "strongly recommended first" vs. "never unnecessarily block". | Prerequisites are **never blocking**. The only hard gate in V1 is the debt lock. | PRQ-03 |
@@ -57,7 +57,7 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | A-04 | **SyllabusTopic** is added as a supporting entity under Chapter. | The intake form asks for "syllabus topic(s)". LU mappings need an official unit finer than a chapter. |
 | A-05 ✅ | **Product decision:** one debt item = one unfinished required assessment. Debt-clearing quizzes are valid. A qualifying score (≥ 35%) clears the relevant item. Below 35% gives evidence but clears nothing. Three unresolved items trigger the lock. | Confirmed 2026-09-26. The "relevant item" rule is in DEBT-03. |
 | A-06 | The prerequisite graph is acyclic. | Needed for meaningful "learn X first" guidance. |
-| A-07 | Weak manual revision of an exited LU leads MARS to *recommend* re-entry. The student confirms. | Respects "no automatic resurfacing" and student control, while evidence still updates state. |
+| A-07 | Weak manual revision of an exited LU leads MARS to *recommend* re-entry. The student confirms. *Refined by Q-30: the recommendation is guidance only, and confirmation without one is allowed.* | Respects "no automatic resurfacing" and student control, while evidence still updates state. |
 | A-08 | Facts are append-only and derived state is recomputable by replay. | Supports explainability, parameter changes and audits. |
 | A-09 | AI-generated questions are excluded from Exam Prep quizzes in V1. | "Not the core fallback" plus quality over quantity. The most conservative reading. |
 | A-10 | LU *definitions* may be shared canonical structure. Per-student state is separate. | "MARS owns the canonical knowledge structure." The final choice is an implementation ADR. |
@@ -81,20 +81,25 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | D-06 | Mock-test readiness threshold | Post-quiz recommendation |
 | D-07 | GDL Focus Level presets. GDL question sourcing. | GDL implementation |
 | D-08 | Notification channels, cadence, caps, quiet hours | Notifications |
-| D-09 | Technology stack, persistence, hosting, LLM provider | Any code |
-| D-10 | Question bank acquisition, trusted-source list, licensing | Question Bank ingestion |
+| D-09 ✅ | Technology stack, persistence, hosting → **decided**: [D-09_TECH_STACK](DECISION_RECORDS/D-09_TECH_STACK.md) (Fastify + React/Vite + PostgreSQL/Kysely, Cloud Run + Cloud SQL). The LLM provider is not chosen (no AI in the first release). | Any code |
+| D-10 | Question bank acquisition, trusted-source list, licensing. *First release: original development questions only, never PYQs ([D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) §1).* | Question Bank ingestion with real content |
 | D-11 | Journey lifecycle: ending, switching, and behavior after the attempt date passes | Journey management |
 | D-12 | Behavior when the attempt date falls before Day 21 for recently learned LUs | Scheduling near the exam |
 | D-13 | `DIFFICULTY_CALIBRATION_MIN_N` and the calibration method | Difficulty calibration |
 | D-14 | Learning-source recommendation scope and data | Recovery / recommendations |
 | D-15 | Per-question time estimation model | Quiz Selection |
-| D-16 | `MAX_IMMEDIATE_RETRIES` | Low-score recovery |
+| D-16 | `MAX_IMMEDIATE_RETRIES`. *First release: 0, no retries ([D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) §2).* | Low-score recovery |
 | D-17 | Multiple concurrent exam journeys (post-V1) | V2 |
-| D-18 | Authentication, privacy, data retention | Any user-facing release |
+| D-18 | Authentication → **decided** (managed OIDC). Privacy, data retention, export and deletion → **open**: [D-18_AUTHENTICATION_AND_PRIVACY](DECISION_RECORDS/D-18_AUTHENTICATION_AND_PRIVACY.md) | Access by external users |
 | D-19 | Syllabus versioning beyond a single active-version pointer | Only if V1 proves insufficient |
 | D-20 | Baseline assessment time budget and composition | Baseline implementation |
-| D-21 | Learning-depth scale values | Intake form |
+| D-21 ✅ | Learning-depth scale values → **decided** for the first release: `overview` / `working` / `deep` ([D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) §2) | Intake form |
 | D-22 ✅ | Deterministic core language/runtime → **decided**: [D-22_CORE_LANGUAGE](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) (TypeScript, Node 24, no runtime deps) | Core implementation |
+| D-23 ✅ | Evidence application order, exit transition, scheduled interval and re-entry cycles → **decided**: [D-23_EVIDENCE_PIPELINE_AND_CYCLES](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) (Q-28, Q-29, Q-30, Q-31) | Evidence pipeline implementation |
+| D-24 | Re-entry recommendation policy: the threshold that makes an LU's weakness "material", and when the recommendation is shown (Q-30) | Re-entry recommendation feature |
+| D-25 ✅ | Learning-unit source → **decided**: curated, versioned LU catalog with bounded student choice ([D-25_LEARNING_UNIT_CATALOG](DECISION_RECORDS/D-25_LEARNING_UNIT_CATALOG.md)) | Learning intake |
+| D-26 ✅ | Interim quiz selection → **decided**: [D-26_INTERIM_QUIZ_SELECTION](DECISION_RECORDS/D-26_INTERIM_QUIZ_SELECTION.md) (`qs-1`). The full QZ-02 model and D-15 remain open. | Quiz Selection |
+| D-27 ✅ | First-release exam, content, interim policies and scope → **decided**: [D-27_FIRST_RELEASE_SCOPE](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) | First release |
 
 `BASELINE_EVIDENCE_WEIGHT` (0.5) is now set in D-03. `READINESS_DECAY_RECOMPUTE` was removed by the C-01 decision. Remaining *TBD* parameters (`PREREQ_WEAK_THRESHOLD`, `REPEATED_FAILURE_COUNT`, `MAX_OVERDUE_TOLERANCE_DAYS`, `L4_DIFFICULTY_CUTOFF`) are listed in the parameter registry in [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) §3.
 
@@ -108,6 +113,12 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | [D-04](DECISION_RECORDS/D-04_READINESS_MODEL.md) | Topic quality → chapter (Coverage × Quality) → importance-weighted overall. No clock input. | Weights R .30, M .25, P .20, X .15, A .10. N_FULL 3. |
 | [D-22](DECISION_RECORDS/D-22_CORE_LANGUAGE.md) | Core language/runtime: TypeScript, Node 24, no runtime dependencies | — |
 | [D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) | mean(official, PYQ), with fallbacks official → PYQ (floored) → uniform | PYQ_MIN_YEARS 3, window 10, MAPPING_MIN 0.80, FLOOR 0.5/N |
+| [D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) | Per-LU event order D-01 → D-03 → D-02 with the exit applied on the same event. Persisted `I_sched`. Re-entry as a fresh cycle that keeps D and H. | — (no new parameters) |
+| [D-09](DECISION_RECORDS/D-09_TECH_STACK.md) | Application stack and processing model: one transaction per command, per-student journey lock, day ledger, idempotency, replay verification | — |
+| [D-18](DECISION_RECORDS/D-18_AUTHENTICATION_AND_PRIVACY.md) | Managed OIDC; privacy open | — |
+| [D-25](DECISION_RECORDS/D-25_LEARNING_UNIT_CATALOG.md) | Curated, versioned LU catalog | — |
+| [D-26](DECISION_RECORDS/D-26_INTERIM_QUIZ_SELECTION.md) | Deterministic interim selection: due LUs, next-level targeting, round-robin within 15 min | `qs-1` |
+| [D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) | GATE CSE subset, original practice questions, no retries, day-of-attempt and timezone rules, scope | `MAX_IMMEDIATE_RETRIES` 0 (first release) |
 
 ---
 
@@ -133,7 +144,7 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | Topic Focus preserves retention integrity | FOC-01..03 |
 | 35% qualifying. Not mastery. | CMP-02..04 |
 | Low-score recovery. Immediate retry. Escalation on repeated failure. | REC-01..04 |
-| Debt accumulates. Lock at 3. One qualifying quiz unlocks. Nudges toward zero. | DEBT-01..09 |
+| Debt accumulates. Lock at 3. One qualifying quiz (one that resolves a required assessment or debt item, Q-13) unlocks. Nudges toward zero. | DEBT-01..09 |
 | Strong topics deprioritized. Early testing only on meaningful evidence. | STR-01..03 |
 | ~3 days tolerable. Delay affects the raw component. | SCH-03/04 |
 | Readiness composite, importance-weighted. Hierarchy. Visible components. Main weakness. | RDY-01..04 |
@@ -167,11 +178,103 @@ When the product definition was ambiguous or self-conflicting, the resolution ch
 | — | Mastery skipping levels (raised during implementation planning) | **Decision B:** at most +1 level per assessment event. No skipping (D-03 §3.3). |
 | — | Time units | **Decision G:** whole local calendar days. No fractional days in the core. Timezones stay outside the core (D-01 §4). |
 
-### Open (raised during implementation reconciliation, 2026-09-27). These block the affected modules.
+### Resolved (2026-10-07; raised during implementation reconciliation, 2026-09-27)
 
-| ID | Type | Issue | Proposed resolution (not yet applied) |
+| ID | Question | Decision |
+|---|---|---|
+| Q-10 | D-03 §3.4 regression could fire on an all-correct event, and its order relative to advancement was unspecified. | Window regression at level j fires only when **this event** adds an incorrect first-time response at level j (with V_j ≥ N_MIN[j] and acc_j < 0.50). Retention-gate regression fires only when D **decreases** in this event and D' < 0.50. Regression is evaluated before advancement, and an event that regresses never advances. Thresholds, the one-level cap and hysteresis are unchanged (D-03 §3.3–3.4, §12 inv. 6c/6d; MAS-03). |
+| Q-11 | Official weightage covering only some chapters was undefined. | Official weightage is available only when every active chapter has exactly one unambiguous official share. Mixed chapter- and section-level publication is allowed when it resolves deterministically. Missing data is never a published zero. Otherwise it is unavailable (`IMP_OFFICIAL_INCOMPLETE`), flagged, and the existing fallbacks apply. The same completeness rule applies to topic weightage within a chapter (D-05 §3.1, §3.5; RDY-05). |
+| Q-12 | Topic-level PYQ share and new-topic handling were unspecified. | Topic share = mean over qualifying years with chapter marks > 0 of (topic marks / chapter marks). Multi-topic questions split marks equally. SyllabusTopic records its first-appeared syllabus version. The too-new rule applies to topics: a new topic gets its official share, or 1/n when official topic weightage is unavailable, and observable topics are rescaled in proportion to fill the remainder. Floor and normalization are unchanged (D-05 §3.5; DOMAIN_MODEL). **Consistency pass 2026-10-10:** if new items exist and every observable item's PYQ share is 0, PYQ is treated as insufficient (`IMP_PYQ_NO_OBSERVABLE_HISTORY`), so new items keep their neutral share and weights sum to 1. The chapter-level §3.3 rescale uses the same proportional form. Chapter gains a first-appeared syllabus version. Zero-sum official figures mean official is unavailable. |
+| Q-13 | Which attempt kinds unlock the debt lock was unspecified. | Only a qualifying attempt that resolves a required assessment or debt item unlocks: primary (Recommended), primary Topic Focus, retry, debt-clearing. Extension, baseline, post-log, manual-revision and GDL attempts never unlock. Today's primary can unlock without reducing the existing count (DEBT-05, USER_FLOWS F8). |
+
+### Resolved (2026-10-10; raised during the documentation consistency pass)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-14 | How is "fewer than `PYQ_MIN_YEARS` papers ago" counted for a new chapter or topic (D-05 §3.3)? | Count distinct qualifying exam years (papers in Y, meeting `MAPPING_MIN`) dated on or after the effective date of the item's first-appeared syllabus version. Earlier papers are excluded. Zero-mark years count. The item is neutral while the count < `PYQ_MIN_YEARS` (exactly 3 → observable). The count governs eligibility only; historical share formulas are unchanged. PYQ metadata carries the exam date (D-05 §3.3, §5, Ex. 8, inv. 12; DOMAIN_MODEL Question). *The clause "historical share formulas are unchanged" is amended by Q-17. "Papers in Y" is refined to distinct years by Q-18.* |
+| Q-15 | What happens when an active chapter has no active topics (ω undefined, D-04 denominator 0)? | Catalog invariant: every active Chapter has ≥ 1 active SyllabusTopic in its syllabus version. A violating catalog is invalid for readiness until corrected and is rejected before calculation (`CATALOG_CHAPTER_WITHOUT_TOPICS`). It is never handled by omitting the chapter, inventing weights or dividing by zero (DOMAIN_MODEL Chapter; SYL-01; D-04 §1, §5, inv. 10; D-05 §5, inv. 13). |
+| Q-16 | D-03 retention-gate regression had no reason code. | `MAS_RETENTION_GATE_REGRESSED` is emitted only by the retention-gate branch. `MAS_REGRESSED` is emitted only by the window branch. The branches are exclusive. `MAS_RETENTION_GATE` stays the attainment-blocked code. Diagnostic only; Q-10 behavior is unchanged (D-03 §3.4, §9). |
+| Q-17 | Should a chapter's or topic's historical PYQ share count papers from before the item existed as zero-share years? (Raised by Q-14.) | **No.** An item's historical share uses only qualifying papers dated on or after the effective date of its first-appeared syllabus version. A paper on that date counts; one before it does not. The pre-introduction period is excluded, not counted as zero. After introduction, the existing formula and qualifying requirements are unchanged: a qualifying year with mapped chapter marks and zero topic marks still contributes a share of 0. Newness (Q-14) stays a separate calculation. Every PYQ paper keeps an exact calendar exam date. Because per-item windows differ, the existing §3.3 proportional rescale also applies when no item is new, so shares still sum to 1. When every item predates the window it changes nothing. The zero-history fallback covers the all-zero case without new items, with the same outcome as before. Floors, neutral substitution and normalization are unchanged (D-05 §3.2, §3.3, §3.5, §5, Ex. 8–9, inv. 10–11, 14; DOMAIN_MODEL Question). |
+| Q-18 | Does `PYQ_MIN_YEARS` count paper records or years? D-05 §3.2 defined Y as "papers" but used it per year. | **Distinct calendar exam years.** A year qualifies through ≥ 1 paper with mapping ≥ `MAPPING_MIN`, judged per paper as before. Several qualifying papers in one year count once, and their marks are pooled in that year's share. The same unit applies to `PYQ_YEARS_WINDOW` and to newness. No new threshold (D-05 §3.2, §5, §13, inv. 15; RDY-05). |
+| Q-19 | Should a syllabus with an empty active chapter be blockable before readiness? (Raised by Q-15.) | **Yes.** Syllabus activation is rejected when any active chapter has no active topic, and so is a catalog mutation that would cause this for an active syllabus. The readiness check stays as a defensive guard: if invalid data reaches it, the calculation is rejected with `CATALOG_CHAPTER_WITHOUT_TOPICS` and no new snapshot is produced (SYL-01; DOMAIN_MODEL Syllabus, Chapter; D-04 §5, inv. 10; D-05 §5). |
+| Q-20 | D-01's spacing factor B needs `I_sched`, but an exited LU has no schedule. How is a successful manual revision computed? (Raised during Milestone 1A.) | **Neutral spacing factor B = 1.0.** The rest of the retention update applies unchanged: same-day evidence gives no growth, and a failed review shrinks H. No schedule is created or inferred. An active LU always supplies its `I_sched` (D-01 §3 Step 4, §5, Ex. 5). |
+| Q-21 | D-02 C3 kept the stage unchanged for same-day non-first evidence, contradicting invariant 4 (`p < 0.35 ⇒ s' = 0`). (Raised during Milestone 1A.) | **A same-day non-first assessment never advances the stage, but a score below 0.35 still resets it to 0.** It then gets I = 1 (C4), and next_due = min(existing, tomorrow). At exactly 0.35 or above, the stage is unchanged. All other constraints are unchanged (D-02 C3, §5, inv. 4–5). |
+| Q-22 | D-01 R(t) = 2^(−Δt/H) underflows to 0 in floating point for Δt/H above about 1074, violating `0 < R ≤ 1`. (Raised during Milestone 1A.) | **Numerical floor:** a result that underflows to exactly 0 is reported as the smallest positive double. All representable results are unchanged. Monotonicity and the bounds hold. No core calculation consumes R (D-01 §3 Step 5, §5, inv. 1). |
+
+### Resolved (2026-10-10; raised during Milestone 1C implementation, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-23 | Official figures may be published in different measures (marks, question counts, percentages). Which measure resolves a level? | **One measure per level, never combined:** marks if every needed figure has marks, otherwise question counts, otherwise percentages. If no single measure covers every needed figure, official weightage is unavailable (`IMP_OFFICIAL_INCOMPLETE`). Applies to chapter and topic levels (D-05 §3.1, §3.5, §5). |
+| Q-24 | How is the total formed when chapter-level and section-level figures are mixed? | **Unsectioned chapters contribute their own figure; each section figure is counted exactly once.** A chapter with its own figure inside a section is covered by the section's figure and not added again. Section-to-chapter allocation is unchanged (D-05 §3.1, Ex. 6). |
+| Q-25 | A section's chapters all have their own figures, but those figures do not add up to the section's figure. | **Official weightage is unavailable** (`IMP_OFFICIAL_INCOMPLETE`). The chapter figures are never renormalized to hide the inconsistency. Residuals within the D-22 tolerance (1e-9 × the section figure) are rounding and count as 0 (D-05 §3.1, §5, Ex. 6). |
+| Q-26 | A chapter is listed in more than one section. | **Official weightage is unavailable** (`IMP_OFFICIAL_INCOMPLETE`), even if the chapter has its own figure, because its coverage would enter several section totals. Existing fallbacks apply (D-05 §3.1, §5, Ex. 6). |
+
+### Resolved (2026-10-10; raised during Milestone 1D implementation, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-27 | D-04 invariant 4 promised that all-correct attempts never lower, and all-wrong attempts never raise, any displayed value. The specified formulas contradict it in four places: (1) X mixes PYQ 1.0 and exam-equivalent 0.8 weights in a count-based window; (2) chapter component averages are taken over the covered set, which changes; (3) an all-wrong attempt on a newly covered topic inherits R/M from an LU shared with another topic and can raise readiness; (4) coverage rises after incorrect attempts. Example 2 also used rounded intermediates (0.639 vs. the exact 0.6384). | **Keep the formulas; amend invariant 4.** Correctness does not guarantee monotonic changes in all displayed metrics. Coverage measures evidence availability and may rise irrespective of correctness. Component averages and aggregate readiness may move either way when the covered set, source weights or denominators change. All outputs stay in bounds and follow their formulas. No cross-snapshot monotonicity holds unless a specific invariant states it. The `RDY_NEW_LU_ASSESSED` explanation requirement is kept. The four cases are documented with boundary rows. Examples 1–2 use unrounded intermediates (Transport 0.6384; overall still 44%). The TECHNICAL_ARCHITECTURE readiness signature has no clock input (D-04 §3.1, §3.2, §3.4, §5, §11, §12 inv. 4; TECHNICAL_ARCHITECTURE §3, §5). |
+
+### Resolved (2026-10-11; post-milestone audit of commit `a61d0df`, approved by the product owner)
+
+The post-milestone audit labeled these Q-A and Q-B.
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-28 (Q-A) | D-01's spacing factor needs `I_sched`, "the interval scheduled for this review". After C3, C6 or C7 move `next_due`, is `I_sched` the interval D-02 computed, or the distance to the moved due date? Callers reconstructed it from dates. | **Option B: the interval D-02 computed at the last assessment.** It is 1 at cycle creation. It is set to `I` (after C4, C5, C5a) by each first-of-day interval-computing assessment, and is unchanged by C2, C3, C6, C7 and missed reviews. It is persisted on the RevisionSchedule, absent exactly when `next_due` is absent, and read by D-01 from the schedule, never reconstructed. An early review caused by C3, C6 or C7 therefore has B < 1 ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §1; D-01 §1; D-02 §2, §3.4, inv. 9, 14; DOMAIN_MODEL RevisionSchedule). |
+| Q-29 (Q-B) | A-07/EXIT-03 let the student confirm re-entry after weak manual revision, but nothing defined what re-entry does. | **Option A: a fresh scheduling and mastery cycle that keeps D-01's memory estimates.** The new anchor is the confirmation date, with stage 0, Day 1 due, `I_sched` = 1 and cycle number + 1. Calibration ceilings, the Day-21 minimum and L4 clearance apply again from the new anchor. Mastery returns to the D-03 initial state. H, D, W_cum, C_cum and t_last are kept, with no backdating. Evidence before the new anchor is rejected. Re-entry is an explicit transition: assessment processing never re-activates an exited LU. A-13 stays per student × question ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3; EXIT-04; SCH-07; D-01 §5; D-02 §3.1, inv. 11; D-03 §3.5). |
+
+### Resolved (2026-10-11; remaining post-milestone questions, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-30 | What is the "material weakness" that triggers a re-entry recommendation, and may re-entry be confirmed without a recommendation? | A material weakness is a weakness of an **individual LU**, not merely a low score on the whole assessment. A recommendation is guidance, not authorization. A student may confirm re-entry for an exited LU without a recommendation. The D-23 §3 transition and its validation stay authoritative. The threshold and trigger policy are **deferred (D-24)**, and the core computes no recommendation ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §4; EXIT-03, EXIT-04; USER_FLOWS F11). |
+| Q-31 | Does re-logging or reinforcing an exited LU start a new cycle? | **No.** It neither starts a cycle nor re-activates the schedule. Only the explicit, student-confirmed re-entry transition starts a new cycle, with D-23 §3 semantics: new anchor, stage 0, fresh mastery, D-01 retention unchanged (D-23 §4; EXIT-02; DOMAIN_MODEL LearningSession and RevisionSchedule; USER_FLOWS F3, F11). |
+| Q-33 | Does new learning logged on Day 0 make that day's primary quiz required, and so create debt? | **No.** Required assessments are determined from the schedules at the start of the local day, before that day's assessments move due dates. A newly logged LU that is not yet due or overdue does not, by itself, make the Day-0 primary required, and it creates no debt because it was logged. The post-log check is optional practice. The rule applies consistently to debt creation, locking and resolution. No threshold or debt transition changes (DEBT-01, CAD-03; DOMAIN_MODEL RevisionDebt; USER_FLOWS F3, F4). |
+
+The existing core already behaved this way. Tests that enforce it: re-entry without any recommendation (`evidence.test.ts`), re-logging an exited LU (`interval.test.ts`, C7), and Day 0 not required plus a Day-0 close creating no debt (`debt.test.ts`, unit and cross-module).
+
+### Open
+
+| ID | Type | Question | Current core behavior |
+|---|---|---|---|
+| Q-32 (Q-C, P2) | Gap (TECHNICAL_ARCHITECTURE §3.4) | Full reason-code emission policy: which codes each result must emit, on which events, and with which values. | Each module emits the codes its record lists (D-01…D-05 §9). The scoring and debt modules (CMP, DEBT) have no specified reason codes, so they report structured outcomes and transitions without codes. Deferred as P2. It does not block P0/P1 work. |
+
+The original wording of Q-10–Q-13 is preserved below for traceability.
+
+| ID | Type | Issue | Proposed resolution (as raised; superseded by the decisions above) |
 |---|---|---|---|
 | Q-10 | **Contradiction** (D-03 internal) | §3.4 evaluates regression "after each event" over *all* windows j ≤ L and on D < 0.50. A stale failing window, or D rising but still below 0.50, therefore regresses the level on an **all-correct** event. This violates D-03 invariant 2 ("a correct response never lowers the level") and D-04 invariant 4. The order of advancement vs. regression within one event is also unspecified. | (a) Window regression at level j fires only when **this event** adds an incorrect first-time response at level j (the mirror image of A6). Retention-gate regression fires only when D **decreased** in this event and D' < 0.50. (b) Order: regression is evaluated first. If it fires, no advancement in the same event. The thresholds, one-level cap and hysteresis are unchanged. |
 | Q-11 | Gap (D-05) | Official weightage covering only **some** chapters (neither complete chapter-level nor section-level) is undefined. | Official is "available" only if it covers every active chapter (chapter or section level). Otherwise it is treated as unavailable (`IMP_OFFICIAL_INCOMPLETE`) and flagged for catalog review. |
 | Q-12 | Gap (D-05 §3.5) | Topic-level PYQ share computation, and whether §3.3 (neutral share for new items) applies to topics, are unspecified. | Topic share = mean over qualifying years in which the chapter has mapped marks of (topic marks / chapter marks), mirroring the chapter rule. §3.3 applies at topic level too. |
 | Q-13 | Gap (DEBT-05) | "One qualifying quiz unlocks" does not say which attempt kinds count. | An attempt unlocks only if it qualifies **and** resolves a required assessment or debt item (primary, topic focus, retry, debt-clearing). Extensions, baseline and post-log quizzes never unlock (consistent with EXT-05). |
+
+---
+
+## 8. Post-milestone audit (2026-10-11, commit `a61d0df`)
+
+The audit of Milestones 1A–1D confirmed the P0/P1 findings below. Each row records where its resolution is specified.
+
+| Finding | Priority | Issue | Resolution |
+|---|---|---|---|
+| F1 | P0 | On the event where D-03 reports exit, D-02 could still return an active schedule with a future due date. | The core applies the events in a fixed order and performs the exit transition on the same event ([D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2, D-02 C1, inv. 13). |
+| F2 | P1 | TECHNICAL_ARCHITECTURE and FUNCTIONAL_SPEC define Assessment scoring (CMP-01…05) and Revision Debt (DEBT-01…09, Q-13), but `core/src` had neither. | Implemented as pure core modules exactly as specified, with QUALIFYING_SCORE and DEBT_LOCK_THRESHOLD in the parameter set. QUALIFYING_SCORE is now a single parameter that D-02's raw ladder also reads. Interpretations are listed in §8.1. The one genuine gap, the Day-0 required assessment, was raised as Q-33 and is now resolved. |
+| F3 | P1 | `LocalDate` is a compile-time brand only. Invalid strings such as `2026-13-45` or `abc` reached the calendar arithmetic and could put NaN into state. | Every calendar computation validates its input at runtime: `toDayNumber`, the shared conversion behind `daysBetween`, `addDays` and `minLocalDate`, rejects malformed and impossible dates with `InvalidInputError`. State validators and creators check every stored date, so an invalid date can no longer enter retention, mastery, schedule or pipeline state. |
+| F7 | P1 | Derived results exposed only `parameterSetVersion`, although §3.3 requires the model/engine version too. | A central `ENGINE_VERSION` (1.0.0, `core/src/version.ts`) is now carried by every derived core result and snapshot, alongside `parameterSetVersion` (TECHNICAL_ARCHITECTURE §3.3). `RDY_MODEL_VERSION_RECOMPUTE` names both versions. A test pins the value. |
+| F8 | P1 | No golden replay covered D-01 → D-03 → D-02 through exit. | Committed fixtures (`core/test/fixtures/replay-fixtures.ts`), with expectations derived by hand from the records: the perfect path to exit (including the F1 regression), a failed review with ladder reset, regression and recovery, and exit → frozen → weak manual revision → re-entry → second-cycle exit (Q-29). |
+| F6 | P1 | Several implemented behaviors had ambiguous or incomplete normative text. | Ratified as written in the code and tests (§8.1). Nothing in that list changes behavior. |
+
+### 8.1 Ratified implementation interpretations
+
+| Record | Interpretation (now normative) |
+|---|---|
+| D-02 §3.4 | C3's `min(existing next_due, today + I)` uses I after C4, C5 and C5a. C6 applies after it. The table order C1–C8 names the constraints and is not an evaluation order that would apply the `min` first. |
+| D-03 §3.1 | Baseline L4 responses are not eligible evidence (A5 holds structurally). Trusted questions not marked exam-equivalent are not eligible at L3/L4. Only trusted questions can be exam-equivalent, and an official PYQ is L3 or L4. |
+| D-03 §3.4 | When several windows qualify for window regression in one event, `MAS_REGRESSED` reports the lowest level j. The level still drops by exactly one. |
+| CMP-01…05 | Points possible covers every presented question, and an unanswered question earns 0. Earned points come from deterministic scoring (A-03) with no negative marking, so negative values are rejected (A-02). An abandoned attempt has a score but never qualifies. Low-score recovery (CMP-03) is flagged for submitted attempts only. |
+| DEBT-01 | A day's required assessment exists when an active Exam Prep LU is due or overdue (next due ≤ the day). It is evaluated on the schedules as they stood at the **start** of the day, because the day's own reviews move due dates. GDL, exited and inactive LUs never count. New learning does not make Day 0 required (Q-33, resolved). |
+| DEBT-03, A-15 | Allowed targets by kind: primary and topic-focus primary target only the day's required assessment, or nothing. A retry may target the day's required assessment or a debt item (USER_FLOWS F8). A debt-clearing quiz must target a debt item. Every other kind has no target, and an attempt that claims one is rejected (EXT-05). A target that is already resolved or no longer outstanding changes nothing and does not unlock. |
+| DEBT-01/04 | Days close in order, one at a time, and an attempt applies only to the open day. Missing a closure is an input error, never a silently skipped debt item. |
+| Q-32 | CMP and DEBT have no specified reason codes. Their results report structured outcomes and transitions: item created or cleared, lock engaged or released (the `DebtLockEngaged` and `DebtLockReleased` events). |
+| D-04 §3.7 | Baseline weighs 0.5 in A and P. X uses D-03 weights with m = 1 and excludes baseline L4. Responses count fully in each mapped topic, an LU contributes fully to each mapped topic, and duplicate topic ids count once. A includes repeats, while P and X are first-time only. M counts LUs with any applied evidence. Removed topic ids are ignored. On a first snapshot, an untouched chapter with evidence is rejected, and an assessment trigger with a changed structure is rejected. |

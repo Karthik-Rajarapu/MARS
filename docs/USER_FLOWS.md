@@ -44,7 +44,8 @@
    - **AI unavailable** → the student's selected topics are used as-is and structuring is retried later. Logging always succeeds.
 4. Prerequisite check runs (→ F10).
 5. Confirmation shows what MARS recorded (LU names in syllabus terms), that **readiness will update after you prove it in a quiz** (LOG-04), and the offer: *"Take a quick quiz on this now?"* (→ F4) or *"Your first review is tomorrow."*
-6. New LUs get a Day-0 anchor, and Day 1 is scheduled (SCH-01).
+6. New LUs get a Day-0 anchor, and Day 1 is scheduled (SCH-01). Nothing is required today because of this log: skipping the optional quiz creates no debt (DEBT-01, Q-33).
+   - Re-logging learning on an **exited** LU records it but does not restart the cycle. To bring the LU back into automatic review, the student confirms re-entry (F11, EXIT-04).
 
 ---
 
@@ -54,7 +55,7 @@
 2. Before starting, the student sees the estimated time and question count.
 3. The student answers (optional per-question confidence).
 4. Submit → post-quiz summary (F5 step 5).
-5. A post-log quiz on Day 0 is evidence and can qualify, but the **Day-1 review is still scheduled** (CAD-03).
+5. A post-log quiz on Day 0 is optional practice. It is evidence and can qualify, but the **Day-1 review is still scheduled** (CAD-03). Skipping it creates no debt (DEBT-01).
 
 ---
 
@@ -101,9 +102,10 @@ A qualifying attempt clears the item it was issued for: today's required assessm
    *"You've got 3 quizzes waiting. Clear one to keep logging new learning — this protects what you've already learned."*
    Primary action: **Start quiz**.
 3. Still available: quizzes, the dashboard, manual revision, GDL logging (DEBT-08).
-4. The student completes a quiz:
-   - **≥ 35%** → unlocked immediately (DEBT-05), and debt drops by one. MARS keeps encouraging toward zero ("2 left — clear another tomorrow or now").
+4. The student completes a debt-clearing quiz, today's primary quiz, or a retry of either:
+   - **≥ 35%** → unlocked immediately (DEBT-05). A debt-clearing quiz also drops debt by one. Today's primary quiz unlocks without reducing the count, because it clears today's assessment, not an existing item. MARS keeps encouraging toward zero ("2 left — clear another tomorrow or now").
    - **< 35%** → still locked → F9. An immediate retry is offered.
+   - Extension, post-log and manual-revision quizzes never unlock, whatever the score. Their answers still count as evidence (DEBT-05).
 5. If the count increases again while ≥ 3, the lock re-engages.
 
 ---
@@ -151,7 +153,7 @@ The typical life of one LU:
 1. After a submitted attempt, the deterministic engine evaluates EXIT-01: Day 21 reached, and L4 clearance with evidence on or after Day 21.
 2. The post-quiz summary celebrates: *"Retention locked in for TCP Handshake — you've proven it at exam level. MARS won't quiz you on it again unless you choose to revise."*
 3. The LU is exited. No automatic resurfacing of any kind (EXIT-02).
-4. Manual revision stays available. If manual revision shows weakness, MARS recommends re-entering the cycle and the student confirms (EXIT-03).
+4. Manual revision stays available. If manual revision shows a material weakness of the LU, MARS may recommend re-entering the cycle (EXIT-03). The recommendation policy is deferred (D-24). The recommendation is only guidance: the student can confirm re-entry with or without it. Re-entry starts a fresh cycle from the confirmation day (EXIT-04). Re-logging learning on the LU does not.
 
 **Non-exits:** one correct L4 answer (MAS-04), L4 cleared before Day 21 (needs L4 evidence on or after Day 21), or a topic removed from the syllabus (it becomes inactive instead).
 

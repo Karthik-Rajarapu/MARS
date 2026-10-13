@@ -1,0 +1,26 @@
+{
+  "name": "@mars/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MARS deterministic core: pure, I/O-free domain logic (D-22).",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "tsc -p tsconfig.test.json && node --test \".test-dist/test/**/*.test.js\"",
+    "check": "npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "fast-check": "4.10.2",
+    "typescript": "7.0.2"
+  }
+}

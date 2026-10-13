@@ -1,0 +1,24 @@
+{
+  "name": "@mars/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HTTP request/response schemas shared by the MARS API and web app (D-09).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "typebox": "1.3.34"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.0"
+  }
+}

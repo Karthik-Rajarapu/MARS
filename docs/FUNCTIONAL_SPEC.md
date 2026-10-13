@@ -222,7 +222,7 @@ candidate questions
 
 **CMP-02** A submitted attempt with score ≥ `QUALIFYING_SCORE = 35%` is **qualifying**. It:
 - counts as completed,
-- clears one revision-debt item (§7),
+- clears the required assessment or debt item it was issued for, if any (DEBT-03, §7),
 - contributes evidence.
 
 **CMP-03** A submitted attempt with score < 35%:
@@ -240,7 +240,7 @@ candidate questions
 
 **CAD-02** Allowed exceptions: an immediate retry after a < 35% attempt (§5.9), extension quizzes (§5.5), debt-clearing quizzes (§7, [A-05]), and the optional post-log quiz.
 
-**CAD-03** A post-log quiz taken on Day 0 is valid evidence and may qualify, but it does **not** replace the Day-1 review. Retention needs an interval. [C-17]
+**CAD-03** A post-log quiz taken on Day 0 is valid evidence and may qualify, but it does **not** replace the Day-1 review. Retention needs an interval. [C-17] It is optional practice: skipping it never creates required-quiz debt (DEBT-01, audit Q-33).
 
 ### 5.9 Low-score recovery
 
@@ -290,7 +290,7 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 
 **SCH-06** Scheduling decisions are deterministic, versioned and explainable ("Next review Tue 14 Oct: Day-7 step, adjusted earlier due to 58% accuracy on L2").
 
-**SCH-07** **Calibration mode** (a ParameterSet property, on in V1): during an LU's first cycle, D1/D3/D7/D21 are hard reference **ceilings**. Adaptive scheduling may bring a review earlier, but never past the next uncovered checkpoint. Calibration mode ends only through a new parameter/model version, never per student. Day 21 remains the Level-4 exit minimum in all modes (decision A, [DR D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md) C5a).
+**SCH-07** **Calibration mode** (a ParameterSet property, on in V1): during each of an LU's cycles (the first, and every cycle started by a confirmed re-entry, EXIT-04), D1/D3/D7/D21 are hard reference **ceilings**. Adaptive scheduling may bring a review earlier, but never past the next uncovered checkpoint. Calibration mode ends only through a new parameter/model version, never per student. Day 21 remains the Level-4 exit minimum in all modes (decision A, [DR D-02](DECISION_RECORDS/D-02_ADAPTIVE_INTERVAL.md) C5a).
 
 ### 6.3 Mastery
 
@@ -298,7 +298,7 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 
 **MAS-02** Level progression is based on retention and demonstrated performance at the current level. It needs sufficient evidence, never one lucky answer. It advances **at most one level per assessment event**, with no skipping (decision B). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
-**MAS-03** Mastery may **regress** when evidence shows performance has dropped.
+**MAS-03** Mastery may **regress** when evidence shows performance has dropped. Regression needs evidence of decline **in that assessment event**: a new incorrect answer at the affected level, or demonstrated retention falling below 50%. A correct answer never lowers the level. Regression is evaluated before advancement, and an event that regresses never also advances ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.4, audit Q-10).
 
 **MAS-04** Clearing L4 needs repeated success at L4 as defined by `L4_CLEARANCE_CRITERIA` ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.5: ≥ 3 weighted first-time L4 answers, smoothed accuracy ≥ 0.70, correct on ≥ 2 distinct days, no baseline evidence). **One correct difficult answer is never sufficient.**
 
@@ -309,12 +309,23 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 2. L4 clearance (MAS-04) is achieved with evidence dated **on or after Day 21**,
 3. the LU is in the active syllabus.
 
-**EXIT-02** Once exited:
+**EXIT-02** Once exited (the exit applies on the same assessment event that meets EXIT-01: the LU has no next review from that moment, [DR D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2):
 - MARS **completely stops** automatically resurfacing it. There are no hidden maintenance quizzes, and it is not resurfaced for prerequisite checks or strong-topic sampling,
 - the student can still revise it **manually**,
 - its retention value is held at its exit value for readiness purposes. No automatic decay is applied. [C-07]
+- re-logging or reinforcing learning on it does **not** start a new cycle or re-activate its schedule. Only a confirmed re-entry does (EXIT-04, audit Q-31).
 
-**EXIT-03** Evidence from manual revision of an exited LU updates its state. If it shows material weakness (< `QUALIFYING_SCORE`), MARS **recommends** re-entering the cycle and the student confirms. [A-07]
+**EXIT-03** Evidence from manual revision of an exited LU updates its state. It never re-activates the LU by itself. If it shows a material weakness **of that LU**, MARS **recommends** re-entering the cycle and the student confirms. [A-07]
+- A material weakness is a weakness of an individual LU, not merely a low score on the whole assessment.
+- The recommendation is guidance, not authorization. The student may also confirm re-entry for an exited LU **without** a recommendation (EXIT-04).
+- The threshold for "material" and the trigger policy for showing the recommendation are **deferred** ([D-24]). Until then MARS computes no recommendation. (Audit Q-30.)
+
+**EXIT-04** A confirmed re-entry starts a **fresh cycle** anchored on the confirmation date (Day 0):
+- the revision ladder restarts at Day 1, and calibration ceilings apply again (SCH-07),
+- mastery restarts at L0, and EXIT-01 (Day 21 and L4 clearance) must be met again in the new cycle,
+- demonstrated retention and the memory estimate are **kept**. Re-entry is not evidence and never rewrites history.
+
+Re-entry happens only through this explicit, student-confirmed transition. It needs no prior recommendation (Q-30), and re-logged learning never triggers it (Q-31). Model: [DR D-23](DECISION_RECORDS/D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3–§4 (audit Q-29, Q-30, Q-31).
 
 ### 6.5 Strong topics
 
@@ -328,7 +339,10 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 
 ## 7. Revision debt
 
-**DEBT-01** One **debt item** represents one **unfinished required assessment**. A *required assessment* is the primary quiz required on a day when Exam Prep assessment is due (due or overdue LUs, or new Exam Prep learning awaiting its first review). If the local day closes without a qualifying attempt for it, the required assessment becomes a debt item. [A-05, resolved]
+**DEBT-01** One **debt item** represents one **unfinished required assessment**. A *required assessment* is the primary quiz required on a day when Exam Prep assessment is due. If the local day closes without a qualifying attempt for it, the required assessment becomes a debt item. [A-05, resolved]
+- A day is one on which assessment is due when at least one active Exam Prep LU is **due or overdue**. This is determined from the schedules as they stood at the **start** of the local day, before that day's assessments move their due dates.
+- New Exam Prep learning counts from its first review (Day 1, SCH-01). A newly logged LU that is not yet due or overdue does **not**, by itself, make the Day-0 primary quiz required, and it creates no debt merely because it was logged that day. The optional post-log check (CAD-03) is practice: it cannot create required-quiz debt solely because of the new learning log, and as a post-log attempt it never resolves or unlocks anything (DEBT-05).
+- The same rule applies to debt creation, the lock (DEBT-04/05) and which attempts resolve a required assessment (DEBT-03). (Audit Q-33.)
 
 **DEBT-02** The due LUs of an unfinished assessment are **not lost**. They carry forward into later quiz selection with delay applied (SCH-03).
 
@@ -340,7 +354,10 @@ A submitted attempt below 35% provides evidence but clears nothing.
 
 **DEBT-04** **Lock:** three unresolved debt items trigger the lock. When the outstanding count reaches `DEBT_LOCK_THRESHOLD = 3` (on the increment that makes it ≥ 3), new Exam Prep learning logging is locked.
 
-**DEBT-05** **Unlock:** completing one qualifying quiz while locked unlocks logging, even if the count is still ≥ 3. The lock re-engages on the next increment while the count is ≥ 3. [C-10]
+**DEBT-05** **Unlock:** completing one qualifying quiz of an unlock-capable kind (below) while locked unlocks logging, even if the count is still ≥ 3. The lock re-engages on the next increment while the count is ≥ 3. [C-10]
+- Only a qualifying attempt that **resolves a required assessment or a debt item** unlocks. The unlock-capable kinds are primary (Recommended), primary Topic Focus, retry and debt-clearing.
+- Extension, baseline, post-log, manual-revision and GDL attempts **never** unlock, whatever their score. Their answered responses still count as evidence.
+- A qualifying primary quiz that resolves **today's** required assessment unlocks without reducing the outstanding count, since it clears no existing debt item. A qualifying debt-clearing quiz both unlocks and reduces the count by one. (Audit Q-13.)
 
 **DEBT-06** While debt > 0, MARS offers optional **debt-clearing quizzes**. They are valid assessments (primary-type, built from the carried-forward LUs of the targeted item, re-prioritized for current state) and let debt move toward zero. [A-05, resolved]
 
@@ -388,9 +405,9 @@ It also shows the **main weakness** (the lowest-contributing topic or LU, named 
 **RDY-04** **Overall readiness** = the importance-weighted aggregate of chapter readiness. Recency enters through evidence (count-based windows, and delayed assessments measuring lower recall), never through the passage of time alone. Model: [DR D-04](DECISION_RECORDS/D-04_READINESS_MODEL.md).
 
 **RDY-05** **Chapter importance** (model: [DR D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md)):
-- `official_share`: from the official exam structure/weightage,
+- `official_share`: from the official exam structure/weightage. It is available only when every active chapter gets an unambiguous official share (chapter-level, section-level or a deterministic mix). Partial official data is treated as unavailable, never as zeros for unlisted chapters. The same applies to topics within a chapter (D-05 §3.1, §3.5, audit Q-11),
 - `pyq_share`: from the historical PYQ distribution,
-- if PYQ data is sufficient (`PYQ_SUFFICIENCY` *TBD*, [D-05]): `importance = mean(official_share, pyq_share)`,
+- if PYQ data is sufficient (`PYQ_SUFFICIENCY`: ≥ `PYQ_MIN_YEARS` = 3 **distinct** qualifying exam years. A year qualifies with ≥ 1 paper whose mapping is ≥ `MAPPING_MIN` = 0.80. Several papers in one year count once; [DR D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) §3.2, audit Q-18): `importance = mean(official_share, pyq_share)`,
 - otherwise: `importance = official_share`,
 - uncertainty stays internal. **No confidence or uncertainty indicator is shown to the student in V1.**
 
@@ -431,7 +448,10 @@ It also shows the **main weakness** (the lowest-contributing topic or LU, named 
 
 ## 11. Official syllabus updates
 
-**SYL-01** When the official authority publishes a syllabus change, it is ingested and validated. The new syllabus becomes active and the previous one is retained as history.
+**SYL-01** When the official authority publishes a syllabus change, it is ingested and validated. The new syllabus becomes active and the previous one is retained as history. Every active chapter must have at least one active syllabus topic in that version:
+- Activation of a syllabus version that violates this is **rejected**.
+- A catalog mutation that would make an active syllabus violate it is **rejected**.
+- Readiness keeps a defensive check. If invalid data reaches it anyway, the calculation is rejected with `CATALOG_CHAPTER_WITHOUT_TOPICS` and no new readiness snapshot is produced. The chapter is never omitted, and no weights are invented (audit Q-15, Q-19).
 
 **SYL-02** New topics become active. Removed topics stop contributing to readiness and to the active retention queue. Historical evidence is **kept**, not deleted.
 

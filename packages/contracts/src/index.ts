@@ -1,0 +1,227 @@
+/**
+ * HTTP contracts shared by the MARS API (runtime validation) and web app (types only), D-09.
+ * Every request body is closed (`additionalProperties: false`): unknown fields such as a client-claimed
+ * `correct` flag are rejected, never ignored.
+ */
+import { Type, type Static } from 'typebox';
+
+const closed = { additionalProperties: false } as const;
+
+export const LocalDateString = Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'A local calendar date (A-01)' });
+const Id = Type.String({ minLength: 1, maxLength: 120 });
+
+export const ErrorBody = Type.Object({ error: Type.String(), message: Type.String() });
+export type ErrorBody = Static<typeof ErrorBody>;
+
+// ── Configuration and identity ────────────────────────────────────────────────────────────────────
+
+export const PublicConfig = Type.Object({
+  environment: Type.String(),
+  authMode: Type.Union([Type.Literal('dev'), Type.Literal('oidc')]),
+  oidc: Type.Union([Type.Null(), Type.Object({ authority: Type.String(), clientId: Type.String(), scope: Type.String(), audience: Type.String() })]),
+});
+export type PublicConfig = Static<typeof PublicConfig>;
+
+export const DevTokenBody = Type.Object({ subject: Type.String({ pattern: '^[a-z0-9_-]{3,40}$' }) }, closed);
+export type DevTokenBody = Static<typeof DevTokenBody>;
+export const DevTokenResponse = Type.Object({ accessToken: Type.String() });
+export type DevTokenResponse = Static<typeof DevTokenResponse>;
+
+export const RegisterBody = Type.Object({ timezone: Type.String({ minLength: 1, maxLength: 64 }) }, closed);
+export type RegisterBody = Static<typeof RegisterBody>;
+
+export const JourneySummary = Type.Object({
+  id: Type.String(),
+  examId: Type.String(),
+  examName: Type.String(),
+  syllabusVersionId: Type.String(),
+  attemptOn: LocalDateString,
+  startedOn: LocalDateString,
+});
+export type JourneySummary = Static<typeof JourneySummary>;
+
+export const Me = Type.Object({ userId: Type.String(), timezone: Type.String(), journey: Type.Union([Type.Null(), JourneySummary]) });
+export type Me = Static<typeof Me>;
+
+// ── Catalog ───────────────────────────────────────────────────────────────────────────────────────
+
+export const ExamOption = Type.Object({ id: Type.String(), name: Type.String(), syllabusVersionId: Type.String(), syllabusLabel: Type.String() });
+export const ExamList = Type.Object({ exams: Type.Array(ExamOption) });
+export type ExamList = Static<typeof ExamList>;
+
+export const SyllabusView = Type.Object({
+  syllabusVersionId: Type.String(),
+  label: Type.String(),
+  sourceNote: Type.String(),
+  chapters: Type.Array(
+    Type.Object({
+      id: Type.String(),
+      title: Type.String(),
+      topics: Type.Array(
+        Type.Object({
+          id: Type.String(),
+          title: Type.String(),
+          learningUnits: Type.Array(Type.Object({ id: Type.String(), title: Type.String(), description: Type.String() })),
+        }),
+      ),
+    }),
+  ),
+});
+export type SyllabusView = Static<typeof SyllabusView>;
+
+export const StartJourneyBody = Type.Object({ examId: Id, attemptOn: LocalDateString }, closed);
+export type StartJourneyBody = Static<typeof StartJourneyBody>;
+
+// ── Learning intake (LOG-01, D-25, D-27) ──────────────────────────────────────────────────────────
+
+export const PerceivedDifficulty = Type.Union([Type.Literal('easy'), Type.Literal('medium'), Type.Literal('hard')]);
+export const LearningDepth = Type.Union([Type.Literal('overview'), Type.Literal('working'), Type.Literal('deep')]);
+
+export const LogLearningBody = Type.Object(
+  {
+    topicIds: Type.Array(Id, { minItems: 1, maxItems: 20, uniqueItems: true }),
+    learningUnitIds: Type.Array(Id, { minItems: 1, maxItems: 20, uniqueItems: true }),
+    whatLearned: Type.String({ minLength: 1, maxLength: 4000 }),
+    source: Type.String({ minLength: 1, maxLength: 200 }),
+    perceivedDifficulty: PerceivedDifficulty,
+    depth: LearningDepth,
+    notes: Type.Optional(Type.String({ maxLength: 2000 })),
+  },
+  closed,
+);
+export type LogLearningBody = Static<typeof LogLearningBody>;
+
+export const LoggedUnitOutcome = Type.Union([Type.Literal('cycle_started'), Type.Literal('relearn_logged'), Type.Literal('recorded_only_exited')]);
+export const LogLearningResponse = Type.Object({
+  sessionId: Type.String(),
+  loggedOn: LocalDateString,
+  units: Type.Array(
+    Type.Object({ learningUnitId: Type.String(), title: Type.String(), outcome: LoggedUnitOutcome, nextDueOn: Type.Union([Type.Null(), LocalDateString]) }),
+  ),
+});
+export type LogLearningResponse = Static<typeof LogLearningResponse>;
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────────────────────────
+
+export const NextAction = Type.Object({
+  kind: Type.Union([
+    Type.Literal('start_journey'),
+    Type.Literal('take_primary_quiz'),
+    Type.Literal('clear_debt'),
+    Type.Literal('log_learning'),
+  ]),
+  message: Type.String(),
+});
+export type NextAction = Static<typeof NextAction>;
+
+export const ChapterReadinessView = Type.Object({
+  chapterId: Type.String(),
+  title: Type.String(),
+  readiness: Type.Number(),
+  coverage: Type.Number(),
+  mainWeakness: Type.Union([Type.Null(), Type.String()]),
+});
+
+export const ReadinessView = Type.Union([
+  Type.Object({ status: Type.Literal('not_yet_assessed') }),
+  Type.Object({ status: Type.Literal('assessed'), overall: Type.Number(), chapters: Type.Array(ChapterReadinessView), reasons: Type.Array(Type.String()) }),
+]);
+export type ReadinessView = Static<typeof ReadinessView>;
+
+export const UnitView = Type.Object({
+  learningUnitId: Type.String(),
+  title: Type.String(),
+  status: Type.Union([Type.Literal('active'), Type.Literal('exited'), Type.Literal('inactive')]),
+  cycle: Type.Integer(),
+  anchorOn: LocalDateString,
+  nextDueOn: Type.Union([Type.Null(), LocalDateString]),
+  masteryLevel: Type.Integer(),
+  demonstratedRetention: Type.Union([Type.Null(), Type.Number()]),
+});
+export type UnitView = Static<typeof UnitView>;
+
+export const Dashboard = Type.Object({
+  today: LocalDateString,
+  journey: JourneySummary,
+  nextAction: NextAction,
+  requiredToday: Type.Union([
+    Type.Null(),
+    Type.Object({ dueLearningUnitIds: Type.Array(Type.String()), resolved: Type.Boolean(), primarySubmitted: Type.Boolean() }),
+  ]),
+  debt: Type.Object({ outstanding: Type.Integer(), locked: Type.Boolean(), items: Type.Array(Type.Object({ requiredOn: LocalDateString, dueCount: Type.Integer() })) }),
+  readiness: ReadinessView,
+  units: Type.Array(UnitView),
+  nextReviewOn: Type.Union([Type.Null(), LocalDateString]),
+});
+export type Dashboard = Static<typeof Dashboard>;
+
+// ── Quizzes (D-26) ────────────────────────────────────────────────────────────────────────────────
+
+export const QuizKind = Type.Union([Type.Literal('primary'), Type.Literal('debt_clearing')]);
+export type QuizKind = Static<typeof QuizKind>;
+
+export const BuildQuizBody = Type.Object({ kind: QuizKind }, closed);
+export type BuildQuizBody = Static<typeof BuildQuizBody>;
+
+export const QuizQuestionView = Type.Object({
+  questionId: Type.String(),
+  stem: Type.String(),
+  options: Type.Array(Type.String()),
+  level: Type.Integer(),
+  points: Type.Number(),
+  sourceLabel: Type.String(),
+  reason: Type.String(),
+});
+
+export const QuizView = Type.Object({
+  quizId: Type.String(),
+  kind: QuizKind,
+  plannedOn: LocalDateString,
+  estimatedSeconds: Type.Integer(),
+  submitted: Type.Boolean(),
+  questions: Type.Array(QuizQuestionView),
+});
+export type QuizView = Static<typeof QuizView>;
+
+export const SubmitQuizBody = Type.Object(
+  {
+    answers: Type.Array(
+      Type.Object({ questionId: Id, selectedOption: Type.Union([Type.Null(), Type.Integer({ minimum: 0, maximum: 9 })]) }, closed),
+      { minItems: 1, maxItems: 100 },
+    ),
+  },
+  closed,
+);
+export type SubmitQuizBody = Static<typeof SubmitQuizBody>;
+
+export const QuizResult = Type.Object({
+  quizId: Type.String(),
+  kind: QuizKind,
+  submittedOn: LocalDateString,
+  score: Type.Number(),
+  pointsEarned: Type.Number(),
+  pointsPossible: Type.Number(),
+  qualifying: Type.Boolean(),
+  cleared: Type.Union([Type.Null(), Type.Literal('required_assessment'), Type.Literal('debt_item')]),
+  debtNoEffect: Type.Union([Type.Null(), Type.String()]),
+  lockReleased: Type.Boolean(),
+  debtOutstanding: Type.Integer(),
+  locked: Type.Boolean(),
+  questions: Type.Array(Type.Object({ questionId: Type.String(), answered: Type.Boolean(), correct: Type.Boolean(), correctOption: Type.Integer() })),
+  units: Type.Array(
+    Type.Object({
+      learningUnitId: Type.String(),
+      title: Type.String(),
+      retentionBefore: Type.Union([Type.Null(), Type.Number()]),
+      retentionAfter: Type.Union([Type.Null(), Type.Number()]),
+      masteryBefore: Type.Integer(),
+      masteryAfter: Type.Integer(),
+      status: Type.String(),
+      nextDueOn: Type.Union([Type.Null(), LocalDateString]),
+      exited: Type.Boolean(),
+      reasons: Type.Array(Type.String()),
+    }),
+  ),
+  readiness: Type.Union([Type.Null(), Type.Object({ overall: Type.Union([Type.Null(), Type.Number()]), changedChapterIds: Type.Array(Type.String()), reasons: Type.Array(Type.String()) })]),
+});
+export type QuizResult = Static<typeof QuizResult>;

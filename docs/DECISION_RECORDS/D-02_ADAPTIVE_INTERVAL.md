@@ -2,6 +2,12 @@
 
 > **Status:** Accepted (design). Parameter values are provisional until calibrated.
 > **Amended 2026-09-26:** calibration-mode checkpoint ceilings (decision A, audit Q-06) and whole-day time (decision G).
+> **Amended 2026-10-10:** a same-day non-first assessment never advances the stage, but a score below 0.35 still resets it to 0 (C3 aligned with invariant 4, audit Q-21).
+> **Amended 2026-10-11 ([D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md)):**
+> - The schedule persists `I_sched`: the interval I computed at the last first-of-day assessment, after C4, C5 and C5a. C3, C6 and C7 move `next_due` without changing it. D-01 reads it from the schedule (audit Q-28).
+> - When D-03 reports exit on an event, C1 applies to that same event. The schedule becomes exited, with no due date and no `I_sched` (finding F1).
+> - A student-confirmed re-entry starts a new cycle at the confirmation date. Calibration ceilings apply in **each** cycle, not only the first (audit Q-29).
+> - Ratified interpretation: C3's "can only pull earlier" `min` with the existing due date uses the interval after C4, C5 and C5a, and C6 applies after it (§3.4).
 > **Rules served:** SCH-01…06, CONF-03, REC-01, STR-01, EXIT-01, CAD-03, LOG-04, TIME/selection inputs.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (H, p), [D-03](D-03_MASTERY_MODEL.md) (L4 status for exit confirmation).
 > **Date:** 2026-09-26
@@ -30,7 +36,7 @@ Why this shape:
 - D-01's H0 and G_MAX are calibrated so that a nominal student gets `I_raw = I_adapt` for the first three steps. For that student, the blend reproduces Days 1, 3 and 7 exactly.
 - Strong students drift later and weak students drift earlier, which is what the 70% adaptive share is for.
 
-**Calibration mode (decision A).** While `CALIBRATION_MODE = true` (V1), the checkpoints D1/D3/D7/D21 are **hard reference ceilings** during an LU's first cycle. Adaptive scheduling may move a review earlier, but never past the **next uncovered checkpoint** (constraint C5a). A checkpoint is *covered* by any assessment of the LU on or after that checkpoint day. Calibration mode is a property of the versioned ParameterSet. It ends only when a future parameter/model version sets it to `false`, never through per-student evidence. Day 21 remains the minimum for Level-4 exit (D-03) in both modes.
+**Calibration mode (decision A).** While `CALIBRATION_MODE = true` (V1), the checkpoints D1/D3/D7/D21 are **hard reference ceilings** during each of an LU's cycles: the first cycle, and every cycle started by a confirmed re-entry ([D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3). Adaptive scheduling may move a review earlier, but never past the **next uncovered checkpoint** (constraint C5a). A checkpoint is *covered* by any assessment of the LU on or after that checkpoint day. Calibration mode is a property of the versioned ParameterSet. It ends only when a future parameter/model version sets it to `false`, never through per-student evidence. Day 21 remains the minimum for Level-4 exit (D-03) in both modes.
 
 Rejected alternatives:
 - **Blending due *dates* rather than intervals.** Equivalent when both are measured from the same date, but less clear once delays happen.
@@ -44,7 +50,8 @@ Rejected alternatives:
 | Input | Source |
 |---|---|
 | `H'` (updated half-life), `p` (LU weighted accuracy this event) | D-01 |
-| Ladder stage `s ∈ {0,1,2,3}` and cycle anchor date (Day 0) | RevisionSchedule |
+| Ladder stage `s ∈ {0,1,2,3}`, cycle anchor date (Day 0), `I_sched`, status | RevisionSchedule |
+| Whether D-03 reported exit for this event | D-03. The event order is fixed by [D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2. |
 | Assessment local date, user timezone | Injected clock |
 | Flags: first assessment of this LU today? Same local day as the anchor (Day 0)? | Derived |
 | Confidence (optional), normalized to [0,1]: mean per-question confidence for the LU in this attempt, else confidence on a learning log for this LU since its last assessment | LearningSession / QuizResponse |
@@ -54,6 +61,7 @@ Rejected alternatives:
 ## 2. Outputs
 
 - `next_due` (local date), `I` (days), `I_raw`, `I_adapt`, the new stage `s'`
+- `I_sched`, persisted on the schedule: set to `I` on a first-of-day interval-computing event, unchanged by C2, C3, C6 and C7, 1 for a new cycle, and none once the LU is exited or inactive (audit Q-28)
 - Derived at any time `now` (not stored): `overdue_days = max(0, now − next_due)`, `R(now)` (D-01). Quiz selection uses these for priority.
 - Reason codes (§9)
 
@@ -63,7 +71,8 @@ Rejected alternatives:
 
 ```
 GAPS = [1, 2, 4, 14]          # gaps between Day 0,1,3,7,21
-LU created (Day 0):  s = 0, next_due = anchor + 1         (always Day 1)
+LU created (Day 0):  s = 0, next_due = anchor + 1, I_sched = 1    (always Day 1)
+Re-entry confirmed on c:  the same, with anchor = c               (D-23 §3)
 
 on an assessment event (first of the local day for this LU, and not on Day 0):
     if p ≥ QUALIFYING_SCORE (0.35):  s' = min(s + 1, 3)    # step passed
@@ -111,9 +120,9 @@ I       = round_half_up(I_blend)
 
 | # | Constraint | Rule |
 |---|---|---|
-| C1 | **Exited** | An exited LU has no due date. Stop. |
+| C1 | **Exited** | An exited LU has no due date and no `I_sched`. Stop. This includes the event on which D-03 reports exit: the schedule becomes exited on that event, and the event date is its exit date (finding F1, [D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2). |
 | C2 | **Day-0 evidence** | Evidence on the anchor's local day (the post-log quiz) updates D-01, but `next_due` stays Day 1 and the stage is unchanged (CAD-03). |
-| C3 | **Same-day additional evidence** | The stage is unchanged (at most one ladder step per local day). Compute `I` with the current stage's gap and the new H'. `next_due = min(existing next_due, today + I)`, so same-day evidence can only pull a review earlier. |
+| C3 | **Same-day additional evidence** | The stage never **advances** (at most one ladder step per local day). If `p ≥ 0.35` the stage is unchanged. If `p < 0.35` it resets to 0, as on any event (invariant 4, audit Q-21). Compute `I` with the resulting stage's gap and the new H'. C4 then gives `I = 1` for `p < 0.35`. `next_due = min(existing next_due, today + I)`, so same-day evidence can only pull a review earlier. Here `I` is the value after C4, C5 and C5a, and C6 applies after the `min` (ratified 2026-10-11). `I_sched` is unchanged (audit Q-28). |
 | C4 | **Recovery** | If `p < 0.35`: `I = 1` (REC-01, "reschedule sooner"). |
 | C5 | **Floor / ceiling** | `I = clamp(I, 1, I_MAX = 60)`. One primary quiz per day, and an active-cycle LU is observed at least every 60 days. |
 | C5a | **Calibration checkpoint ceiling** (only when `CALIBRATION_MODE`) | Let `k` = the smallest checkpoint in `CHECKPOINT_DAYS` greater than today's day offset (today's assessment covers every checkpoint ≤ today's offset). If such a `k` exists: `I = min(I, anchor + k − today)`. This is always ≥ 1. After Day 21 is covered there are no more ceilings. |
@@ -136,9 +145,11 @@ All intervals are in **whole** local calendar days. The deterministic core never
 | `p` < 0.35 | Stage 0, `I = 1`. |
 | `I_blend` = 0.5 or other tiny values | Floor → 1. |
 | Perfect student, long H | Capped at 60 days until exit. |
-| Calibration mode, first cycle | The next review is never later than the next uncovered checkpoint (C5a). |
+| Calibration mode, any cycle | The next review is never later than the current cycle's next uncovered checkpoint (C5a). A re-entered cycle counts its checkpoints again from its new anchor (D-23 §3). |
+| C3, C6 or C7 moved `next_due` | `I_sched` keeps the interval computed at the last first-of-day assessment. The following review is early relative to it, so D-01 gives B < 1 (audit Q-28, D-23 §1, examples A–C). |
+| D-03 reports exit on this event | Exited: no due date, no `I_sched`, no interval computed. An exit report without level 4, or before Day 21, is rejected (D-23 §2). |
 | Late review past a checkpoint | That checkpoint is covered by the late review. The next ceiling is the following checkpoint, which may be only a day away (Example 4). |
-| Two assessments of the LU on the same day | Only the first can advance the stage. Later ones can only shorten. |
+| Two assessments of the LU on the same day | Only the first can advance the stage. Later ones can only shorten the interval. A later one with `p < 0.35` resets the stage to 0 and makes the LU due tomorrow. At exactly 0.35 or above, the stage stays as the first assessment left it (C3, audit Q-21). |
 | Exam attempt date earlier than `next_due` | **Deferred (D-12).** V1 schedules normally and records reason `SCH_BEYOND_ATTEMPT_DATE`. |
 
 ## 6. Minimum-data behavior
@@ -252,15 +263,17 @@ This is the accepted cost of fixed reference checkpoints: a late review can be f
 1. The first due date of a new LU is Day 1.
 2. `1 ≤ I ≤ 60`, and the stage ∈ {0,1,2,3}.
 3. Before rounding and constraints, `min(I_raw, I_adapt) ≤ I_blend ≤ max(I_raw, I_adapt)`.
-4. `p < 0.35 ⇒ s' = 0 and I = 1`.
-5. The stage advances at most one step per LU per local day.
+4. `p < 0.35 ⇒ s' = 0 and I = 1`. This holds on every assessment event that computes an interval, including same-day non-first events (C3). Day-0 evidence (C2) leaves the stage at its initial 0 and the due date at Day 1.
+5. The stage advances at most one step per LU per local day. A same-day non-first event never advances it, though it may reset it (invariant 4).
 6. Same-day non-first evidence and re-logged learning can only move `next_due` earlier.
 7. A missed due date is never dropped. `next_due` changes only on evidence, re-logged learning (earlier only), exit confirmation (earlier only), exit, or syllabus inactivation.
 8. Confidence can shorten intervals and never lengthen them.
-9. Exited and inactive LUs have no due date.
+9. Exited and inactive LUs have no due date and no `I_sched`.
 10. Given the same evidence, events, parameters and clock, schedules are identical on replay.
-11. In calibration mode, during the first cycle, `next_due ≤ anchor + k`, where `k` is the next uncovered checkpoint.
+11. In calibration mode, during each cycle, `next_due ≤ anchor + k`, where `k` is that cycle's next uncovered checkpoint.
 12. Calibration mode changes only with the ParameterSet version, never per student.
+13. An event on which D-03 reports exit leaves the schedule exited, with no due date and no `I_sched` (D-23 invariant 1).
+14. `I_sched` is present exactly when the schedule is active. It changes only on a first-of-day interval-computing assessment or at cycle creation (audit Q-28).
 
 ## 13. Parameters
 

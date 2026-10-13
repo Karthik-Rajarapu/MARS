@@ -1,6 +1,6 @@
 # MARS — Technical Architecture (V1 foundation)
 
-> Status: Authoritative for **boundaries, responsibilities and data flow**. No technology stack has been selected [D-09]. Frameworks, languages, databases, hosting and LLM provider are chosen later through decision records (`docs/DECISION_RECORDS/`), and each choice must respect this document.
+> Status: Authoritative for **boundaries, responsibilities and data flow**. The application stack, persistence, processing model and hosting are decided in [D-09](DECISION_RECORDS/D-09_TECH_STACK.md); the LLM provider is not chosen. Every technology choice must respect this document.
 > Interface signatures below are **conceptual** (pseudo-types), not APIs.
 
 ---
@@ -69,9 +69,12 @@
 
 ## 3. Deterministic core requirements
 
-1. **Pure functions.** Core computations have the form `f(facts, reference data, parameters, now) → result + reasons`.
-2. **Injected clock.** `now` and the user's timezone are always inputs. No hidden system-time reads. "Day" boundaries are computed in the user's local timezone [A-01].
-3. **Versioned parameters.** Thresholds, weights, ladder steps and limits live in a versioned `ParameterSet`. Every derived record stores the parameter-set version and the model/engine version that produced it.
+1. **Pure functions.** Core computations have the form `f(facts, reference data, parameters, now) → result + reasons`, where `now` is present only for time-dependent computations (readiness has none, D-04).
+2. **Injected clock.** Wherever a computation depends on time, `now` and the user's timezone are inputs. No hidden system-time reads. Readiness has no clock input at all (D-04). "Day" boundaries are computed in the user's local timezone [A-01].
+3. **Versioned parameters.** Thresholds, weights, ladder steps and limits live in a versioned `ParameterSet`. Every derived record stores the parameter-set version and the model/engine version that produced it. These are two separate identifiers:
+   - `parameterSetVersion` names the **numbers** (the ParameterSet).
+   - `engineVersion` names the **rules and formulas**. It is a single constant, `ENGINE_VERSION` in `core/src/version.ts`, with a change history.
+   Every core result and snapshot carries both: retention, mastery and schedule updates, the evidence pipeline and re-entry, scoring, debt, importance, readiness snapshots and each chapter entry. Any change to derived results for the same facts and parameters bumps `ENGINE_VERSION` in the same commit. The golden replay fixtures record the version they were derived for, so an unbumped change fails them. Stored state moves to a new version through `model_version_change` (decision C).
 4. **Reasons as data.** Every result returns structured reason codes (e.g. `DUE_DAY7`, `CONFIDENCE_MISMATCH`, `DECAY_SINCE_LAST_QUIZ`). The Explanation module renders them into text.
 5. **Reproducibility.** Replaying the same facts with the same parameter set and clock yields identical results. This is a test requirement.
 6. **Determinism of selection.** Any tie-breaking or sampling in Quiz Selection uses a seeded, recorded procedure, so a quiz can be reproduced.
@@ -115,7 +118,7 @@ Core named parameters (registry). Values and rationale for model parameters live
    - `SyllabusActivated` → Knowledge (inactivate LUs), Scheduling, Readiness (structural recompute)
    - `ModelVersionActivated` → replay stored evidence under the new ParameterSet, then a Readiness `model_version_change` snapshot
    - `QuestionBankUpdated` (e.g. new PYQs) → Question Bank and importance inputs only. **No readiness snapshot.** The effect appears at the next assessment.
-   - `LearningUnitExited`, `DebtLockEngaged`, `DebtLockReleased`
+   - `LearningUnitExited` (emitted by the same event processing that applies the exit, D-23 §2), `ReentryConfirmed` → Scheduling and Mastery start a new cycle (D-23 §3), `DebtLockEngaged`, `DebtLockReleased`
 4. **Ordered evidence processing.** For one user, evidence is applied in submission order. Processing is idempotent (safe re-delivery).
 5. **Recomputability.** Any derived state for a user can be rebuilt from their facts plus the reference data plus the parameter set. This supports parameter changes, bug fixes and audits.
 6. **Readiness gate.** The Readiness module produces a snapshot only for triggers `assessment`, `syllabus_change` or `model_version_change`. An `assessment` snapshot may change only the chapters touched by that assessment (RDY-06, D-04). This is enforced in code, not by convention.
@@ -142,21 +145,29 @@ evaluatePrerequisites(targetLU, graph, evidenceState) -> PrereqAdvice[]   # neve
 buildQuiz(user, kind, focus?, timeBudget, state, bank, graph, catalog, params, now, seed)
   -> QuizPlan { questions[], reasons[], estDuration, extensionSuggested: bool }
 
-# Assessment (core)
-scoreAttempt(attempt, responses, bank) -> { score, qualifying }
+# Assessment (core); CMP-01…05
+scoreAttempt({ status, questions[pointsPossible, answer?] }, params)
+  -> { score, qualifying, completed, lowScoreRecovery, evidenceQuestionIds }
+  # score over every presented question; abandoned never qualifies; earned points carry no negative marking
 
-# Evidence application (core)
+# Evidence application (core); per LU, order D-01 → D-03 → D-02 (DR D-23 §2)
 applyEvidence(attempt, priorStates, params, now)
   -> { retention', mastery', schedule', exits[], reasons[] }
+  invariant: an LU that exits on this event leaves with schedule' exited and no due date
+reenterCycle(priorStates, confirmedOn, params)            # student-confirmed only (EXIT-04, DR D-23 §3)
+  -> { schedule' (new cycle), mastery' (initial), retention (unchanged) }
 
-# Revision Debt (core)
-closeDay(user, localDate, quizzesDue, attempts) -> DebtState'
-applyQualifying(debtState, attempt) -> DebtState'     # clears the item the attempt was issued for; releases lock
-isLocked(debtState) -> bool
+# Revision Debt (core); DEBT-01…09
+requiredAssessmentFor(examPrepSchedulesAtStartOfDay, localDate) -> { dueLuIds } | null
+applyAttemptToDebt(debtState, { kind, on, issuedFor, score }, params) -> DebtState' + transitions
+  # clears exactly the target it was issued for (A-15); releases the lock only for unlock-capable kinds (DEBT-05)
+closeDebtDay(debtState, localDate, requiredAssessment, params) -> DebtState' + transitions   # days close in order
+canLogLearning(debtState, domain) -> bool               # the lock blocks Exam Prep logging only (DEBT-08)
 
 # Readiness (core)
-computeReadiness(states, catalog, params, now, trigger) -> ReadinessSnapshot
+computeReadiness(states, catalog, params, trigger, previousSnapshot) -> ReadinessSnapshot
   invariant: trigger ∈ {assessment, syllabus_change, model_version_change}; assessment touches only its chapters
+  no clock input: readiness never changes because time passes (D-04, C-01)
 
 # Recovery (core)
 chooseIntervention(attemptHistory, graph, states, params) -> Intervention[]
@@ -187,7 +198,7 @@ Full rules: [AI_BOUNDARIES](AI_BOUNDARIES.md).
 
 | Layer | Required tests |
 |---|---|
-| Deterministic core | Unit tests per rule ID. Property tests for invariants (readiness never rises without an assessment trigger, no exit before Day 21, a single L4 response never clears, debt lock/unlock transitions). Golden-file replay tests for reproducibility. |
+| Deterministic core | Unit tests per rule ID. Property tests for invariants (readiness never rises without an assessment trigger, no exit before Day 21, a single L4 response never clears, debt lock/unlock transitions). Golden replay tests for reproducibility: committed fixtures in `core/test/fixtures/` with hand-derived expectations, compared within 1e-9 for continuous values and exactly for dates, statuses and reason codes (D-22). |
 | Quiz Selection | Fixture banks covering scarcity (smaller quiz, no padding), the time ceiling, EXT-03 repetition rules, exited-LU exclusion, PYQ labeling integrity. |
 | AI boundary | Validation tests with malformed, hallucinated (non-existent topic) and adversarial outputs. AI-unavailable degradation tests. |
 | Integration | Event flows: `AttemptSubmitted` end-to-end, `DayClosed` debt creation, `SyllabusActivated`. |
@@ -200,8 +211,8 @@ Time-dependent tests use the injected clock and never real time.
 
 | Concern | V1 position |
 |---|---|
-| Stack, persistence, hosting | Not chosen [D-09]. The choice must support transactional fact writes, ordered per-user processing and replay. |
-| Identity and privacy | Required, design deferred [D-18]. Student learning data is personal data. |
+| Stack, persistence, hosting | Decided in [D-09](DECISION_RECORDS/D-09_TECH_STACK.md): one transaction per command, a per-student journey lock for ordered processing, append-only facts and replay verification. |
+| Identity and privacy | Authentication decided (managed OIDC, [D-18](DECISION_RECORDS/D-18_AUTHENTICATION_AND_PRIVACY.md)). Privacy, retention, export and deletion are open and block external users. Student learning data is personal data. |
 | Question bank content and licensing | Deferred [D-10]. Ingestion must preserve source type and PYQ provenance. |
 | Notifications delivery | Deferred [D-08]. |
 | Observability | Log reason codes and parameter versions for every derived change. |

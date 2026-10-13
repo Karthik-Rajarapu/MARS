@@ -2,6 +2,11 @@
 
 > **Status:** Accepted (design). Parameter values are provisional until calibrated.
 > **Amended 2026-09-26:** at most +1 level per assessment event, with no level skipping (decision B). No exit without qualifying L3/L4 evidence, and content gaps are flagged (decision F).
+> **Amended 2026-10-07:** regression fires only on evidence of decline within the event, and is evaluated before advancement. A regressing event never advances (audit Q-10).
+> **Amended 2026-10-10:** retention-gate regression emits its own reason code, `MAS_RETENTION_GATE_REGRESSED`. Diagnostic only, with no behavior change (audit Q-16).
+> **Amended 2026-10-11:**
+> - A student-confirmed re-entry after exit starts a fresh mastery cycle from the initial state (§5, "No evidence") at the new anchor. The Day-21 minimum and L4 clearance apply again (audit Q-29, [D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3). The exit decided here is applied to the schedule on the same event (finding F1, D-23 §2).
+> - Interpretations of the implemented model, ratified (§3.1, §3.4): baseline L4 responses are not eligible evidence at all; trusted questions not marked exam-equivalent are not eligible at L3/L4; and when several windows qualify for window regression in one event, the lowest level j is reported.
 > **Rules served:** DIF-03, DIF-04 (C-06 resolved), MAS-01…04, EXIT-01…03, BASE-02/03, STR-01, CMP-04.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (demonstrated retention D, the retention gate). **Consumed by:** [D-02](D-02_ADAPTIVE_INTERVAL.md) (exit confirmation), [D-04](D-04_READINESS_MODEL.md) (mastery component), and quiz selection (target level).
 > **Date:** 2026-09-26
@@ -71,6 +76,11 @@ s(ℓ ∈ {3,4}, practice)                   = not eligible (produces no L3/L4 e
 
 - **Only the student's first response to a given question counts** as mastery evidence. Remembering a specific answer is not mastery. Repeats still count for retention (D-01).
 - Baseline evidence counts at half weight and **never** toward L4 (BASE-03).
+- **Eligibility, ratified 2026-10-11** (the implemented reading of this table):
+  - A **baseline response at L4 is not eligible evidence at all** (v undefined). It never enters the L4 window, so A5 holds structurally. It also never counts as L4 evidence for E3, for regression or for A6.
+  - A **trusted question not marked exam-equivalent** is not eligible at L3/L4, exactly like practice material. At L1/L2 every trusted or practice question is eligible, and the exam-equivalent flag is irrelevant there.
+  - Only `trusted` questions can carry the exam-equivalent flag, and an official PYQ is always L3 or L4 (§4). Inputs that violate either are rejected.
+  - An ineligible response produces no mastery evidence. It still counts for retention (D-01) when it is answered.
 
 ### 3.2 When exam-equivalent questions may be used (the C-06 insufficiency rule)
 
@@ -110,18 +120,33 @@ qualified = { ℓ > L : ℓ meets A1–A6 on this event }
 L_adv     = qualified non-empty ? L + 1 : L
 ```
 
+Advancement is evaluated only **after** regression (§3.4), and only if regression did not fire in this event (Q-10).
+
 There is no level skipping. Evidence that meets the criteria of a level above `L + 1` justifies exactly one step. The student reaches the higher level over subsequent events, each of which must itself meet A1–A6 (including A6: a correct first-time response at that level in that event).
 
 ### 3.4 Regression (hysteresis)
 
-After each event, for the current level `L`:
+After each event, for the current level `L ≥ 1`, **before** advancement (§3.3):
 
 ```
-if ∃ j ≤ L with V_j ≥ N_MIN[j] and acc_j < θ_REGRESS (0.50):  L' = max(j − 1, L − 1)
-elif D < θ_REGRESS:                                           L' = L − 1
+if ∃ j ≤ L such that this event adds ≥ 1 incorrect first-time response at level j,
+        and V_j ≥ N_MIN[j] and acc_j < θ_REGRESS (0.50):       L' = max(j − 1, L − 1)    → MAS_REGRESSED
+elif D decreased in this event (D' < D) and D' < θ_REGRESS:    L' = L − 1                → MAS_RETENTION_GATE_REGRESSED
 clear attained[k] for all k > L'
+if L' < L: skip advancement for this event
 ```
 
+Windows and D are evaluated after the event's evidence is applied (Q-10).
+
+- **Regression needs evidence of decline in this event.** Window regression at level j needs a new incorrect first-time response at level j. A window that stays below 0.50 from earlier events does not fire again on its own. Retention-gate regression needs D to fall in this event, so an event that raises D (even to a value still below 0.50) never regresses. By D-01 invariant 3, an all-correct event never lowers D. An all-correct event therefore never regresses.
+- **Order:** regression is evaluated first. If it fires, there is no advancement in the same event, even if a higher level meets A1–A6.
+- **Reason codes (Q-16, diagnostic only):**
+  - The window branch emits `MAS_REGRESSED` (with j).
+  - The retention-gate branch emits `MAS_RETENTION_GATE_REGRESSED` (with D').
+  - The branches are exclusive (`if` / `elif`), so a regressing event emits exactly one of the two. When both conditions hold, the window branch takes precedence.
+  - `MAS_RETENTION_GATE` remains the **attainment-blocked** code (A3). It is never emitted for a level drop.
+  - The codes do not change any computed value.
+  - **Lowest failing level reported (ratified 2026-10-11).** When several windows j ≤ L meet the window-branch condition in one event, `MAS_REGRESSED` reports the **lowest** such j. The resulting level is L − 1 whichever j is reported.
 - There is a gap between attaining (≥ 0.70) and losing (< 0.50) a level. This prevents flapping on noise.
 - Regression is at most **one level per event**. Repeated evidence continues it (MAS-03).
 - Exited LUs never regress automatically. Manual-revision evidence can regress them (EXIT-03).
@@ -139,7 +164,9 @@ clear attained[k] for all k > L'
 | E3 | This event contains ≥ 1 first-time L4 response for the LU, with **event** weighted accuracy `Σv·c / Σv ≥ θ` at L4: a successful L4 clearance **after** Day 21 |
 | E4 | The LU is `active` (mapped to the active syllabus) |
 
-After exit: no automatic resurfacing, D-01 state frozen, and mastery frozen at L4 (EXIT-02).
+After exit: no automatic resurfacing, D-01 state frozen, and mastery frozen at L4 (EXIT-02). The exit is applied to the RevisionSchedule on the **same event**: it becomes exited with no due date ([D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §2, finding F1).
+
+**Re-entry (audit Q-29).** If the student confirms re-entry (A-07, EXIT-03), mastery restarts from the initial state: level 0, empty windows, no L4 date. The new cycle's anchor is the confirmation date, so E2 and the whole L4 clearance (A1–A6) must be met again in the new cycle ([D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3). First-time status (A-13) stays per student × question, so questions answered in an earlier cycle are not mastery evidence again.
 
 ### 3.6 Mastery score (for D-04)
 
@@ -162,8 +189,12 @@ M = level / max(1, ℓ_avail)        (capped at 1)
 | Criteria for several levels met in one event | Advance exactly one level (decision B). |
 | D undefined (no retention evidence yet) | A3 fails. No attainment until D exists. |
 | Exactly θ = 0.70 | Passes (≥). Exactly 0.50 does not regress (<). |
+| One event meets both regression (§3.4) and advancement (§3.3) criteria | Regression wins: down one level, no advancement in that event (Q-10). |
+| All-correct event while a lower window is still < 0.50, or while D rises but stays < 0.50 | No regression. No new incorrect response at that level, and D did not decrease (Q-10). |
 | LU has no L3/L4 questions at all | Max level = 2, `ℓ_avail = 2`, M can still reach 1. **No exit possible**: exit requires qualifying L4 evidence, and the requirement is never lowered or bypassed. Flagged as a content gap (`MAS_CONTENT_GAP_NO_EXAM_LEVEL`). PYQs are never fabricated to close it (decision F). |
 | Quiz score ≥ 35% but level criteria not met | Qualifies for debt purposes. Mastery unchanged (CMP-04). |
+| Re-entry confirmed after exit | Level 0 with empty windows at the new anchor. No exit before the new Day 21 (D-23 §3). |
+| Several windows meet the regression condition in one event | One level down. `MAS_REGRESSED` reports the lowest such level (ratified 2026-10-11). |
 
 ## 6. Minimum-data behavior
 
@@ -175,7 +206,7 @@ A typical path follows the retention ladder. L1/L2 are usually attained in the D
 
 ## 8. Missed assessments
 
-Missed assessments produce no evidence and never change mastery. Time alone never lowers a level (C-01). Delay can matter only through the retention gate: a late review with poor recall lowers D (D-01), which can block attainment or, if D < 0.50, regress one level.
+Missed assessments produce no evidence and never change mastery. Time alone never lowers a level (C-01). Delay can matter only through the retention gate: a late review with poor recall lowers D (D-01), which can block attainment or, if D falls below 0.50 in that event, regress one level (§3.4).
 
 ## 9. Reason codes
 
@@ -185,8 +216,9 @@ Missed assessments produce no evidence and never change mastery. Time alone neve
 | `MAS_ADVANCEMENT_CAPPED` | "Your results meet Level {ℓ}; levels advance one step per assessment — now Level {L+1}." |
 | `MAS_NEEDS_MORE_EVIDENCE` | "{k} more Level-{ℓ} answers needed." |
 | `MAS_NEEDS_SECOND_DAY` | "Exam-level results need confirming on another day." |
-| `MAS_RETENTION_GATE` | "Retention ({D}%) must reach 70% before moving up." |
-| `MAS_REGRESSED` | "Recent Level-{j} results dropped below 50% — back to Level {L'}." |
+| `MAS_RETENTION_GATE` | "Retention ({D}%) must reach 70% before moving up." Attainment blocked by A3. No level change. |
+| `MAS_REGRESSED` | "Recent Level-{j} results dropped below 50% — back to Level {L'}." Emitted only by the §3.4 window branch. |
+| `MAS_RETENTION_GATE_REGRESSED` | "Retention fell to {D'}% (below 50%) — back to Level {L'}." Emitted only by the §3.4 retention-gate branch (Q-16). |
 | `MAS_EXAM_EQUIVALENT_USED` | "Not enough unseen official PYQs — exam-level practice questions were used (not PYQs)." |
 | `MAS_L4_CLEARED` | "Level 4 cleared." |
 | `MAS_EXIT_WAITING_DAY21` | "Level 4 cleared — one successful exam-level check on or after Day 21 will lock this in." |
@@ -225,8 +257,14 @@ The PYQ Performance metric (D-04) counts **only** the one official PYQ.
 
 **Example 4: regression with hysteresis** (L3 student, L3 window of 6, newest last).
 - `[1,1,1,0,0,0]`: acc = (3+1)/8 = **0.50** → not < 0.50, stays L3.
-- `[1,1,0,0,0,0]`: acc = (2+1)/8 = **0.375** < 0.50 → **L2** (one level).
+- `[1,1,0,0,0,0]`, reached by an event that added incorrect L3 responses: acc = (2+1)/8 = **0.375** < 0.50 → **L2** (one level).
 - Another bad event at L2 next week can take it to L1. It never drops two levels in one event.
+- **A stale window does not fire again (Q-10).** An L3 student's event adds incorrect L2 responses and leaves the L2 window at 0.375 → L' = max(1, 2) = **L2**. The next event adds only correct L3 responses. The L2 window (j = 2 ≤ L) is still below 0.50, but this event added no incorrect L2 response. No regression: the student stays at L2, and this event may advance them to L3 if L3 meets A1–A6.
+- **D rising stays safe (Q-10).** An L1 LU with D = 0.29 gets one correct answer on a question mapped to two LUs (w = 0.5): D' = (2·0.29 + 0.5)/2.5 ≈ 0.43. D' < 0.50, but D increased, so no retention-gate regression.
+
+**Example 6: regression before advancement (Q-10).** An L2 student. L2 window `[1,1,0,0]` (acc = 3/6 = 0.50, holding). L3 has 2 correct responses from Day 5. On Day 9 one event adds 1 incorrect L2 response and 1 correct L3 response.
+- Regression first: L2 window `[1,1,0,0,0]`, acc = 3/7 = 0.43 < 0.50, and this event added an incorrect L2 response → **L1**.
+- L3 now meets A1–A6 (V = 3, acc = 0.80, days {5, 9}), but regression fired, so there is no advancement. The level after the event is **L1**.
 
 **Example 5: 35% ≠ mastery.** A quiz at 40% qualifies and clears debt. For the LU, L2 evidence of 2/5 correct gives acc = 3/7 = 0.43, which is below 0.50. If the LU was at L2, this regresses it to L1, even though the quiz "counted".
 
@@ -252,6 +290,8 @@ The PYQ Performance metric (D-04) counts **only** the one official PYQ.
 6. At most one level of regression per event.
 6a. At most one level of **advancement** per event. No level is skipped (`level' ≤ level + 1`).
 6b. No exit without qualifying L4 evidence. An LU without L3/L4 questions never exits.
+6c. Regression fires only on an event that adds an incorrect first-time response at the regressing window's level, or that lowers D to below 0.50. An all-correct event never regresses (Q-10).
+6d. Regression is evaluated before advancement. An event that regresses never also advances (`level' < level ⇒ no advancement in that event`) (Q-10).
 7. Non-PYQ responses never contribute to PYQ-specific metrics and are never labeled PYQ.
 8. Only first responses to a question count toward mastery.
 9. Deterministic replay gives identical levels and exit dates.
