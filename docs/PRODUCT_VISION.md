@@ -71,3 +71,9 @@ Logging learning never raises displayed readiness. Only assessment evidence does
 ## 9. Who it is for
 
 A student preparing for a specific competitive or qualifying exam that has an official syllabus and an official exam authority, and who is learning from external sources. V1 serves one student at a time. There are no teacher, parent or institutional roles in V1.
+
+## 10. Name
+
+**MARS — Multi-Agent Reliability-Aware Spaced Repetition with Hybrid Performance-Temporal Scheduling for Long-Term Retention in Competitive Technical Examinations** (approved by the product owner, 2026-12-03, audit Q-35).
+
+The name describes the product's direction. It does not authorize a multi-agent architecture: the deterministic core remains the foundation, AI only proposes ([AI_BOUNDARIES](AI_BOUNDARIES.md)), and LLM-driven agents that take actions remain a non-goal ([TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md) §9). The approved visual direction is in [DESIGN_PRINCIPLES](DESIGN_PRINCIPLES.md) §11.

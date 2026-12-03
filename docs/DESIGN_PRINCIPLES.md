@@ -77,3 +77,7 @@ Exam Readiness            ← one number, one sentence of meaning
 ## 10. Consistency of language
 
 Use the same words everywhere, taken from the Functional Spec terminology: *readiness, retention, mastery level, cleared, revision, backlog (debt), exited / locked in, PYQ*. Student-facing copy may say "backlog" for revision debt, and it must be consistent.
+
+## 11. Visual direction (approved, not yet designed)
+
+The approved long-term visual identity is **Mars-inspired: red, orange and cosmic** (product owner, 2026-12-03, audit Q-35). It has not been designed yet, and the current interface is deliberately functional ([D-09](DECISION_RECORDS/D-09_TECH_STACK.md)). When it is designed, the principles above still apply, in particular §5: brand red and orange are identity colours, not failure signals, and the design must avoid red walls.

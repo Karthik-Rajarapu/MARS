@@ -18,7 +18,9 @@ import {
   createRetentionState,
   createRevisionSchedule,
   daysBetween,
+  ENGINE_VERSION,
   PARAMETER_SET_V1,
+  parseLocalDate,
   requiredAssessmentFor,
   scoreAttempt,
   type AssessedResponse,
@@ -165,10 +167,27 @@ export interface SubmissionOutcome {
 export interface SubmissionInput {
   readonly kind: QuizKindName;
   readonly plannedOn: LocalDate;
-  readonly issuedFor: AttemptTarget | null;
+  /** The quiz's target exactly as stored (`quiz.issued_for`); validated by `validTarget`, never trusted. */
+  readonly issuedFor: unknown;
   readonly today: LocalDate;
   readonly examAttemptOn: LocalDate | null;
   readonly responses: readonly PresentedResponse[];
+}
+
+/**
+ * The stored target if it is one this quiz kind can be issued for (A-15, D-26 §2), otherwise null. A missing or
+ * malformed target resolves nothing and is never replaced by another one (Q-34).
+ */
+export function validTarget(kind: QuizKindName, stored: unknown): AttemptTarget | null {
+  if (typeof stored !== 'object' || stored === null) return null;
+  const target = stored as { readonly kind?: unknown; readonly requiredOn?: unknown };
+  if (kind === 'primary') return target.kind === 'required_assessment' ? { kind: 'required_assessment' } : null;
+  if (target.kind !== 'debt_item' || typeof target.requiredOn !== 'string') return null;
+  try {
+    return { kind: 'debt_item', requiredOn: parseLocalDate(target.requiredOn) };
+  } catch {
+    return null;
+  }
 }
 
 /** A submitted quiz, processed in the specified order. Mutates `state`; the caller persists the result. */
@@ -217,12 +236,21 @@ export function applySubmission(state: JourneyState, catalog: Catalog, input: Su
     return { luId, before, after: result.state, exited: result.exited, changed: result.retention.outcome === 'applied' || result.mastery.outcome === 'applied', reasons };
   });
 
-  // DEBT-03/05, A-15: the quiz resolves only the target it was issued for, and only on the day it was issued (D-27 §2).
-  const debt = applyAttemptToDebt(
-    state.debt,
-    { kind, on: input.today, issuedFor: input.plannedOn === input.today ? input.issuedFor : null, score },
-    PARAMS,
-  );
+  // DEBT-03/05, A-15: the quiz resolves only the target it was issued for (D-27 §2, as amended for M0).
+  // - A required assessment belongs to the day the quiz was built. Once that day has closed it cannot be resolved,
+  //   so a late primary quiz is evidence only.
+  // - A debt item stays a valid target while it is outstanding, whatever day the quiz is submitted. If it is no
+  //   longer outstanding the core changes nothing (`target_not_outstanding`) and never infers another item.
+  // - A missing or malformed stored target is no target (Q-34). The core rejects a debt-clearing attempt without
+  //   one (A-15), and with no target there is nothing it could clear or unlock, so the debt state is left exactly
+  //   as it is, reported as the core reports a targetless attempt: `not_qualifying`, else `no_target`.
+  const late = input.plannedOn !== input.today;
+  const target = validTarget(input.kind, input.issuedFor);
+  const issuedFor = late && target?.kind === 'required_assessment' ? null : target;
+  const debt: DebtUpdate =
+    kind === 'debt_clearing' && issuedFor === null
+      ? { state: state.debt, noEffect: score.qualifying ? 'no_target' : 'not_qualifying', transitions: [], parameterSetVersion: PARAMS.version, engineVersion: ENGINE_VERSION }
+      : applyAttemptToDebt(state.debt, { kind, on: input.today, issuedFor, score }, PARAMS);
   state.debt = debt.state;
 
   // RDY-06: displayed readiness changes only with new assessment evidence, and only for the chapters it touches.

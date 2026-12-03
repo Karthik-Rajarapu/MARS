@@ -245,14 +245,18 @@ function toQuizView(ctx: JourneyContext, quiz: StoredQuiz, submitted: boolean): 
   };
 }
 
-async function primarySubmittedToday(ctx: JourneyContext): Promise<boolean> {
+/**
+ * Whether today's primary quiz was submitted. A primary quiz belongs to the day it was built (D-26 §2, as amended
+ * for M0): yesterday's quiz submitted after midnight is yesterday's, and does not take today's place.
+ */
+async function primarySubmittedForToday(ctx: JourneyContext): Promise<boolean> {
   const row = await ctx.trx
     .selectFrom('quiz_submission')
     .innerJoin('quiz', 'quiz.id', 'quiz_submission.quiz_id')
     .select('quiz.id')
     .where('quiz_submission.journey_id', '=', ctx.journey.id)
     .where('quiz.kind', '=', 'primary')
-    .where('quiz_submission.submitted_on', '=', ctx.today)
+    .where('quiz.planned_on', '=', ctx.today)
     .executeTakeFirst();
   return row !== undefined;
 }
@@ -280,7 +284,7 @@ export async function buildQuiz(ctx: JourneyContext, kind: QuizKindName): Promis
     const required = state.ledger.get(ctx.today)?.required ?? null;
     if (required === null) throw conflict('nothing_due', 'No review is due today');
     if (state.debt.requiredResolvedOn === ctx.today) throw conflict('already_resolved', "Today's review is already complete");
-    if (await primarySubmittedToday(ctx)) throw conflict('primary_already_submitted', "Today's quiz was already submitted; retries are not offered (D-27)");
+    if (await primarySubmittedForToday(ctx)) throw conflict('primary_already_submitted', "Today's quiz was already submitted; retries are not offered (D-27)");
     // D-26: today's required LUs that are still active, plus any other active LU now due.
     const due = [...state.lus.entries()].filter(([, s]) => s.schedule.status === 'active' && s.schedule.nextDueOn !== null && daysBetween(s.schedule.nextDueOn, ctx.today) >= 0).map(([id]) => id);
     eligible = [...new Set([...required.filter((id) => active(id) !== null), ...due])];
@@ -492,7 +496,7 @@ export async function dashboard(ctx: JourneyContext): Promise<Dashboard> {
   const { state, today } = ctx;
   const required = state.ledger.get(today)?.required ?? null;
   const resolved = state.debt.requiredResolvedOn === today;
-  const primarySubmitted = await primarySubmittedToday(ctx);
+  const primarySubmitted = await primarySubmittedForToday(ctx);
   const items = state.debt.items;
   const units = [...state.lus.entries()]
     .map(([id, s]) => ({

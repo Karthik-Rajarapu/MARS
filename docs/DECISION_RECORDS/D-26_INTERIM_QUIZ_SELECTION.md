@@ -1,6 +1,7 @@
 # D-26 — Interim Deterministic Quiz Selection
 
 > Status: **Decided** (2026-10-13, approved by the product owner) as the interim selection policy for the first release. It implements a subset of QZ-01…04 and is replaced when the full selection model is designed. Selection policy version: `qs-1`.
+> **Amended 2026-12-03** (audit Q-34, approved by the product owner): a primary quiz belongs to the day it was built (§2). Selection itself is unchanged.
 
 ## 1. Context
 
@@ -10,7 +11,7 @@ QZ-02 names the stages of quiz selection but no decision record fixes their weig
 
 | Quiz | When it can be built | Eligible LUs | Issued for (A-15) |
 |---|---|---|---|
-| Primary (Recommended) | Today has a required assessment (DEBT-01) that is not resolved, and no primary quiz was **submitted** today | The LUs of today's required assessment that are still active, plus any other active Exam Prep LU with next due ≤ today | Today's required assessment |
+| Primary (Recommended) | Today has a required assessment (DEBT-01) that is not resolved, and today's primary quiz has not been **submitted**. A primary quiz is today's when it was **built** today: an earlier day's quiz submitted today does not count (Q-34) | The LUs of today's required assessment that are still active, plus any other active Exam Prep LU with next due ≤ today | Today's required assessment |
 | Debt-clearing | The student has ≥ 1 debt item | Active LUs among the **oldest** item's due LUs (DEBT-03 default, DEBT-06) | That debt item |
 
 Today's required LUs stay eligible even when a debt-clearing quiz already reviewed them earlier the same day (which moves their due date), so the required assessment can always be completed. Exited and inactive LUs are never eligible (QZ-02, EXIT-02). At most one unsubmitted quiz of each kind exists per day; asking again returns it. Retries, post-log, extension, Topic Focus, baseline, manual-revision and GDL quizzes are not offered in the first release ([D-27](D-27_FIRST_RELEASE_SCOPE.md)).
