@@ -1,6 +1,6 @@
 # MARS — Deployment and Operations Runbook
 
-> Status: **Not yet executed.** This runbook describes the approved target ([D-09](DECISION_RECORDS/D-09_TECH_STACK.md)): Google Cloud Run + Cloud SQL for PostgreSQL + Secret Manager. No environment has been deployed from it yet, and the container image has not yet been built (no Docker was available where it was written). Treat every step as unverified until it has been run once against staging.
+> Status: **Not yet executed.** This runbook describes the approved target ([D-09](DECISION_RECORDS/D-09_TECH_STACK.md)): Google Cloud Run + Cloud SQL for PostgreSQL + Secret Manager. No environment has been deployed from it yet. CI builds the container image from the committed `Dockerfile` on every push and pull request (tag `mars:ci`, never pushed); a passing CI run is the only verification that the image builds. Treat every step as unverified until it has been run once against staging.
 
 ## 1. What is needed before the first deployment
 

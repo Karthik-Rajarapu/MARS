@@ -39,3 +39,7 @@ jobs:
       - run: npm test
       - name: Dependency audit (high and critical)
         run: npm audit --audit-level=high
+      # Build the production image from the committed Dockerfile (docs/DEPLOYMENT.md section 4) on the runner's own
+      # Docker engine. Local tag only: no registry login, no push, no credentials.
+      - name: Build production container image
+        run: docker build --tag mars:ci .
