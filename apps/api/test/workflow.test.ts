@@ -123,7 +123,9 @@ describe('student workflow (end to end)', () => {
     assert.equal(d.readiness.status, 'assessed');
     assert.equal(d.requiredToday.resolved, true);
     assert.equal(d.nextAction.kind, 'log_learning');
-    assert.match(d.nextAction.message, /Next review/);
+    // DASH-01: no date in the message; the next review is strictly after today.
+    assert.doesNotMatch(d.nextAction.message, /\d{4}-\d{2}-\d{2}/);
+    assert.ok(d.nextReviewOn !== null && d.nextReviewOn > d.today);
   });
 
   it('stored LU state equals a direct @mars/core computation, with both versions recorded', async () => {

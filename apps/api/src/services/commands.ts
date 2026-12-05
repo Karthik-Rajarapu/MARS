@@ -27,6 +27,7 @@ import { localDateOf } from '../time.ts';
 import { loadCatalog, type Catalog } from './catalog.ts';
 import { applyLog, applySubmission, catchUp, PARAMS, type JourneyState, type PresentedResponse, type QuizKindName } from './engine.ts';
 import { findActiveJourney, toJourneySummary, type JourneyRow } from './journeys.ts';
+import { deriveNextAction, firstReviewAfter } from './next-action.ts';
 import { selectQuestions, SELECTION_VERSION, type SelectedQuestion } from './selection.ts';
 import { loadState, persistDayChanges, persistDebt, persistLus, persistSnapshot } from './store.ts';
 
@@ -510,23 +511,20 @@ export async function dashboard(ctx: JourneyContext): Promise<Dashboard> {
       demonstratedRetention: s.retention.demonstratedRetention,
     }))
     .sort((a, b) => (a.nextDueOn ?? '9999').localeCompare(b.nextDueOn ?? '9999') || a.learningUnitId.localeCompare(b.learningUnitId));
-  const dues = units.map((u) => u.nextDueOn).filter((d): d is LocalDate => d !== null).sort();
+  const nextReviewOn = firstReviewAfter(
+    units.map((u) => u.nextDueOn).filter((d): d is LocalDate => d !== null),
+    today,
+  );
 
-  let nextAction: NextAction;
-  if (required !== null && !resolved && !primarySubmitted) {
-    nextAction = { kind: 'take_primary_quiz', message: state.debt.locked ? "Take today's quiz. A qualifying score (35%) also unlocks logging." : "Today's review quiz is ready." };
-  } else if (items.length > 0) {
-    nextAction = {
-      kind: 'clear_debt',
-      message: state.debt.locked
-        ? `New learning logs are paused: ${items.length} quizzes are waiting. Clear one to keep logging. This protects what you've already learned.`
-        : `${items.length} backlog ${items.length === 1 ? 'quiz is' : 'quizzes are'} waiting. Clear one to move toward zero.`,
-    };
-  } else if (units.length === 0) {
-    nextAction = { kind: 'log_learning', message: 'Log what you learned today. Your first review is the next day.' };
-  } else {
-    nextAction = { kind: 'log_learning', message: dues.length > 0 ? `You're up to date. Next review: ${dues[0]}.` : "You're up to date." };
-  }
+  const nextAction: NextAction = deriveNextAction({
+    requiredToday: required === null ? 'none' : resolved ? 'resolved' : 'open',
+    primarySubmitted,
+    debtOutstanding: items.length,
+    locked: state.debt.locked,
+    hasUnits: units.length > 0,
+    nextReviewOn,
+    lockThreshold: PARAMS.debt.lockThreshold,
+  });
 
   return {
     today,
@@ -536,6 +534,6 @@ export async function dashboard(ctx: JourneyContext): Promise<Dashboard> {
     debt: { outstanding: items.length, locked: state.debt.locked, items: items.map((i) => ({ requiredOn: i.requiredOn, dueCount: i.dueLuIds.length })) },
     readiness: readinessView(ctx),
     units,
-    nextReviewOn: dues[0] ?? null,
+    nextReviewOn,
   };
 }
