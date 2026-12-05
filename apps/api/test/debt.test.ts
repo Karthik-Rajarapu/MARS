@@ -113,6 +113,44 @@ describe('missed days, the debt lock and unlocking (DEBT-01, DEBT-04, DEBT-05)',
   });
 });
 
+describe("a primary quiz below 35% never reads as 'up to date' (DASH-01, DEBT-01)", () => {
+  it("Day 1's failed primary is required_not_cleared on the dashboard and becomes Day 1's debt item at midnight", async () => {
+    const t = await setup();
+    try {
+      // Day 0: one unit, first review on Day 1 (SCH-01).
+      const token = await enrol(t, 'kiran');
+      assert.equal((await logUnits(t, token, [HASH])).status, 200);
+
+      // Day 1: the review is required; the primary quiz scores below 35% (CMP-03) and clears nothing.
+      t.clock.set(middayOf(1));
+      let d = await dashboard(t, token);
+      const day1 = d.today;
+      assert.equal(d.nextAction.kind, 'take_primary_quiz');
+      const { result } = await takeQuiz(t, token, 'primary', 'wrong');
+      assert.equal(result.qualifying, false);
+      assert.equal(result.cleared, null);
+
+      // Still Day 1: the required assessment is open and no retry is offered (D-27 §2).
+      d = await dashboard(t, token);
+      assert.equal(d.requiredToday.resolved, false);
+      assert.equal(d.requiredToday.primarySubmitted, true);
+      assert.equal(d.nextAction.kind, 'required_not_cleared');
+      assert.doesNotMatch(d.nextAction.message, /up to date|done for today/i);
+      assert.equal(d.debt.outstanding, 0, 'the item is created when the day closes, not before');
+
+      // Day 2: Day 1 closed without a qualifying attempt, so it is exactly one debt item (DEBT-01).
+      t.clock.set(middayOf(2));
+      d = await dashboard(t, token);
+      assert.deepEqual(d.debt.items.map((i: { requiredOn: string }) => i.requiredOn), [day1]);
+      assert.notEqual(d.nextAction.kind, 'log_learning');
+
+      assert.deepEqual((await verifyJourney(t.database.handle.db, await journeyIdOf(t, token))).mismatches, []);
+    } finally {
+      await t.close();
+    }
+  });
+});
+
 describe('the local day boundary (A-01, D-27 §2)', () => {
   it('a quiz built before local midnight and submitted after counts as evidence but resolves nothing', async () => {
     const t = await setup();
