@@ -26,7 +26,8 @@ export interface Config {
   readonly webDistDir: string | null;
   readonly sentryDsn: string | null;
   readonly release: string;
-  readonly trustProxy: boolean;
+  /** Number of reverse-proxy hops whose X-Forwarded-For entries are trusted (0 = none). */
+  readonly trustProxy: number;
 }
 
 export class ConfigError extends Error {
@@ -54,11 +55,32 @@ function integer(env: Env, key: string, fallback: number, min: number, max: numb
   return value;
 }
 
+/**
+ * TRUST_PROXY is a hop count, never a boolean: trusting every proxy lets a client spoof its address through
+ * X-Forwarded-For and evade per-IP rate limits. Cloud Run has one trusted hop in front of the service.
+ */
+function hopCount(env: Env, environment: Environment): number {
+  const raw = optional(env, 'TRUST_PROXY');
+  if (raw === null) {
+    // Production must state its proxy topology: no default can be right for every deployment.
+    if (environment === 'production') {
+      throw new ConfigError('TRUST_PROXY is required in production: set it to the number of trusted proxy hops in front of the service (1 on Cloud Run)');
+    }
+    return 0;
+  }
+  if (!/^\d{1,2}$/.test(raw) || Number(raw) > 10) {
+    throw new ConfigError('TRUST_PROXY must be a hop count: an integer from 0 to 10 (the number of proxies in front of MARS), not true/false');
+  }
+  return Number(raw);
+}
+
 export function loadConfig(env: Env): Config {
-  const environment = (optional(env, 'NODE_ENV') ?? 'development') as Environment;
+  // Fail closed: an unset NODE_ENV must never quietly select development behaviour (D-18).
+  const environment = required(env, 'NODE_ENV') as Environment;
   if (!['development', 'test', 'production'].includes(environment)) throw new ConfigError(`NODE_ENV must be development, test or production`);
 
-  const mode = optional(env, 'AUTH_MODE') ?? (environment === 'production' ? 'oidc' : 'dev');
+  // OIDC everywhere unless dev sign-in is asked for explicitly; it is still refused in production (D-18).
+  const mode = optional(env, 'AUTH_MODE') ?? 'oidc';
   let auth: AuthConfig;
   if (mode === 'dev') {
     // D-18: the local token issuer exists only outside production.
@@ -90,6 +112,6 @@ export function loadConfig(env: Env): Config {
     webDistDir: optional(env, 'WEB_DIST_DIR'),
     sentryDsn: optional(env, 'SENTRY_DSN'),
     release: optional(env, 'RELEASE') ?? 'local',
-    trustProxy: (optional(env, 'TRUST_PROXY') ?? (environment === 'production' ? 'true' : 'false')) === 'true',
+    trustProxy: hopCount(env, environment),
   };
 }

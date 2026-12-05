@@ -6,6 +6,8 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
+import Fastify from 'fastify';
+import { trustProxyOption } from '../src/app.ts';
 import { ConfigError, loadConfig } from '../src/config.ts';
 import { AuthError, createOidcVerifier } from '../src/auth/verifier.ts';
 import { migrate, pendingMigrations } from '../src/db/migrate.ts';
@@ -24,13 +26,61 @@ describe('configuration (D-18)', () => {
       OIDC_ISSUER: 'https://id.example.com/',
       OIDC_AUDIENCE: 'https://api.example.com',
       OIDC_CLIENT_ID: 'spa',
+      TRUST_PROXY: '1',
     });
     assert.equal(config.auth.mode, 'oidc');
-    assert.equal(config.trustProxy, true);
+    assert.equal(config.trustProxy, 1);
+  });
+
+  it('requires TRUST_PROXY in production: no default proxy topology', () => {
+    const production = { NODE_ENV: 'production', DATABASE_URL: 'postgres://x', OIDC_ISSUER: 'https://id.example.com/', OIDC_AUDIENCE: 'https://api.example.com', OIDC_CLIENT_ID: 'spa' };
+    assert.throws(
+      () => loadConfig(production),
+      (e: unknown) => e instanceof ConfigError && /TRUST_PROXY is required in production/.test(e.message) && /number of trusted proxy hops/.test(e.message) && /1 on Cloud Run/.test(e.message),
+    );
+    assert.equal(loadConfig({ ...production, TRUST_PROXY: '0' }).trustProxy, 0, 'an explicit 0 is allowed');
   });
 
   it('requires DATABASE_URL', () => {
-    assert.throws(() => loadConfig({ NODE_ENV: 'test' }), /DATABASE_URL/);
+    assert.throws(() => loadConfig({ NODE_ENV: 'test', AUTH_MODE: 'dev' }), /DATABASE_URL/);
+  });
+
+  it('requires NODE_ENV and never defaults to development (fail closed)', () => {
+    assert.throws(() => loadConfig({ AUTH_MODE: 'dev', DATABASE_URL: 'postgres://x' }), (e: unknown) => e instanceof ConfigError && /NODE_ENV/.test(e.message));
+  });
+
+  it('defaults to OIDC outside production too: dev sign-in needs an explicit AUTH_MODE=dev', () => {
+    assert.throws(() => loadConfig({ NODE_ENV: 'development', DATABASE_URL: 'postgres://x' }), /OIDC_ISSUER/);
+    assert.equal(loadConfig({ NODE_ENV: 'development', AUTH_MODE: 'dev', DATABASE_URL: 'postgres://x' }).auth.mode, 'dev');
+  });
+
+  it('parses TRUST_PROXY as a hop count, defaulting to 0 outside production', () => {
+    const base = { NODE_ENV: 'development', AUTH_MODE: 'dev', DATABASE_URL: 'postgres://x' };
+    assert.equal(loadConfig(base).trustProxy, 0);
+    assert.equal(loadConfig({ ...base, TRUST_PROXY: '0' }).trustProxy, 0);
+    assert.equal(loadConfig({ ...base, TRUST_PROXY: '2' }).trustProxy, 2);
+    assert.equal(loadConfig({ ...base, TRUST_PROXY: '10' }).trustProxy, 10);
+  });
+
+  it('resolves the client address by hop count: forged X-Forwarded-For entries are ignored (audit §4G)', async () => {
+    const ipWith = async (hops: number, forwardedFor: string) => {
+      const app = Fastify({ trustProxy: trustProxyOption(hops) });
+      app.get('/ip', async (request) => ({ ip: request.ip }));
+      const response = await app.inject({ method: 'GET', url: '/ip', remoteAddress: '10.0.0.1', headers: { 'x-forwarded-for': forwardedFor } });
+      await app.close();
+      return (response.json() as { ip: string }).ip;
+    };
+    // The client forged "6.6.6.6"; our one proxy (the socket peer 10.0.0.1) appended the real client 203.0.113.7.
+    assert.equal(await ipWith(0, '6.6.6.6, 203.0.113.7'), '10.0.0.1', '0 hops: the socket peer, headers ignored');
+    assert.equal(await ipWith(1, '6.6.6.6, 203.0.113.7'), '203.0.113.7', '1 hop: the entry our proxy appended');
+    assert.equal(await ipWith(2, '6.6.6.6, 203.0.113.7'), '6.6.6.6', '2 hops trusts one entry more');
+  });
+
+  it("rejects booleans, negatives and out-of-range TRUST_PROXY values with a hop-count message", () => {
+    const base = { NODE_ENV: 'development', AUTH_MODE: 'dev', DATABASE_URL: 'postgres://x' };
+    for (const value of ['true', 'false', '-1', '11', '1.5']) {
+      assert.throws(() => loadConfig({ ...base, TRUST_PROXY: value }), (e: unknown) => e instanceof ConfigError && /hop count/.test(e.message), value);
+    }
   });
 });
 

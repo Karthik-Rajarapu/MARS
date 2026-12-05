@@ -16,8 +16,9 @@
 
 | Variable | Staging / production value | Secret? |
 |---|---|---|
-| `NODE_ENV` | `production` | no |
-| `AUTH_MODE` | `oidc` (the server refuses `dev` in production) | no |
+| `NODE_ENV` | `production`. **Required**: the server refuses to start without it and never assumes `development` | no |
+| `AUTH_MODE` | `oidc`, the default in every environment. Development sign-in needs an explicit `AUTH_MODE=dev`, which the server refuses in production | no |
+| `TRUST_PROXY` | `1` on Cloud Run. **Required in production** (the server refuses to start without it): the number of reverse-proxy hops in front of the service whose `X-Forwarded-For` entries are trusted. An integer from 0 to 10; `true`/`false` are rejected. Default `0` outside production. The client address behind Cloud Run's front end is unverified until the first staging deployment (§5) | no |
 | `DATABASE_URL` | `postgres://mars_app:<password>@/mars?host=/cloudsql/<PROJECT>:<REGION>:mars-db` | **yes** (Secret Manager) |
 | `DB_POOL_MAX` | `5` | no |
 | `OIDC_ISSUER` | the provider's issuer URL (https) | no |
@@ -82,7 +83,7 @@ gcloud run jobs execute mars-ingest --region=$REGION --wait
 gcloud run deploy mars --image=$IMAGE --region=$REGION --service-account=$SA \
   --set-cloudsql-instances=$PROJECT:$REGION:mars-db \
   --set-secrets=DATABASE_URL=mars-database-url:latest \
-  --set-env-vars=NODE_ENV=production,AUTH_MODE=oidc,DB_POOL_MAX=5,RELEASE=$SHA,OIDC_ISSUER=...,OIDC_AUDIENCE=...,OIDC_CLIENT_ID=... \
+  --set-env-vars=NODE_ENV=production,AUTH_MODE=oidc,TRUST_PROXY=1,DB_POOL_MAX=5,RELEASE=$SHA,OIDC_ISSUER=...,OIDC_AUDIENCE=...,OIDC_CLIENT_ID=... \
   --max-instances=4 --min-instances=0 --allow-unauthenticated \
   --startup-probe=httpGet.path=/readyz --liveness-probe=httpGet.path=/healthz
 ```
@@ -123,5 +124,7 @@ DATABASE_URL=postgres://... npm run ingest -w apps/api
 NODE_ENV=development AUTH_MODE=dev DATABASE_URL=postgres://... WEB_DIST_DIR=../web/dist npm start -w apps/api
 # open http://localhost:8080 and sign in with any development name
 ```
+
+`NODE_ENV` is required and `AUTH_MODE` defaults to `oidc` everywhere, so both must be set for local development. This also applies to `npm run dev -w apps/api` (the source with `--watch`): prefix it with the same `NODE_ENV=development AUTH_MODE=dev DATABASE_URL=...` variables.
 
 Tests need no local database: `npm test -w apps/api` starts an embedded PostgreSQL server (real server binaries) unless `MARS_TEST_PG_URL` points to one. On Windows the embedded server needs the Microsoft Visual C++ 2015–2022 x64 runtime (`vcruntime140_1.dll`).
