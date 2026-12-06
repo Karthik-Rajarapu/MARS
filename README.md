@@ -70,4 +70,4 @@ This is a release candidate, **not a launched product**.
 
 ## Running locally
 
-See [docs/DEPLOYMENT.md §8](docs/DEPLOYMENT.md). In short: `npm ci && npm run check`. Then point `DATABASE_URL` at a PostgreSQL database, run `npm run migrate -w apps/api` and `npm run ingest -w apps/api`, and start the API in dev mode.
+See [docs/DEPLOYMENT.md §8](docs/DEPLOYMENT.md). In short: `npm ci && npm run check`. Then point `DATABASE_URL` at a PostgreSQL database, run `npm run migrate -w apps/api` and `npm run ingest -w apps/api`, and start the API in dev mode with `NODE_ENV=development AUTH_MODE=dev` set explicitly (both are required; the server never assumes development or dev sign-in).

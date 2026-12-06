@@ -107,6 +107,8 @@ export const NextAction = Type.Object({
   kind: Type.Union([
     Type.Literal('start_journey'),
     Type.Literal('take_primary_quiz'),
+    // Today's primary quiz scored below 35%: no retry is offered (D-27 §2); it becomes backlog at midnight (DEBT-01).
+    Type.Literal('required_not_cleared'),
     Type.Literal('clear_debt'),
     Type.Literal('log_learning'),
   ]),
@@ -151,6 +153,7 @@ export const Dashboard = Type.Object({
   debt: Type.Object({ outstanding: Type.Integer(), locked: Type.Boolean(), items: Type.Array(Type.Object({ requiredOn: LocalDateString, dueCount: Type.Integer() })) }),
   readiness: ReadinessView,
   units: Type.Array(UnitView),
+  /** The first review strictly after today (overdue or due-today units are carried forward, never shown here). */
   nextReviewOn: Type.Union([Type.Null(), LocalDateString]),
 });
 export type Dashboard = Static<typeof Dashboard>;

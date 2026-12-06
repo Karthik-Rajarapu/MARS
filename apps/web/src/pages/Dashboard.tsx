@@ -38,6 +38,7 @@ export function DashboardPage() {
           {data.journey.examName} · exam on {shortDate(data.journey.attemptOn)} · today is {shortDate(data.today)}
         </p>
         <h1>{nextAction.message}</h1>
+        {data.nextReviewOn !== null && <p>Next review: {shortDate(data.nextReviewOn)}</p>}
         <div className="row">
           {nextAction.kind === 'take_primary_quiz' && (
             <button disabled={busy} onClick={() => void startQuiz('primary')}>
@@ -53,7 +54,8 @@ export function DashboardPage() {
             <span className="warn">New learning logs are paused until a qualifying quiz.</span>
           ) : (
             <Link to="/log">
-              <button className={nextAction.kind === 'log_learning' ? '' : 'secondary'}>Log learning</button>
+              {/* required_not_cleared: no retry is offered today (D-27 §2), so logging stays the primary action. */}
+              <button className={nextAction.kind === 'log_learning' || nextAction.kind === 'required_not_cleared' ? '' : 'secondary'}>Log learning</button>
             </Link>
           )}
         </div>

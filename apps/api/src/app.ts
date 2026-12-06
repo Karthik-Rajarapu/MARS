@@ -40,10 +40,23 @@ export interface AppDeps {
 
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
 
+/**
+ * Fastify's `trustProxy` for a hop count (config TRUST_PROXY). 0 trusts no proxy. A positive count trusts the
+ * `hops` nearest addresses (the socket peer and the X-Forwarded-For entries appended by our own proxies), so the
+ * client address is the entry just before them and anything a client prepends is ignored.
+ *
+ * A function, not the number: Fastify 5.12.8 deliberately treats a numeric trustProxy as "trust nothing", which
+ * behind Cloud Run would key every rate limit on the front end's address. Hop trust is sound only because the
+ * service is reachable solely through that proxy (DEPLOYMENT §2).
+ */
+export function trustProxyOption(hops: number): false | ((address: string, hop: number) => boolean) {
+  return hops === 0 ? false : (_address, hop) => hop < hops;
+}
+
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config } = deps;
   const app = Fastify({
-    trustProxy: config.trustProxy,
+    trustProxy: trustProxyOption(config.trustProxy),
     bodyLimit: 64 * 1024,
     genReqId: (req) => {
       const incoming = req.headers['x-request-id'];
