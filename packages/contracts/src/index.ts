@@ -116,13 +116,31 @@ export const NextAction = Type.Object({
 });
 export type NextAction = Static<typeof NextAction>;
 
+/** A chapter's readiness components (RDY-03, D-04 §3.4), each in [0, 1]. Coverage is on the chapter itself. */
+export const ChapterComponentsView = Type.Object({
+  retention: Type.Number(),
+  mastery: Type.Number(),
+  /** "Quiz accuracy". */
+  accuracy: Type.Number(),
+  /** PYQ Performance; null when no covered topic of the chapter has official PYQs in the bank (Q-36), never 0%. */
+  pyq: Type.Union([Type.Null(), Type.Number()]),
+  /** Exam-level performance; null when no covered topic of the chapter has L3/L4 questions in the bank (Q-36), never 0%. */
+  examLevel: Type.Union([Type.Null(), Type.Number()]),
+});
+export type ChapterComponentsView = Static<typeof ChapterComponentsView>;
+
 export const ChapterReadinessView = Type.Object({
   chapterId: Type.String(),
   title: Type.String(),
   readiness: Type.Number(),
   coverage: Type.Number(),
   mainWeakness: Type.Union([Type.Null(), Type.String()]),
+  /** The core's flag (coverage > 0); false is shown as "not yet assessed", never 0% (RDY-03, D-04 §3.5, DESIGN §4). */
+  assessed: Type.Boolean(),
+  /** The chapter's visible components (RDY-03, DESIGN §2); null exactly when the chapter is not assessed. */
+  components: Type.Union([Type.Null(), ChapterComponentsView]),
 });
+export type ChapterReadinessView = Static<typeof ChapterReadinessView>;
 
 export const ReadinessView = Type.Union([
   Type.Object({ status: Type.Literal('not_yet_assessed') }),

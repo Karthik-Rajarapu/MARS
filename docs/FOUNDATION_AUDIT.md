@@ -244,11 +244,20 @@ The existing core already behaved this way. Tests that enforce it: re-entry with
 
 Q-34 is enforced in the application layer (`apps/api/src/services/engine.ts`, `commands.ts`); the core already behaved as decided for a debt item that is no longer outstanding (`core/test/debt.test.ts`). The core still rejects a debt-clearing attempt that names no item (A-15, unchanged): the application validates the stored target (`validTarget`) and, when there is none, leaves the debt state unchanged without calling the debt module, since such an attempt could clear or unlock nothing. Live processing and replay share this code. Tests: the five late-submission and invalid-target cases in `apps/api/test/debt.test.ts` ("the local day boundary").
 
+### Resolved (2026-12-06; raised by P1-2, readiness components visible to students, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-36 | RDY-03 and DESIGN §2 require every chapter to show its components. How is a component shown when it is **structurally unavailable**, that is, its weight is 0 because the bank has no official PYQs (P) or no exam-level L3/L4 questions (X) for the chapter's assessed topics (D-04 §3.3)? The core scores it 0, and with the first-release content (D-27: L1–L2 practice only) this holds for P and X in every chapter. | **Shown as no value, never as 0%.** A chapter's P (or X) is unavailable when **every covered topic** of the chapter has a weight of 0 for that component in the stored snapshot (`componentWeights`). The API then returns `null` for it, and the web shows the label **"No PYQs yet"** or **"No exam-level questions yet"** with no number. Showing 0% would display a number that implies more than it means (DESIGN §3): missing content would read as a weak student, although D-04 §3.3 separates "no evidence yet" from "unavailable" and redistributes the weight. A chapter that is not assessed shows "Not yet assessed" and no percentage (DESIGN §4, D-04 §3.5). `RDY_PYQ_UNAVAILABLE` and `RDY_EXAM_LEVEL_UNAVAILABLE` stay internal (D-04 §9) and are filtered from every client response. No formula, core rule or stored value changes; the decision is applied when the API reads the snapshot. |
+
+Q-36 is enforced in `apps/api/src/services/readiness-view.ts` (used by the dashboard and the quiz result) and rendered by `apps/web/src/readiness.ts`. Tests: `apps/api/test/readiness-view.test.ts` and `apps/web/src/readiness.test.ts`.
+
 ### Open
 
 | ID | Type | Question | Current core behavior |
 |---|---|---|---|
 | Q-32 (Q-C, P2) | Gap (TECHNICAL_ARCHITECTURE §3.4) | Full reason-code emission policy: which codes each result must emit, on which events, and with which values. | Each module emits the codes its record lists (D-01…D-05 §9). The scoring and debt modules (CMP, DEBT) have no specified reason codes, so they report structured outcomes and transitions without codes. Deferred as P2. It does not block P0/P1 work. |
+| Q-37 | Gap (D-04 §3.4, Q-36; waits for D-10) | Once official PYQs or exam-level questions exist, a chapter can mix covered topics where P (or X) is available with covered topics where it is not. The displayed chapter component is the ω-weighted mean over **all** covered topics (D-04 §3.4), so the zeros of topics without that content pull it down: missing content again reads as weakness, which D-04 §3.3 rules out for the score itself. | The chapter component averages those zeros in, and the API shows it as a number because at least one covered topic has the content (Q-36 returns `null` only when none does). Not reachable with the first-release content, where no topic has P or X. To be decided with PYQ content (D-10), before such content is ingested. |
 
 The original wording of Q-10–Q-13 is preserved below for traceability.
 
