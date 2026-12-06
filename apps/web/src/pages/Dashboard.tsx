@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Dashboard, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { masteryName, percent, shortDate } from '../format.ts';
+import { chapterDisplay } from '../readiness.ts';
 
 /** DASH-01: the next action first, then readiness, then retention and mastery, then revision state. */
 export function DashboardPage() {
@@ -79,14 +80,32 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {readiness.chapters.map((c) => (
-                  <tr key={c.chapterId}>
-                    <td>{c.title}</td>
-                    <td>{c.coverage > 0 ? percent(c.readiness) : 'Not yet assessed'}</td>
-                    <td>{percent(c.coverage)}</td>
-                    <td>{c.mainWeakness ?? '—'}</td>
-                  </tr>
-                ))}
+                {readiness.chapters.map((c) => {
+                  // RDY-03, DESIGN §2: the server says whether a chapter is assessed; its components show beneath it.
+                  const view = chapterDisplay(c);
+                  return view.assessed ? (
+                    <Fragment key={c.chapterId}>
+                      <tr>
+                        <td>{c.title}</td>
+                        <td>{view.readiness}</td>
+                        <td>{view.coverage}</td>
+                        <td>{c.mainWeakness ?? '—'}</td>
+                      </tr>
+                      <tr>
+                        <td></td>
+                        <td colSpan={3} className="muted">
+                          {view.components.map((x) => `${x.label} ${x.value}`).join(' · ')}
+                        </td>
+                      </tr>
+                    </Fragment>
+                  ) : (
+                    <tr key={c.chapterId}>
+                      <td>{c.title}</td>
+                      <td colSpan={2}>{view.text}</td>
+                      <td>—</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </>
