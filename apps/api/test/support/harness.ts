@@ -72,10 +72,11 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function createTestApp(options: { clock?: TestClock; database?: TestDatabase; deps?: Partial<AppDeps> } = {}): Promise<TestApp> {
+/** `env` adds or overrides environment variables for loadConfig (e.g. DEMO_CLOCK). */
+export async function createTestApp(options: { clock?: TestClock; database?: TestDatabase; deps?: Partial<AppDeps>; env?: Readonly<Record<string, string>> } = {}): Promise<TestApp> {
   const database = options.database ?? (await createTestDatabase());
   const clock = options.clock ?? new TestClock('2026-10-01T09:00:00Z');
-  const config = loadConfig({ NODE_ENV: 'test', AUTH_MODE: 'dev', DATABASE_URL: database.url });
+  const config = loadConfig({ NODE_ENV: 'test', AUTH_MODE: 'dev', DATABASE_URL: database.url, ...options.env });
   const verifier = await createDevVerifier();
   const app = await buildApp({ config, database: database.handle, verifier, clock: clock.now, ...options.deps });
   await app.ready();

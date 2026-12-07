@@ -27,7 +27,13 @@ export type DevTokenBody = Static<typeof DevTokenBody>;
 export const DevTokenResponse = Type.Object({ accessToken: Type.String() });
 export type DevTokenResponse = Static<typeof DevTokenResponse>;
 
-export const RegisterBody = Type.Object({ timezone: Type.String({ minLength: 1, maxLength: 64 }) }, closed);
+/** Dev-only demo clock (DEMO_CLOCK=enabled, AUTH_MODE=dev, never production): whole days forward only. */
+export const DemoClockAdvanceBody = Type.Object({ days: Type.Integer({ minimum: 1, maximum: 30 }) }, closed);
+export type DemoClockAdvanceBody = Static<typeof DemoClockAdvanceBody>;
+export const DemoClockAdvanceResponse = Type.Object({ now: Type.String(), today: LocalDateString });
+export type DemoClockAdvanceResponse = Static<typeof DemoClockAdvanceResponse>;
+
+export const RegisterBody =Type.Object({ timezone: Type.String({ minLength: 1, maxLength: 64 }) }, closed);
 export type RegisterBody = Static<typeof RegisterBody>;
 
 export const JourneySummary = Type.Object({

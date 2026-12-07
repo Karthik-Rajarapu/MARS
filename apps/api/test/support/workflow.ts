@@ -22,8 +22,8 @@ export function middayOf(dayOffset: number): string {
   return new Date(Date.parse('2026-10-01T09:00:00Z') + dayOffset * 86_400_000).toISOString();
 }
 
-export async function setup(options: { database?: TestDatabase; deps?: Partial<AppDeps>; clock?: TestClock } = {}): Promise<TestApp> {
-  const t = await createTestApp({ clock: options.clock ?? new TestClock(middayOf(0)), ...(options.database ? { database: options.database } : {}), ...(options.deps ? { deps: options.deps } : {}) });
+export async function setup(options: { database?: TestDatabase; deps?: Partial<AppDeps>; clock?: TestClock; env?: Readonly<Record<string, string>> } = {}): Promise<TestApp> {
+  const t = await createTestApp({ clock: options.clock ?? new TestClock(middayOf(0)), ...(options.database ? { database: options.database } : {}), ...(options.deps ? { deps: options.deps } : {}), ...(options.env ? { env: options.env } : {}) });
   if (options.database === undefined) await ingestFixture(t.database.handle.db, FIXTURE);
   return t;
 }

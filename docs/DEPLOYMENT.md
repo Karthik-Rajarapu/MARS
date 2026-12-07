@@ -19,6 +19,7 @@
 | `NODE_ENV` | `production`. **Required**: the server refuses to start without it and never assumes `development` | no |
 | `AUTH_MODE` | `oidc`, the default in every environment. Development sign-in needs an explicit `AUTH_MODE=dev`, which the server refuses in production | no |
 | `TRUST_PROXY` | `1` on Cloud Run. **Required in production** (the server refuses to start without it): the number of reverse-proxy hops in front of the service whose `X-Forwarded-For` entries are trusted. An integer from 0 to 10; `true`/`false` are rejected. Default `0` outside production. The client address behind Cloud Run's front end is unverified until the first staging deployment (§5) | no |
+| `DEMO_CLOCK` | **Never set.** Dev-only demo clock (§8): the server refuses to start with `DEMO_CLOCK=enabled` when `NODE_ENV=production` or without `AUTH_MODE=dev`, and refuses any value other than `enabled` | no |
 | `DATABASE_URL` | `postgres://mars_app:<password>@/mars?host=/cloudsql/<PROJECT>:<REGION>:mars-db` | **yes** (Secret Manager) |
 | `DB_POOL_MAX` | `5` | no |
 | `OIDC_ISSUER` | the provider's issuer URL (https) | no |
@@ -126,5 +127,7 @@ NODE_ENV=development AUTH_MODE=dev DATABASE_URL=postgres://... WEB_DIST_DIR=../w
 ```
 
 `NODE_ENV` is required and `AUTH_MODE` defaults to `oidc` everywhere, so both must be set for local development. This also applies to `npm run dev -w apps/api` (the source with `--watch`): prefix it with the same `NODE_ENV=development AUTH_MODE=dev DATABASE_URL=...` variables.
+
+**Demo clock (stage demos only).** With `NODE_ENV=development AUTH_MODE=dev DEMO_CLOCK=enabled`, a signed-in, registered student can call `POST /api/dev/clock/advance` with `{"days": n}` (an integer from 1 to 30). It moves the server's clock forward by n whole days of 24 hours (the UTC time of day is kept) and returns `{ "now", "today" }`, with `today` as the student's local date (A-01). The next request opens and closes local days through the day ledger as usual (DEBT-01). It writes nothing: stored facts keep their timestamps. Without all three settings the route does not exist (404). Token expiry and database `created_at` columns keep real time. The offset is held in memory: **a restart resets it**, and a journey whose days were already closed then fails with "dates never move backwards" until the same number of days is advanced again. Use a throwaway database for demos.
 
 Tests need no local database: `npm test -w apps/api` starts an embedded PostgreSQL server (real server binaries) unless `MARS_TEST_PG_URL` points to one. On Windows the embedded server needs the Microsoft Visual C++ 2015–2022 x64 runtime (`vcruntime140_1.dll`).
