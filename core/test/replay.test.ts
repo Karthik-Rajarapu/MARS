@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyLuEvidence, reenterRetentionCycle, type LuState } from '../src/evidence/evidence.ts';
 import { createMasteryState } from '../src/mastery/mastery.ts';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import { createRetentionState } from '../src/retention/retention.ts';
 import { createRevisionSchedule } from '../src/scheduling/interval.ts';
 import { daysBetween, type LocalDate } from '../src/time/local-date.ts';

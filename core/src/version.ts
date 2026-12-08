@@ -15,5 +15,7 @@
  * - 1.0.0 (2026-10-11): first versioned engine. D-01…D-05 (Milestones 1A–1D) plus post-milestone
  *   hardening: D-23 exit transition and re-entry, persisted I_sched, CMP scoring, revision debt and
  *   runtime date validation.
+ * - 1.1.0 (2026-12-08): D-03 rule A4 removed (audit Q-43). L3 and L4 no longer need correct answers on
+ *   two distinct days; `MAS_NEEDS_SECOND_DAY` is no longer emitted. Parameter set v2.
  */
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';

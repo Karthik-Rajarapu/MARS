@@ -19,7 +19,7 @@ import {
   createRevisionSchedule,
   daysBetween,
   ENGINE_VERSION,
-  PARAMETER_SET_V1,
+  PARAMETER_SET_V2,
   parseLocalDate,
   requiredAssessmentFor,
   scoreAttempt,
@@ -37,7 +37,7 @@ import {
 } from '@mars/core';
 import type { Catalog } from './catalog.ts';
 
-export const PARAMS = PARAMETER_SET_V1;
+export const PARAMS = PARAMETER_SET_V2;
 
 export interface LedgerDay {
   readonly required: readonly string[] | null;

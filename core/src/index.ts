@@ -17,7 +17,7 @@ export {
   type LocalDate,
 } from './time/local-date.ts';
 export {
-  PARAMETER_SET_V1,
+  PARAMETER_SET_V2,
   type AssessmentParameters,
   type DebtParameters,
   type ImportanceParameters,

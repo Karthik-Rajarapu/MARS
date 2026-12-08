@@ -6,6 +6,10 @@
  * Values: D-01 §13 (retention), D-02 §13 (intervals), D-03 §13 (mastery), D-04 §13 (readiness),
  * D-05 §13 (importance). All are provisional until
  * calibrated (D-01 §14); changing any value is a new version.
+ *
+ * History:
+ * - v1: the first set.
+ * - v2 (2026-12-08): `mastery.examLevelDistinctDays` removed with D-03 rule A4 (audit Q-43).
  */
 
 export interface RetentionParameters {
@@ -71,8 +75,6 @@ export interface MasteryParameters {
   readonly windowSize: number;
   /** N_MIN for L1..L4 (A1). */
   readonly minWeightedEvidence: readonly [number, number, number, number];
-  /** Distinct days with a correct answer required at exam levels L3/L4 (A4). */
-  readonly examLevelDistinctDays: number;
   /** SRC_EXAM_EQUIV: weight of a trusted exam-equivalent question at L3/L4. */
   readonly examEquivalentWeight: number;
   /** BASELINE_EVIDENCE_WEIGHT (BASE-02). */
@@ -124,9 +126,9 @@ export interface ParameterSet {
   readonly readiness: ReadinessParameters;
 }
 
-/** The V1 parameter set (D-01 §13, D-02 §13). */
-export const PARAMETER_SET_V1: ParameterSet = {
-  version: 'v1',
+/** The current parameter set (D-01…D-05 §13). v2: no distinct-days parameter (Q-43). */
+export const PARAMETER_SET_V2: ParameterSet = {
+  version: 'v2',
   // TECHNICAL_ARCHITECTURE §3 registry: QUALIFYING_SCORE (CMP-02), DEBT_LOCK_THRESHOLD (DEBT-04).
   assessment: { qualifyingScore: 0.35 },
   debt: { lockThreshold: 3 },
@@ -160,7 +162,6 @@ export const PARAMETER_SET_V1: ParameterSet = {
     regressThreshold: 0.5,
     windowSize: 6,
     minWeightedEvidence: [2, 2, 3, 3],
-    examLevelDistinctDays: 2,
     examEquivalentWeight: 0.8,
     baselineEvidenceWeight: 0.5,
   },

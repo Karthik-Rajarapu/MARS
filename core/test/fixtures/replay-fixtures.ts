@@ -86,7 +86,7 @@ const CAPPED_CEILING_STEP_UP = ['SCH_INTERVAL_CAPPED', ...CEILING_STEP_UP];
 /**
  * Fixture 1 — the perfect student (D-02 Example 2, D-03 §3.5): 4/4 at every review, one level per event.
  * H triples on every on-time review (p = 1, B = 1, G = 3): H = 3ⁿ·H0. Calibration ceilings give Days 3, 7, 21.
- * Day 21: L4 cleared (V = 4, acc 5/6, days {7, 21}) and E2/E3 hold → exit, with **no due date** (F1).
+ * Day 21: L4 cleared (V = 4, acc 5/6) and E2/E3 hold → exit, with **no due date** (F1).
  */
 const PERFECT_TO_EXIT: readonly ReplayStep[] = [
   {
@@ -117,7 +117,7 @@ const PERFECT_TO_EXIT: readonly ReplayStep[] = [
   },
   {
     op: 'assess',
-    label: 'Day 7: L3 attained (V = 4, acc 5/6, days {3, 7}); I = 23 capped at the Day-21 checkpoint',
+    label: 'Day 7: L3 attained (V = 4, acc 5/6); I = 23 capped at the Day-21 checkpoint',
     onDay: 7,
     kind: 'primary_recommended',
     responses: [r(3, true), r(3, true), r(4, true), r(4, true)],
@@ -130,7 +130,7 @@ const PERFECT_TO_EXIT: readonly ReplayStep[] = [
   },
   {
     op: 'assess',
-    label: 'Day 21: L4 cleared (V = 4, acc 5/6, days {7, 21}) and EXIT-01 met → exited, no due date (F1 regression)',
+    label: 'Day 21: L4 cleared (V = 4, acc 5/6) and EXIT-01 met → exited, no due date (F1 regression)',
     onDay: 21,
     kind: 'primary_recommended',
     responses: [r(3, true), r(3, true), r(4, true), r(4, true)],
@@ -336,7 +336,7 @@ const REENTRY_AFTER_EXIT: readonly ReplayStep[] = [
 ];
 
 export const REPLAY_FIXTURES: readonly ReplayFixture[] = [
-  { name: 'perfect student to L4 exit (D-02 Ex. 2, D-03 §3.5, F1)', engineVersion: '1.0.0', parameterSetVersion: 'v1', steps: PERFECT_TO_EXIT },
-  { name: 'failed review: ladder reset, window regression, recovery', engineVersion: '1.0.0', parameterSetVersion: 'v1', steps: FAILED_REVIEW_AND_RECOVERY },
-  { name: 'exit, frozen, weak manual revision, re-entry, second-cycle exit (Q-29)', engineVersion: '1.0.0', parameterSetVersion: 'v1', steps: REENTRY_AFTER_EXIT },
+  { name: 'perfect student to L4 exit (D-02 Ex. 2, D-03 §3.5, F1)', engineVersion: '1.1.0', parameterSetVersion: 'v2', steps: PERFECT_TO_EXIT },
+  { name: 'failed review: ladder reset, window regression, recovery', engineVersion: '1.1.0', parameterSetVersion: 'v2', steps: FAILED_REVIEW_AND_RECOVERY },
+  { name: 'exit, frozen, weak manual revision, re-entry, second-cycle exit (Q-29)', engineVersion: '1.1.0', parameterSetVersion: 'v2', steps: REENTRY_AFTER_EXIT },
 ];

@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { InvalidCatalogError, InvalidInputError } from '../src/errors.ts';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import { computeImportance, type ImportanceResult, type OfficialFigure } from '../src/importance/importance.ts';
 import { applyMasteryEvidence, createMasteryState, type MasteryLevel, type MasteryState } from '../src/mastery/mastery.ts';
 import { applyRetentionEvidence, createRetentionState, type RetentionState } from '../src/retention/retention.ts';
@@ -23,6 +23,7 @@ import {
   type TopicBankAvailability,
 } from '../src/readiness/readiness.ts';
 import { parseLocalDate } from '../src/time/local-date.ts';
+import { ENGINE_VERSION } from '../src/version.ts';
 import { ANCHOR, assertClose, day } from './support.ts';
 
 const RP = P.readiness;
@@ -389,11 +390,11 @@ describe('D-04 §3.6 update protocol and snapshots', () => {
     assert.deepEqual(syllabus.touchedChapterIds, ['c1', 'c2']);
     const model = computeReadinessSnapshot(
       { importance: imp, bank: fullBank(imp), lus: [], responses: [resp('a', true), resp('b', false)], trigger: { kind: 'model_version_change' }, previous },
-      { ...P, version: 'v2' },
+      { ...P, version: 'test-next' },
     );
     assert.deepEqual(model.touchedChapterIds, ['c1', 'c2']);
-    assert.ok(model.reasons.some((r) => r.code === 'RDY_MODEL_VERSION_RECOMPUTE' && r.subject === 'v1@1.0.0→v2@1.0.0'));
-    assert.ok(model.chapters.every((c) => c.parameterSetVersion === 'v2'));
+    assert.ok(model.reasons.some((r) => r.code === 'RDY_MODEL_VERSION_RECOMPUTE' && r.subject === `${P.version}@${ENGINE_VERSION}→test-next@${ENGINE_VERSION}`));
+    assert.ok(model.chapters.every((c) => c.parameterSetVersion === 'test-next'));
   });
 
   it('decision D: new importance is used at the next assessment with RDY_IMPORTANCE_UPDATED; untouched values stay', () => {

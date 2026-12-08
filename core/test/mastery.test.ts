@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { InvalidInputError } from '../src/errors.ts';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import type { AttemptKind } from '../src/retention/retention.ts';
 import {
   applyMasteryEvidence,
@@ -160,10 +160,11 @@ describe('D-03 §10 worked examples', () => {
       assert.ok(codes(u).includes('MAS_NEEDS_MORE_EVIDENCE'));
     });
 
-    it('three correct in one session: V = 3, acc 0.80, but one day → fails A4', () => {
+    it('Q-43: three correct in one session: V = 3, acc 0.80 → L4 cleared without a second day, but no exit before Day 21 (E2)', () => {
       const u = applied(apply(l3, 5, rs(4, 3)));
-      assert.equal(u.state.level, 3);
-      assert.deepEqual(codes(u), ['MAS_NEEDS_SECOND_DAY']);
+      assert.equal(u.state.level, 4);
+      assert.equal(u.exited, false);
+      assert.deepEqual(codes(u), ['MAS_LEVEL_ATTAINED', 'MAS_L4_CLEARED', 'MAS_EXIT_WAITING_DAY21']);
     });
 
     it('2 of 3 over two days: acc 0.60 → not cleared; 4 of 5: acc 0.714 → cleared, exit waits for Day 21', () => {
@@ -194,7 +195,6 @@ describe('D-03 §10 worked examples', () => {
       const stats = levelWindowStats(d22.state.windows[4]);
       assertClose(stats.weightedEvidence, 3.4);
       assertClose(stats.smoothedAccuracy, 4.4 / 5.4);
-      assert.equal(stats.correctDays, 2);
       assert.equal(d22.state.level, 4);
       assert.equal(d22.exited, true);
     });
@@ -273,7 +273,7 @@ describe('D-03 §10 worked examples', () => {
     const u = applied(apply(s, 9, [r(2, false), r(3, true)]));
     assertClose(levelWindowStats(u.state.windows[2]).smoothedAccuracy, 3 / 7);
     const l3 = levelWindowStats(u.state.windows[3]);
-    assert.ok(l3.weightedEvidence >= 3 && l3.smoothedAccuracy >= 0.7 && l3.correctDays >= 2);
+    assert.ok(l3.weightedEvidence >= 3 && l3.smoothedAccuracy >= 0.7);
     assert.equal(u.state.level, 1);
     assert.deepEqual(codes(u), ['MAS_REGRESSED']);
   });
@@ -460,4 +460,28 @@ describe('D-03 invalid inputs', () => {
       assert.throws(fn, InvalidInputError);
     });
   }
+});
+
+describe('Q-43: no distinct-days condition at L3/L4 (D-03 A4 removed)', () => {
+  it('Q-43 MAS-02 A1: L3 is reached in one quiz with N_MIN first-time L3 answers, no second day needed', () => {
+    const [, , nMinL3] = M.minWeightedEvidence;
+    const l2 = stateAt(2, {}, 3);
+    const short = applied(apply(l2, 7, rs(3, nMinL3 - 1)));
+    assert.equal(short.state.level, 2, 'one answer short of N_MIN does not attain L3');
+    assert.ok(codes(short).includes('MAS_NEEDS_MORE_EVIDENCE'));
+    const u = applied(apply(l2, 7, rs(3, nMinL3)));
+    assert.equal(u.state.level, 3);
+    assert.deepEqual(codes(u), ['MAS_LEVEL_ATTAINED']);
+  });
+
+  it('Q-43 E2 EXIT-01: no exit before Day 21 even when L4 is met early; the Day-21 L4 check then exits', () => {
+    const [, , , nMinL4] = M.minWeightedEvidence;
+    const l3 = stateAt(3, { 3: win([true, 7], [true, 7], [true, 7]) }, 7);
+    const day20 = applied(apply(l3, 20, rs(4, nMinL4)));
+    assert.equal(day20.state.level, 4, 'L4 is met on Day 20');
+    assert.equal(day20.exited, false, 'E2: Day 20 is before the Day-21 minimum');
+    assert.ok(codes(day20).includes('MAS_EXIT_WAITING_DAY21'));
+    const day21 = applied(apply(day20.state, 21, rs(4, 1)));
+    assert.equal(day21.exited, true, 'E3: a successful first-time L4 check on Day 21');
+  });
 });

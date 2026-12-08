@@ -10,7 +10,7 @@ import { applyLuEvidence, reenterRetentionCycle, type LuState } from '../src/evi
 import { computeImportance } from '../src/importance/importance.ts';
 import * as core from '../src/index.ts';
 import { applyMasteryEvidence, createMasteryState } from '../src/mastery/mastery.ts';
-import { PARAMETER_SET_V1, type ParameterSet } from '../src/parameters.ts';
+import { PARAMETER_SET_V2, type ParameterSet } from '../src/parameters.ts';
 import { computeReadinessSnapshot } from '../src/readiness/readiness.ts';
 import { applyRetentionEvidence, createRetentionState } from '../src/retention/retention.ts';
 import {
@@ -23,7 +23,7 @@ import { ENGINE_VERSION } from '../src/version.ts';
 import { ANCHOR, day, withStatus } from './support.ts';
 
 /** A parameter set with its own version label, to show the two versions are different concepts. */
-const P: ParameterSet = { ...PARAMETER_SET_V1, version: 'test-v9' };
+const P: ParameterSet = { ...PARAMETER_SET_V2, version: 'test-v9' };
 
 type Versioned = { readonly parameterSetVersion: string; readonly engineVersion: string };
 
@@ -34,7 +34,7 @@ function assertVersions(result: Versioned, label: string): void {
 
 describe('engine/model version contract (audit F7)', () => {
   it('ENGINE_VERSION is a pinned semantic version, exported from the public entry point', () => {
-    assert.equal(ENGINE_VERSION, '1.0.0', 'changing derived results requires an explicit, reviewed version bump');
+    assert.equal(ENGINE_VERSION, '1.1.0', 'changing derived results requires an explicit, reviewed version bump');
     assert.ok(/^\d+\.\d+\.\d+$/.test(ENGINE_VERSION));
     assert.equal(core.ENGINE_VERSION, ENGINE_VERSION);
   });
@@ -87,14 +87,14 @@ describe('engine/model version contract (audit F7)', () => {
   it('model_version_change explains both versions; untouched chapters keep the versions that computed them', () => {
     const importance = computeImportance(
       { chapters: [{ id: 'c', firstAppearedOn: ANCHOR, officialFigure: null, topics: [{ id: 't', firstAppearedOn: ANCHOR, officialFigure: null }] }], sections: [], papers: [] },
-      PARAMETER_SET_V1,
+      PARAMETER_SET_V2,
     );
     const input = { importance, bank: [{ topicId: 't', hasOfficialPyqs: true, hasExamLevelQuestions: true }], lus: [], responses: [] };
-    const v1 = computeReadinessSnapshot({ ...input, trigger: { kind: 'syllabus_change' }, previous: null }, PARAMETER_SET_V1);
+    const v1 = computeReadinessSnapshot({ ...input, trigger: { kind: 'syllabus_change' }, previous: null }, PARAMETER_SET_V2);
     const v9 = computeReadinessSnapshot({ ...input, trigger: { kind: 'model_version_change' }, previous: v1 }, P);
-    assert.ok(v9.reasons.some((r) => r.code === 'RDY_MODEL_VERSION_RECOMPUTE' && r.subject === `v1@${ENGINE_VERSION}→test-v9@${ENGINE_VERSION}`));
+    assert.ok(v9.reasons.some((r) => r.code === 'RDY_MODEL_VERSION_RECOMPUTE' && r.subject === `${PARAMETER_SET_V2.version}@${ENGINE_VERSION}→test-v9@${ENGINE_VERSION}`));
     const kept = computeReadinessSnapshot({ ...input, trigger: { kind: 'assessment', answeredTopicIds: [], changedLuIds: [] }, previous: v1 }, P);
-    assert.equal(kept.chapters[0]?.parameterSetVersion, 'v1', 'an untouched chapter keeps the record of what computed it');
+    assert.equal(kept.chapters[0]?.parameterSetVersion, PARAMETER_SET_V2.version, 'an untouched chapter keeps the record of what computed it');
     assert.equal(kept.parameterSetVersion, 'test-v9');
   });
 });
