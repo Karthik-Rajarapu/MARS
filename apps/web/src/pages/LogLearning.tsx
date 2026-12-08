@@ -4,6 +4,7 @@ import type { LogLearningResponse, SyllabusView } from '@mars/contracts';
 import { ApiError } from '../api.ts';
 import { useAuth } from '../auth.tsx';
 import { shortDate } from '../format.ts';
+import { pickerUnits, submittableUnitIds, toggleUnit } from '../log-picker.ts';
 
 /** LOG-01: topics from the official syllabus, then a bounded choice of curated learning units (D-25). */
 export function LogLearningPage() {
@@ -27,9 +28,7 @@ export function LogLearningPage() {
   }, [api]);
 
   const toggle = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const topics = syllabus?.chapters.flatMap((c) => c.topics) ?? [];
-  const units = topics.filter((t) => topicIds.includes(t.id)).flatMap((t) => t.learningUnits);
-  const uniqueUnits = units.filter((u, i) => units.findIndex((x) => x.id === u.id) === i);
+  const uniqueUnits = pickerUnits(syllabus, topicIds);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -37,7 +36,7 @@ export function LogLearningPage() {
     try {
       const body = {
         topicIds,
-        learningUnitIds: unitIds.filter((id) => uniqueUnits.some((u) => u.id === id)),
+        learningUnitIds: submittableUnitIds(unitIds, uniqueUnits),
         whatLearned,
         source,
         perceivedDifficulty: difficulty,
@@ -96,10 +95,10 @@ export function LogLearningPage() {
           <fieldset>
             <legend>Which of these did you learn?</legend>
             {uniqueUnits.map((u) => (
-              <label key={u.id}>
-                <input type="checkbox" checked={unitIds.includes(u.id)} onChange={() => setUnitIds(toggle(unitIds, u.id))} />
+              <label key={u.id} className={u.selectable ? undefined : 'muted'}>
+                <input type="checkbox" checked={u.selectable && unitIds.includes(u.id)} onChange={() => setUnitIds(toggleUnit(unitIds, u))} disabled={!u.selectable} />
                 <span>
-                  {u.title} <span className="muted">{u.description}</span>
+                  {u.title} <span className="muted">{u.note === null ? u.description : `(${u.note})`}</span>
                 </span>
               </label>
             ))}
@@ -136,7 +135,7 @@ export function LogLearningPage() {
           <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
         </label>
         <div className="row">
-          <button type="submit" disabled={unitIds.length === 0}>
+          <button type="submit" disabled={submittableUnitIds(unitIds, uniqueUnits).length === 0}>
             Log learning
           </button>
           <Link to="/">Cancel</Link>

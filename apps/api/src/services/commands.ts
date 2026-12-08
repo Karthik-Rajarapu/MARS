@@ -135,7 +135,7 @@ export async function syllabusView(deps: AppDeps, student: Student): Promise<Syl
       topics: c.topics.map((t) => ({
         id: t.id,
         title: t.title,
-        learningUnits: units.filter((u) => u.topicIds.includes(t.id)).map((u) => ({ id: u.id, title: u.title, description: u.description })),
+        learningUnits: units.filter((u) => u.topicIds.includes(t.id)).map((u) => ({ id: u.id, title: u.title, description: u.description, loggable: u.loggable })),
       })),
     })),
   };
@@ -165,6 +165,9 @@ export async function logLearning(ctx: JourneyContext, body: LogLearningBody, id
     const unit = ctx.catalog.units.get(luId);
     if (unit === undefined) throw badRequest('unknown_learning_unit', `Unknown learning unit ${luId}`);
     if (!unit.topicIds.some((t) => body.topicIds.includes(t))) throw badRequest('unit_not_in_topics', `${unit.title} is not part of the selected topics`);
+    // Q-39 (D-25 §2): a unit without L1 questions would start a cycle whose Day-1 review can never be built.
+    // Rejected before anything is written; the message names the unit so the student knows which one to remove.
+    if (!unit.loggable) throw new AppError(422, 'unit_not_loggable', `${unit.title} can't be logged yet: questions coming soon. Remove it and log the rest.`);
   }
 
   const seq = await nextSeq(ctx);
