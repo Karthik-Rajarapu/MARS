@@ -27,7 +27,7 @@ const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,128}$/;
 export function registerJourneyRoutes(api: FastifyInstance, deps: AppDeps): void {
   const app = api.withTypeProvider<TypeBoxTypeProvider>();
   const onRequest = authenticate(deps.verifier);
-  const errors = { 400: ErrorBody, 401: ErrorBody, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody, 423: ErrorBody };
+  const errors = { 400: ErrorBody, 401: ErrorBody, 403: ErrorBody, 404: ErrorBody, 409: ErrorBody, 422: ErrorBody, 423: ErrorBody };
   const student = (request: Parameters<typeof requireStudent>[1]) => requireStudent(deps.database, request);
 
   app.get('/exams', { onRequest, schema: { response: { 200: ExamList, ...errors } } }, async () => listExams(deps.database.db));

@@ -15,7 +15,7 @@ import {
   parseLocalDate,
   PARAMETER_SET_V2 as P,
 } from '@mars/core';
-import type { QuizResult, QuizView } from '@mars/contracts';
+import type { QuizResult, QuizView, SyllabusView } from '@mars/contracts';
 import { verifyJourney } from '../src/services/replay.ts';
 import { call, type TestApp } from './support/harness.ts';
 import { buildQuiz, dashboard, DAY0, enrol, EXAM_ON, FIXTURE, journeyIdOf, logUnits, middayOf, QUESTION_UNITS, setup, submit } from './support/workflow.ts';
@@ -48,6 +48,13 @@ describe('student workflow (end to end)', () => {
     assert.equal(s.status, 200);
     assert.deepEqual(s.body.chapters.map((c: { title: string }) => c.title), ['Algorithms', 'Computer Networks']);
     assert.match(s.body.sourceNote, /Development fixture/);
+  });
+
+  it('Q-39: every learning unit in the development fixture stays loggable (D-25 §2)', async () => {
+    const s = await call(t.app, 'GET', '/api/journey/syllabus', token);
+    const units = (s.body.chapters as SyllabusView['chapters']).flatMap((c) => c.topics.flatMap((tp) => tp.learningUnits));
+    assert.deepEqual([...new Set(units.map((u) => u.id))].sort(), FIXTURE.learningUnits.map((u) => u.id).sort(), 'every fixture unit is offered');
+    assert.deepEqual(units.filter((u) => !u.loggable).map((u) => u.id), []);
   });
 
   it('Day 0: logging starts cycles, changes no readiness, and requires nothing today (LOG-04, Q-33)', async () => {

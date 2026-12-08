@@ -69,7 +69,8 @@ export const SyllabusView = Type.Object({
         Type.Object({
           id: Type.String(),
           title: Type.String(),
-          learningUnits: Type.Array(Type.Object({ id: Type.String(), title: Type.String(), description: Type.String() })),
+          // Q-39: false when the syllabus version has no L1 question for the unit; it is shown as "questions coming soon" and cannot be logged.
+          learningUnits: Type.Array(Type.Object({ id: Type.String(), title: Type.String(), description: Type.String(), loggable: Type.Boolean() })),
         }),
       ),
     }),

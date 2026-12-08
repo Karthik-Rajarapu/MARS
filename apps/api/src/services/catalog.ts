@@ -28,6 +28,12 @@ export interface CatalogUnit {
   readonly title: string;
   readonly description: string;
   readonly topicIds: readonly string[];
+  /**
+   * Q-39 (D-25 §2): true when this syllabus version has at least one L1 question for the unit. Derived from the
+   * version's questions on load, never stored. At level 0 a unit is quizzed at L1 only (D-26), so without an L1
+   * question its Day-1 review could never be built and would become debt that can never be cleared.
+   */
+  readonly loggable: boolean;
 }
 
 export interface Catalog {
@@ -100,7 +106,7 @@ async function readCatalog(db: Kysely<Database>, syllabusVersionId: string): Pro
 
   const topicsOfUnit = new Map<string, string[]>();
   for (const r of unitTopics) topicsOfUnit.set(r.learning_unit_id, [...(topicsOfUnit.get(r.learning_unit_id) ?? []), r.topic_id]);
-  const unitMap = new Map<string, CatalogUnit>(units.map((u) => [u.id, { id: u.id, title: u.title, description: u.description, topicIds: topicsOfUnit.get(u.id) ?? [] }]));
+  const baseUnits = new Map(units.map((u) => [u.id, { id: u.id, title: u.title, description: u.description, topicIds: topicsOfUnit.get(u.id) ?? [] }]));
   const unitsOfQuestion = new Map<string, string[]>();
   for (const r of questionUnits) unitsOfQuestion.set(r.question_id, [...(unitsOfQuestion.get(r.question_id) ?? []), r.learning_unit_id]);
 
@@ -109,7 +115,7 @@ async function readCatalog(db: Kysely<Database>, syllabusVersionId: string): Pro
   for (const q of questions) {
     if (q.ai_generated) continue; // QS-05: never served in Exam Prep
     const luIds = unitsOfQuestion.get(q.id) ?? [];
-    const topicIds = [...new Set(luIds.flatMap((u) => unitMap.get(u)?.topicIds ?? []))].sort();
+    const topicIds = [...new Set(luIds.flatMap((u) => baseUnits.get(u)?.topicIds ?? []))].sort();
     const source = SOURCE[q.source_type] ?? 'practice';
     const cq: CatalogQuestion = {
       id: q.id,
@@ -130,6 +136,10 @@ async function readCatalog(db: Kysely<Database>, syllabusVersionId: string): Pro
     questionMap.set(q.id, cq);
     for (const u of luIds) byUnit.set(u, [...(byUnit.get(u) ?? []), cq]);
   }
+  // Q-39: loggable is derived from the questions served (AI-generated ones are already excluded, QS-05, Q-44).
+  const unitMap = new Map<string, CatalogUnit>(
+    [...baseUnits.values()].map((u) => [u.id, { ...u, loggable: (byUnit.get(u.id) ?? []).some((q) => q.level === 1) }]),
+  );
 
   const chapterTopics = chapters.map((c) => ({ id: c.id, title: c.title, topics: topics.filter((t) => t.chapter_id === c.id).map((t) => ({ id: t.id, title: t.title })) }));
   const importance = computeImportance(
