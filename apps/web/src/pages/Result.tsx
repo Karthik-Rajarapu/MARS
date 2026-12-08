@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { QuizResult, QuizView } from '@mars/contracts';
+import type { Dashboard, QuizResult, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { masteryName, percent, shortDate } from '../format.ts';
+import { answeredCorrectlyLine, backlogLine, correctLine, pointsLine, QUALIFYING_NOTE, statusCopy, unitCountCell } from '../result.ts';
 
-/** POST-01 (first-release subset): score and status, what was retained, retention and mastery, readiness, next reviews. */
+/**
+ * POST-01 (first-release subset): score and status, what was answered correctly, retention and mastery, readiness,
+ * next reviews, and the next action in the dashboard's own words (DASH-01). Wording lives in ../result.ts.
+ */
 export function ResultPage() {
   const { api } = useAuth();
   const { quizId = '' } = useParams();
   const navigate = useNavigate();
   const [result, setResult] = useState<QuizResult | null>(null);
   const [quiz, setQuiz] = useState<QuizView | null>(null);
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -20,27 +25,29 @@ export function ResultPage() {
         setQuiz(q);
       })
       .catch((e: Error) => setError(e.message));
+    // The next action as of now, from the dashboard itself, so the copy is the dashboard's (DASH-01).
+    api.get<Dashboard>('/journey/dashboard').then(setDashboard).catch(() => setDashboard(null));
   }, [api, quizId]);
 
   if (result === null || quiz === null) return error !== null ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
-  const retained = result.units.filter((u) => (u.retentionAfter ?? 0) >= 0.5);
+  const status = statusCopy(result);
+  const points = pointsLine(result, quiz);
+  const backlog = backlogLine(result);
 
   return (
     <>
       <section className="card primary">
-        <p className="big">{percent(result.score)}</p>
-        {result.qualifying ? (
-          <p className="ok">
-            Completed. {result.cleared === 'required_assessment' ? "Today's review is done." : result.cleared === 'debt_item' ? 'One backlog quiz cleared.' : ''}
-            {result.lockReleased ? ' Learning logs are unlocked.' : ''}
-          </p>
-        ) : (
-          <p className="warn">Not cleared yet. Your answers still count as evidence of what you know.</p>
-        )}
-        <p className="muted">35% marks a quiz as completed; it is not a mastery score.</p>
-        {result.debtOutstanding > 0 && (
+        <p className="big">{correctLine(result)}</p>
+        <p>
+          Score {percent(result.score)}
+          {points !== null && <span className="muted"> · {points}</span>}
+        </p>
+        <p className={status.tone === 'info' ? '' : status.tone}>{status.text}</p>
+        <p className="muted">{QUALIFYING_NOTE}</p>
+        {backlog !== null && <p>{backlog}</p>}
+        {dashboard !== null && (
           <p>
-            {result.debtOutstanding} backlog {result.debtOutstanding === 1 ? 'quiz' : 'quizzes'} left{result.locked ? '; logging stays paused until a qualifying quiz' : ''}.
+            <strong>Next:</strong> {dashboard.nextAction.message}
           </p>
         )}
         <button onClick={() => navigate('/')}>Back to dashboard</button>
@@ -48,11 +55,12 @@ export function ResultPage() {
 
       <section className="card">
         <h2>Retention and mastery</h2>
-        {retained.length > 0 && <p>You retained: {retained.map((u) => u.title).join(', ')}.</p>}
+        <p>{answeredCorrectlyLine(result.units)}</p>
         <table>
           <thead>
             <tr>
               <th>Learning unit</th>
+              <th>Answered correctly</th>
               <th>Retention</th>
               <th>Mastery</th>
               <th>Next review</th>
@@ -62,6 +70,7 @@ export function ResultPage() {
             {result.units.map((u) => (
               <tr key={u.learningUnitId}>
                 <td>{u.title}</td>
+                <td>{unitCountCell(u)}</td>
                 <td>
                   {u.retentionBefore === null ? '' : `${percent(u.retentionBefore)} → `}
                   {percent(u.retentionAfter)}

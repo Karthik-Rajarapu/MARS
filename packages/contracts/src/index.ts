@@ -243,6 +243,10 @@ export const QuizResult = Type.Object({
       retentionAfter: Type.Union([Type.Null(), Type.Number()]),
       masteryBefore: Type.Integer(),
       masteryAfter: Type.Integer(),
+      /** POST-01 "what was retained": this quiz's questions on the unit and how many were answered correctly. Counted from
+       * the unit links stored with each response at submission (the quiz's own bank version), never the current bank. */
+      questionsAsked: Type.Integer({ minimum: 0 }),
+      answeredCorrectly: Type.Integer({ minimum: 0 }),
       status: Type.String(),
       nextDueOn: Type.Union([Type.Null(), LocalDateString]),
       exited: Type.Boolean(),
