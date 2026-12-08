@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { QuizResult, QuizView } from '@mars/contracts';
-import { answeredCorrectlyLine, backlogLine, correctLine, NO_EFFECT_COPY, NOTHING_CLEARED, pointsLine, QUALIFYING_NOTE, statusCopy, unitCountCell } from './result.ts';
+import { answeredCorrectlyLine, backlogLine, correctLine, exitedLines, NO_EFFECT_COPY, NOTHING_CLEARED, pointsLine, QUALIFYING_NOTE, statusCopy, unitCountCell } from './result.ts';
 
 const status = (cleared: QuizResult['cleared'], debtNoEffect: string | null, lockReleased = false) => statusCopy({ cleared, debtNoEffect, lockReleased });
 const question = (correct: boolean) => ({ questionId: 'q', answered: true, correct, correctOption: 0 });
@@ -73,5 +73,16 @@ describe('what was answered correctly (POST-01)', () => {
     assert.equal(backlogLine({ debtOutstanding: 0, locked: false }), null);
     assert.equal(backlogLine({ debtOutstanding: 1, locked: false }), '1 backlog quiz left.');
     assert.equal(backlogLine({ debtOutstanding: 3, locked: true }), '3 backlog quizzes left; logging stays paused until a qualifying quiz.');
+  });
+});
+
+describe('exit celebration (EXIT-02, USER_FLOWS F11)', () => {
+  it('names each unit that exited on this quiz, and nothing else', () => {
+    const units = [
+      { title: 'Asymptotic analysis', exited: true },
+      { title: 'Hashing', exited: false },
+    ];
+    assert.deepEqual(exitedLines(units), ["Retention locked in for Asymptotic analysis: you've proven it at exam level. MARS won't quiz you on it again."]);
+    assert.deepEqual(exitedLines([{ title: 'Hashing', exited: false }]), []);
   });
 });

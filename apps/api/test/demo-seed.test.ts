@@ -5,9 +5,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
-import { DemoStepError, rehearseDemo, SEED_SUBJECT, seedDemo, studentCount } from '../scripts/demo-lib.ts';
+import { DemoStepError, EXIT_SUBJECT, GATE_CSE_2027_FIXTURE, rehearseDemo, SEED_SUBJECT, seedDemo, studentCount } from '../scripts/demo-lib.ts';
+import { ingestFixture, readFixture } from '../src/reference/ingest.ts';
 import { verifyJourney } from '../src/services/replay.ts';
-import type { TestApp } from './support/harness.ts';
+import { call, type TestApp } from './support/harness.ts';
 import { enrol, journeyIdOf, setup } from './support/workflow.ts';
 
 const DEMO_ENV = { NODE_ENV: 'development', DEMO_CLOCK: 'enabled' } as const;
@@ -15,6 +16,8 @@ const DEMO_ENV = { NODE_ENV: 'development', DEMO_CLOCK: 'enabled' } as const;
 /** A test app with the demo clock, listening on a free local port. */
 async function demoServer(): Promise<{ t: TestApp; baseUrl: string }> {
   const t = await setup({ env: { DEMO_CLOCK: 'enabled' } });
+  // As demo:server: the development fixture, then GATE CSE 2027.1, which becomes the active version (SYL-04).
+  await ingestFixture(t.database.handle.db, await readFixture(GATE_CSE_2027_FIXTURE));
   await t.app.listen({ host: '127.0.0.1', port: 0 });
   return { t, baseUrl: `http://127.0.0.1:${(t.app.server.address() as AddressInfo).port}` };
 }
@@ -56,31 +59,57 @@ describe('demo:seed (DEBT-01, A-01)', () => {
     }
   });
 
-  it('seeds one student on a fresh database: Day 0 logs, the Day 1 quiz with a fixed score, a clean replay', async () => {
+  it('seeds exit-demo to the eve of its Day-21 review (following nextReviewOn) and demo on that day; clean replays (EXIT-01)', async () => {
     const { t, baseUrl } = await demoServer();
     try {
       const db = t.database.handle.db;
       const out = collector();
       const outcome = await seedDemo({ baseUrl, db, env: DEMO_ENV, print: out.print });
-      // questions 1, 3, 5, … correct of the deterministic qs-1 selection (D-26): the score printed on stage.
-      assert.deepEqual(outcome, { score: 8 / 15, qualifying: true });
+      assert.deepEqual(outcome, { today: '2026-10-21', exitReviewOn: '2026-10-22' });
       const text = out.lines.join('\n');
-      assert.match(text, /Logged 4 Computer Networks units on 2026-10-01/);
-      assert.match(text, /Logged 7 Algorithms units on 2026-10-01/);
-      assert.match(text, /today is 2026-10-02, Day 1 of the journey/);
-      // Every Day 1 question is worth 1 point, so, as on the result page, there is no points line.
-      assert.match(text, /Result: 8 of 15 correct\. Score 53%\.\n {2}Qualifying: yes\. Cleared: today's required review\./);
-      assert.equal(await studentCount(db), 1);
-      const token = await t.token(`dev|${SEED_SUBJECT}`);
-      assert.deepEqual((await verifyJourney(db, await journeyIdOf(t, token))).mismatches, []);
+      const expected = [
+        /Logged only Asymptotic notation and recurrences on 2026-10-01 \(Day 0\)\. First review: 2026-10-02\./,
+        /today is 2026-10-02, Day 1 of the journey/,
+        /Review quiz: 3 questions \(3 × L1\), every answer correct\. 3 of 3 correct\. Mastery 0 → 1\./,
+        /today is 2026-10-04, Day 3 of the journey/,
+        /Mastery 1 → 2\./,
+        /today is 2026-10-08, Day 7 of the journey/,
+        /Review quiz: 8 questions \(5 × L3, 2 × L2, 1 × L1\), every answer correct\. 8 of 8 correct\. Mastery 2 → 3\./,
+        /Demo clock moved forward 13 days \(to the day before the Day-21 review\): today is 2026-10-21, Day 20 of the journey\./,
+        /Signed in as "demo"/,
+        /Nothing logged\./,
+        /Seeded\. Students: "exit-demo" and "demo"\. The demo clock is on 2026-10-21\./,
+        /Pressing "Next day" moves the shared clock to 2026-10-22:/,
+        /- "exit-demo": Day 21\. Its review of Asymptotic notation and recurrences is due; passing it locks the unit in and it leaves the review queue\./,
+        /- "demo": Day 1\. Nothing is due, because nothing is logged/,
+      ];
+      let from = 0;
+      for (const pattern of expected) {
+        const match = pattern.exec(text.slice(from));
+        assert.ok(match, `expected ${pattern} after position ${from} in:\n${text}`);
+        from += match.index + match[0].length;
+      }
+      assert.equal(await studentCount(db), 2);
+      for (const subject of [EXIT_SUBJECT, SEED_SUBJECT]) {
+        const token = await t.token(`dev|${subject}`);
+        assert.deepEqual((await verifyJourney(db, await journeyIdOf(t, token))).mismatches, [], subject);
+        const me = await call(t.app, 'GET', '/api/me', token);
+        assert.equal(me.body.journey.syllabusVersionId, 'gate-cse-2027.1', `${subject} is on GATE CSE 2027.1`);
+      }
+      // "demo" has nothing logged; "exit-demo" has nothing due today and its unit at L3.
+      const exitDashboard = await call(t.app, 'GET', '/api/journey/dashboard', await t.token(`dev|${EXIT_SUBJECT}`));
+      assert.equal(exitDashboard.body.nextReviewOn, '2026-10-22');
+      assert.deepEqual(exitDashboard.body.units.map((u: { masteryLevel: number; status: string }) => [u.masteryLevel, u.status]), [[3, 'active']]);
+      const mainDashboard = await call(t.app, 'GET', '/api/journey/dashboard', await t.token(`dev|${SEED_SUBJECT}`));
+      assert.deepEqual(mainDashboard.body.units, []);
     } finally {
       await t.close();
     }
   });
 });
 
-describe('demo:run (DEBT-01, A-01, RDY-03, Q-36)', () => {
-  it('runs all five steps against a test server and every expected output matches', async () => {
+describe('demo:run (DEBT-01, A-01, RDY-03, EXIT-01, EXIT-02)', () => {
+  it('runs all six steps against a test server and every expected output matches', async () => {
     const { t, baseUrl } = await demoServer();
     try {
       const out = collector();
@@ -106,13 +135,28 @@ describe('demo:run (DEBT-01, A-01, RDY-03, Q-36)', () => {
         /Backlog: the review of 2026-10-04 \(\d+ units?\) is waiting\. Logging is still open\./,
         // Day 3's units carry forward into Day 4's review, which comes first (DEBT-02); the backlog stays visible.
         /Next action \(take_primary_quiz\)/,
-        // Step 4: components per chapter; no PYQs or exam-level questions in the fixture, so labels, never 0% (Q-36).
+        // Step 4: components per chapter. Algorithms and CN have PYQs on 2027.1, so P and X are available and shown as
+        // numbers (Q-36 hides only structurally unavailable components); chapters without evidence are not assessed.
         /Overall readiness: \d+%\./,
+        /Programming and Data Structures: not yet assessed\./,
         /Algorithms: readiness \d+%, coverage \d+%/,
+        /Retention \d+% · Mastery \d+% · Quiz accuracy \d+% · PYQ Performance \d+% · Exam-level performance \d+%/,
         /Computer Networks: readiness \d+%, coverage \d+%/,
-        /Retention \d+% · Mastery \d+% · Quiz accuracy \d+% · PYQ Performance: No PYQs yet · Exam-level performance: No exam-level questions yet/,
         // Step 5: replay.
         /stored events and compared every derived state: 0 mismatches\./,
+        // Step 6: the Day-21 exit, following nextReviewOn, then "Next day" and the exit review (EXIT-01, EXIT-02).
+        /Step 6: The Day-21 exit\./,
+        /Signed in as "demo-exit-rehearsal"/,
+        /Mastery 0 → 1\./,
+        /Mastery 1 → 2\./,
+        /Mastery 2 → 3\./,
+        /\(to the day before the Day-21 review\): today is 2026-10-25, Day 20 of the journey\./,
+        /"Next day":\n {2}Demo clock moved forward 1 day \(the stage button\): today is 2026-10-26, Day 21 of the journey\./,
+        /Review quiz: 3 questions \(3 × L4\), every answer correct\. 3 of 3 correct\. Mastery 3 → 4\./,
+        /Result page: "Retention locked in for Asymptotic notation and recurrences: you've proven it at exam level\. MARS won't quiz you on it again\."/,
+        /Dashboard: Everything you've logged is locked in\. Log new learning to start its reviews\./,
+        /Next action \(log_learning\)/,
+        /Replay: rebuilt the journey from its \d+ stored events: 0 mismatches\./,
         /Rehearsal complete\./,
       ];
       let from = 0;
@@ -121,7 +165,6 @@ describe('demo:run (DEBT-01, A-01, RDY-03, Q-36)', () => {
         assert.ok(match, `expected ${pattern} after position ${from} in:\n${text}`);
         from += match.index + match[0].length;
       }
-      assert.doesNotMatch(text, /PYQ Performance 0%|Exam-level performance 0%/);
     } finally {
       await t.close();
     }
@@ -145,6 +188,7 @@ describe('demo:run (DEBT-01, A-01, RDY-03, Q-36)', () => {
 
   it('stops at Step 2 when the server has no demo clock (404)', async () => {
     const t = await setup();
+    await ingestFixture(t.database.handle.db, await readFixture(GATE_CSE_2027_FIXTURE));
     await t.app.listen({ host: '127.0.0.1', port: 0 });
     try {
       const baseUrl = `http://127.0.0.1:${(t.app.server.address() as AddressInfo).port}`;

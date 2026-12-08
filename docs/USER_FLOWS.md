@@ -151,8 +151,8 @@ The typical life of one LU:
 
 **Exit moment:**
 1. After a submitted attempt, the deterministic engine evaluates EXIT-01: Day 21 reached, and L4 clearance with evidence on or after Day 21.
-2. The post-quiz summary celebrates: *"Retention locked in for TCP Handshake — you've proven it at exam level. MARS won't quiz you on it again unless you choose to revise."*
-3. The LU is exited. No automatic resurfacing of any kind (EXIT-02).
+2. The post-quiz summary celebrates: *"Retention locked in for TCP Handshake: you've proven it at exam level. MARS won't quiz you on it again."* (Amended 2026-12-08, product owner: the earlier ending "unless you choose to revise" is dropped because re-entry and manual revision are out of scope for the first release, [D-27](DECISION_RECORDS/D-27_FIRST_RELEASE_SCOPE.md) §3.)
+3. The LU is exited. No automatic resurfacing of any kind (EXIT-02). The dashboard celebrates nothing further and leaves the LU out of its list of units under review; when every logged LU has exited it says *"Everything you've logged is locked in. Log new learning to start its reviews."* and the next action stays "log learning".
 4. Manual revision stays available. If manual revision shows a material weakness of the LU, MARS may recommend re-entering the cycle (EXIT-03). The recommendation policy is deferred (D-24). The recommendation is only guidance: the student can confirm re-entry with or without it. Re-entry starts a fresh cycle from the confirmation day (EXIT-04). Re-logging learning on the LU does not.
 
 **Non-exits:** one correct L4 answer (MAS-04), L4 cleared before Day 21 (needs L4 evidence on or after Day 21), or a topic removed from the syllabus (it becomes inactive instead).
