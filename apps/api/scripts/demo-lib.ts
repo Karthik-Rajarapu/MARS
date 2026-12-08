@@ -9,21 +9,32 @@
  * server's own response.
  */
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import type { Kysely } from 'kysely';
+import { PARAMETER_SET_V2 } from '@mars/core';
 import type { Database } from '../src/db/schema.ts';
-import { GATE_CSE_DEV_FIXTURE, readFixture, type ReferenceFixture } from '../src/reference/ingest.ts';
+import { readFixture, type ReferenceFixture } from '../src/reference/ingest.ts';
 import { verifyJourney } from '../src/services/replay.ts';
-// The result page's own wording (pure, type-only imports), so the scripts read exactly like the page.
-import { correctLine, pointsLine } from '../../web/src/result.ts';
+// The result page's and dashboard's own wording (pure, type-only imports), so the scripts read exactly like the pages.
+import { correctLine, exitedLines, pointsLine } from '../../web/src/result.ts';
+import { unitsEmptyText, unitsInReview } from '../../web/src/units.ts';
 
+/** The stage demo's syllabus version: GATE CSE 2027.1, ingested last by `demo:server`, so it is the active one. */
+export const GATE_CSE_2027_FIXTURE = fileURLToPath(new URL('../reference/gate-cse/gate-cse-2027.1.json', import.meta.url));
 export const DEMO_TIMEZONE = 'Asia/Kolkata';
 export const DEMO_EXAM_ID = 'gate-cse';
 /** The demo student's exam date: a fixed GATE 2027 date, so the journey looks the same on every run. */
 export const DEMO_ATTEMPT_ON = '2027-02-07';
 export const SEED_SUBJECT = 'demo';
+export const EXIT_SUBJECT = 'exit-demo';
 export const REHEARSAL_SUBJECT = 'demo-rehearsal';
-/** The chapters logged on Day 0, in this order: Computer Networks, then Algorithms. */
-export const DEMO_CHAPTERS = ['gate-cse.cn', 'gate-cse.alg'] as const;
+export const REHEARSAL_EXIT_SUBJECT = 'demo-exit-rehearsal';
+/** The chapters logged on Day 0 of the rehearsal, in this order: Computer Networks, then Algorithms. */
+export const DEMO_CHAPTERS = ['gate-cse-2027.1.cn', 'gate-cse-2027.1.alg'] as const;
+/** The unit shown exiting: the one unit of 2027.1 with enough L3 and L4 PYQs to exit (Q-38, Q-40, N_MIN). */
+export const EXIT_UNIT = 'gate-cse-2027.1.lu.alg.asymptotics';
+/** EXIT-01's Day-21 minimum, from the parameter set (D-03 §13 reuses interval.minCycleDays). */
+const EXIT_MIN_DAY = PARAMETER_SET_V2.interval.minCycleDays;
 
 export type Print = (line: string) => void;
 
@@ -103,23 +114,30 @@ export function check(step: string, ok: boolean, expected: string, got: unknown)
   if (!ok) throw new DemoStepError(step, expected, got);
 }
 
+function fail(message: string): never {
+  throw new Error(message);
+}
+
 // ── Reference data ──────────────────────────────────────────────────────────────────────────────
 
 export interface DemoReference {
   readonly fixture: ReferenceFixture;
-  /** The learning units of each demo chapter, in fixture order. */
+  /** The loggable learning units of each demo chapter (Q-39: those with an L1 question), in fixture order. */
   readonly unitsOf: (chapterId: string) => { id: string; title: string; topicIds: readonly string[] }[];
+  readonly unit: (unitId: string) => { id: string; title: string; topicIds: readonly string[] };
   readonly chapterTitle: (chapterId: string) => string;
   readonly answerKey: ReadonlyMap<string, number>;
   readonly optionCount: ReadonlyMap<string, number>;
 }
 
-export async function loadDemoReference(path: string = GATE_CSE_DEV_FIXTURE): Promise<DemoReference> {
+export async function loadDemoReference(path: string = GATE_CSE_2027_FIXTURE): Promise<DemoReference> {
   const fixture = await readFixture(path);
   const chapterOfTopic = new Map(fixture.chapters.flatMap((c) => c.topics.map((t) => [t.id, c.id] as const)));
+  const loggable = new Set(fixture.questions.filter((q) => q.level === 1).flatMap((q) => q.learningUnitIds));
   return {
     fixture,
-    unitsOf: (chapterId) => fixture.learningUnits.filter((u) => u.topicIds.some((t) => chapterOfTopic.get(t) === chapterId)),
+    unitsOf: (chapterId) => fixture.learningUnits.filter((u) => loggable.has(u.id) && u.topicIds.some((t) => chapterOfTopic.get(t) === chapterId)),
+    unit: (unitId) => fixture.learningUnits.find((u) => u.id === unitId) ?? fail(`Learning unit ${unitId} is not in the reference fixture`),
     chapterTitle: (chapterId) => fixture.chapters.find((c) => c.id === chapterId)?.title ?? chapterId,
     answerKey: new Map(fixture.questions.map((q) => [q.id, q.answer])),
     optionCount: new Map(fixture.questions.map((q) => [q.id, q.options.length])),
@@ -249,6 +267,74 @@ async function takePrimaryQuiz(client: DemoClient, step: string, reference: Demo
   return result;
 }
 
+// ── The exit path (EXIT-01, Q-43, Q-45) ──────────────────────────────────────────────────────────
+
+function levelsWords(questions: readonly { level: number }[]): string {
+  const counts = new Map<number, number>();
+  for (const q of questions) counts.set(q.level, (counts.get(q.level) ?? 0) + 1);
+  return [...counts.entries()].sort(([a], [b]) => b - a).map(([level, n]) => `${n} × L${level}`).join(', ');
+}
+
+/** Takes today's review quiz with every answer correct and returns the exit unit's line of the result. */
+async function takeExitUnitReview(client: DemoClient, step: string, reference: DemoReference, print: Print): Promise<{ result: any; unit: any }> {
+  const quiz = await client.expect(step, 200, 'POST', '/api/journey/quizzes', { kind: 'primary' });
+  const result = await client.expect(step, 200, 'POST', `/api/journey/quizzes/${quiz.quizId}/submission`, answersFor(reference, quiz.questions.map((q: any) => q.questionId), 'all-correct'));
+  check(step, result.qualifying && result.cleared === 'required_assessment', "a qualifying quiz that clears today's required review", { qualifying: result.qualifying, cleared: result.cleared });
+  const unit = result.units.find((u: any) => u.learningUnitId === EXIT_UNIT);
+  check(step, unit !== undefined, `the result to cover ${EXIT_UNIT}`, result.units);
+  print(`  Review quiz: ${quiz.questions.length} questions (${levelsWords(quiz.questions)}), every answer correct. ${correctLine(result)}. Mastery ${unit.masteryBefore} → ${unit.masteryAfter}.`);
+  return { result, unit };
+}
+
+/**
+ * Enrols `subject`, logs only the exit unit today, and takes each review before the Day-21 minimum with every answer
+ * correct, moving the clock to the dashboard's own next review date each time (no date is assumed). Stops on the day
+ * before the first review on or after Day 21, the one that can exit (EXIT-01), and returns that review's date.
+ */
+async function driveToExitEve(client: DemoClient, step: string, subject: string, reference: DemoReference, print: Print): Promise<{ journey: Journey; exitReviewOn: string }> {
+  const journey = await enrol(client, step, subject, print);
+  const unit = reference.unit(EXIT_UNIT);
+  const logged = await client.expect(step, 200, 'POST', '/api/journey/learning-sessions', {
+    topicIds: unit.topicIds,
+    learningUnitIds: [unit.id],
+    whatLearned: 'Worked through asymptotic notation, recurrences and the master theorem.',
+    source: 'Textbook',
+    perceivedDifficulty: 'medium',
+    depth: 'working',
+  }, { 'idempotency-key': randomUUID() });
+  check(step, logged.units.length === 1 && logged.units[0].outcome === 'cycle_started', `a new review cycle for ${unit.title}`, logged.units);
+  print(`  Logged only ${unit.title} on ${logged.loggedOn} (Day 0). First review: ${logged.units[0].nextDueOn}.`);
+  for (let review = 1; review <= 6; review++) {
+    const d = await dashboard(client, step);
+    check(step, d.nextReviewOn !== null, 'a next review date', d.nextReviewOn);
+    const day = daysFrom(journey.startedOn, d.nextReviewOn);
+    if (day >= EXIT_MIN_DAY) {
+      const eve = daysFrom(d.today, d.nextReviewOn) - 1;
+      if (eve > 0) await advance(client, step, eve, journey, print, `to the day before the Day-${day} review`);
+      return { journey, exitReviewOn: d.nextReviewOn };
+    }
+    await advance(client, step, daysFrom(d.today, d.nextReviewOn), journey, print, `to the Day-${day} review`);
+    const { unit: line } = await takeExitUnitReview(client, step, reference, print);
+    check(step, !line.exited && line.masteryAfter === review, `${unit.title} at L${review}, not exited`, line);
+  }
+  throw new DemoStepError(step, `a review on or after Day ${EXIT_MIN_DAY} within six reviews`, 'none');
+}
+
+/** Takes the exit review (today), and checks the exit on the result and on the dashboard (EXIT-02, USER_FLOWS F11). */
+async function takeExitReview(client: DemoClient, db: Kysely<Database>, step: string, reference: DemoReference, journey: Journey, print: Print): Promise<void> {
+  const { result, unit } = await takeExitUnitReview(client, step, reference, print);
+  check(step, unit.exited === true && unit.nextDueOn === null, `${reference.unit(EXIT_UNIT).title} exited, with no next review`, unit);
+  for (const line of exitedLines(result.units)) print(`  Result page: "${line}"`);
+  const d = await dashboard(client, step);
+  const listed = unitsInReview(d.units).map((u: any) => u.learningUnitId);
+  check(step, !listed.includes(EXIT_UNIT) && d.nextAction.kind === 'log_learning', 'the unit left out of the dashboard list, next action log_learning', { listed, nextAction: d.nextAction });
+  print(`  Dashboard: ${unitsEmptyText(d.units) ?? `${listed.length} units under review`}`);
+  print(nextActionLine(d));
+  const report = await verifyJourney(db, journey.id);
+  check(step, report.mismatches.length === 0, 'zero mismatches', report.mismatches);
+  print(`  Replay: rebuilt the journey from its ${report.events} stored events: ${report.mismatches.length} mismatches.`);
+}
+
 // ── demo:seed ────────────────────────────────────────────────────────────────────────────────────
 
 export interface DemoOptions {
@@ -259,14 +345,20 @@ export interface DemoOptions {
   readonly reference?: DemoReference;
 }
 
-/** The pattern the seed answers its Day 1 quiz with; the score follows from it and the deterministic selection (qs-1). */
-export const SEED_PATTERN: AnswerPattern = 'odd-correct';
+export interface SeedOutcome {
+  /** The demo clock's date when the seed ends: the day before exit-demo's Day-21 review, and demo's Day 0. */
+  readonly today: string;
+  readonly exitReviewOn: string;
+}
 
 /**
- * Seeds one demo student on a fresh database: Day 0 logs for Computer Networks and Algorithms, then the Day 1
- * review quiz answered with SEED_PATTERN. Leaves the server's demo clock on the student's Day 1.
+ * Seeds the stage on a fresh database (GATE CSE 2027.1):
+ * - "exit-demo" logs only the asymptotics unit and is driven through its reviews before Day 21, all correct, following
+ *   the dashboard's next review date. It stops the day before its Day-21 review.
+ * - "demo", the main student, enrols on that last day with nothing logged.
+ * Prints both names, the demo-clock date and what "Next day" does for each.
  */
-export async function seedDemo(options: DemoOptions): Promise<{ score: number; qualifying: boolean }> {
+export async function seedDemo(options: DemoOptions): Promise<SeedOutcome> {
   const { db, env, print } = options;
   const refusal = demoRefusal(env);
   if (refusal !== null) throw new DemoStepError('Seed', 'a development environment with DEMO_CLOCK=enabled', refusal);
@@ -274,29 +366,34 @@ export async function seedDemo(options: DemoOptions): Promise<{ score: number; q
   if (students > 0) throw new DemoStepError('Seed', 'a fresh database with no students', `Refusing to run: the database already has ${students} ${students === 1 ? 'student' : 'students'}. Seed only a fresh, throwaway database.`);
 
   const reference = options.reference ?? (await loadDemoReference());
-  const client = new DemoClient(options.baseUrl);
+  const title = reference.unit(EXIT_UNIT).title;
   print(`Seeding the stage demo through ${options.baseUrl}`);
 
-  const day0 = 'Seed, Day 0';
-  print('Day 0: enrol and log learning.');
-  const journey = await enrol(client, day0, SEED_SUBJECT, print);
-  await logDemoChapters(client, day0, reference, print);
+  print(`"${EXIT_SUBJECT}": ${title} up to the eve of its Day-21 review.`);
+  const exitClient = new DemoClient(options.baseUrl);
+  const { journey, exitReviewOn } = await driveToExitEve(exitClient, `Seed, ${EXIT_SUBJECT}`, EXIT_SUBJECT, reference, print);
+  const eve = await dashboard(exitClient, `Seed, ${EXIT_SUBJECT}`);
+  check(`Seed, ${EXIT_SUBJECT}`, eve.nextAction.kind === 'log_learning' && eve.debt.outstanding === 0, 'nothing due and no backlog on the eve of the exit review', { nextAction: eve.nextAction, debt: eve.debt });
 
-  const day1 = 'Seed, Day 1';
-  print('Day 1: take the review quiz.');
-  await advance(client, day1, 1, journey, print, 'to the first review');
-  const d = await dashboard(client, day1);
-  check(day1, d.nextAction.kind === 'take_primary_quiz', 'next action take_primary_quiz on Day 1', d.nextAction);
-  const result = await takePrimaryQuiz(client, day1, reference, SEED_PATTERN, print);
-  const after = await dashboard(client, day1);
-  print(nextActionLine(after));
-  print(`Seeded. Sign in as "${SEED_SUBJECT}". The server's demo clock is on Day 1; restarting the server resets it (DEPLOYMENT §8).`);
-  return { score: result.score, qualifying: result.qualifying };
+  print(`"${SEED_SUBJECT}": the main student.`);
+  const mainClient = new DemoClient(options.baseUrl);
+  const main = await enrol(mainClient, `Seed, ${SEED_SUBJECT}`, SEED_SUBJECT, print);
+  check(`Seed, ${SEED_SUBJECT}`, main.startedOn === eve.today, `"${SEED_SUBJECT}" to start on ${eve.today}`, main.startedOn);
+  print('  Nothing logged.');
+
+  const today = eve.today;
+  print('');
+  print(`Seeded. Students: "${EXIT_SUBJECT}" and "${SEED_SUBJECT}". The demo clock is on ${today}.`);
+  print(`Pressing "Next day" moves the shared clock to ${exitReviewOn}:`);
+  print(`- "${EXIT_SUBJECT}": Day ${daysFrom(journey.startedOn, exitReviewOn)}. Its review of ${title} is due; passing it locks the unit in and it leaves the review queue.`);
+  print(`- "${SEED_SUBJECT}": Day ${daysFrom(main.startedOn, exitReviewOn)}. Nothing is due, because nothing is logged; learning it logs today is first reviewed then.`);
+  print('Restarting the server resets the demo clock (DEPLOYMENT §8): start a fresh demo:server and seed again.');
+  return { today, exitReviewOn };
 }
 
 // ── demo:run ─────────────────────────────────────────────────────────────────────────────────────
 
-/** Runs the five stage-demo steps with a new student, stopping at the first unexpected response. */
+/** Runs the six stage-demo steps (the sixth with a second student: the Day-21 exit), stopping at the first unexpected response. */
 export async function rehearseDemo(options: DemoOptions): Promise<void> {
   const { db, env, print } = options;
   const refusal = demoRefusal(env);
@@ -384,6 +481,20 @@ export async function rehearseDemo(options: DemoOptions): Promise<void> {
   const report = await verifyJourney(db, journey.id);
   check(step, report.mismatches.length === 0, 'zero mismatches', report.mismatches);
   print(`  Rebuilt the journey from its ${report.events} stored events and compared every derived state: ${report.mismatches.length} mismatches.`);
+
+  // Step 6: the Day-21 exit (EXIT-01, EXIT-02), as seeded for the stage: a second student is driven to the eve of its
+  // Day-21 review, then "Next day" and the review. The first student's backlog grows meanwhile; it is not shown again.
+  step = 'Step 6';
+  print('');
+  print(`Step 6: The Day-21 exit. A new student logs only ${reference.unit(EXIT_UNIT).title} and passes every review.`);
+  const exitClient = new DemoClient(options.baseUrl);
+  const { journey: exitJourney, exitReviewOn } = await driveToExitEve(exitClient, step, REHEARSAL_EXIT_SUBJECT, reference, print);
+  print('  "Next day":');
+  const exitDay = await advance(exitClient, step, 1, exitJourney, print, 'the stage button');
+  check(step, exitDay === exitReviewOn, `today to be the exit review, ${exitReviewOn}`, exitDay);
+  const exitDue = await dashboard(exitClient, step);
+  check(step, exitDue.nextAction.kind === 'take_primary_quiz', 'next action take_primary_quiz', exitDue.nextAction);
+  await takeExitReview(exitClient, db, step, reference, exitJourney, print);
   print('');
   print('Rehearsal complete.');
 }

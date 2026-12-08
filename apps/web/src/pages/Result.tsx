@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { Dashboard, QuizResult, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { masteryName, percent, shortDate } from '../format.ts';
-import { answeredCorrectlyLine, backlogLine, correctLine, pointsLine, QUALIFYING_NOTE, statusCopy, unitCountCell } from '../result.ts';
+import { answeredCorrectlyLine, backlogLine, correctLine, exitedLines, pointsLine, QUALIFYING_NOTE, statusCopy, unitCountCell } from '../result.ts';
 
 /**
  * POST-01 (first-release subset): score and status, what was answered correctly, retention and mastery, readiness,
@@ -33,6 +33,7 @@ export function ResultPage() {
   const status = statusCopy(result);
   const points = pointsLine(result, quiz);
   const backlog = backlogLine(result);
+  const exits = exitedLines(result.units);
 
   return (
     <>
@@ -43,6 +44,11 @@ export function ResultPage() {
           {points !== null && <span className="muted"> · {points}</span>}
         </p>
         <p className={status.tone === 'info' ? '' : status.tone}>{status.text}</p>
+        {exits.map((line) => (
+          <p className="ok" key={line}>
+            {line}
+          </p>
+        ))}
         <p className="muted">{QUALIFYING_NOTE}</p>
         {backlog !== null && <p>{backlog}</p>}
         {dashboard !== null && (

@@ -75,3 +75,12 @@ export function backlogLine(result: Pick<QuizResult, 'debtOutstanding' | 'locked
   const n = result.debtOutstanding;
   return `${n} backlog ${n === 1 ? 'quiz' : 'quizzes'} left${result.locked ? '; logging stays paused until a qualifying quiz' : ''}.`;
 }
+
+/**
+ * EXIT-02, USER_FLOWS F11: the post-quiz celebration, one line per unit that exited on this quiz, in result order.
+ * Whether a unit exited is the server's (`exited`); this only words it. Re-entry is out of scope (D-27 §3), so the line
+ * does not offer revision.
+ */
+export function exitedLines(units: readonly Pick<QuizResult['units'][number], 'title' | 'exited'>[]): string[] {
+  return units.filter((u) => u.exited).map((u) => `Retention locked in for ${u.title}: you've proven it at exam level. MARS won't quiz you on it again.`);
+}

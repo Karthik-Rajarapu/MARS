@@ -4,6 +4,7 @@ import type { Dashboard, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { masteryName, percent, shortDate } from '../format.ts';
 import { chapterDisplay } from '../readiness.ts';
+import { unitsEmptyText, unitsInReview } from '../units.ts';
 import { DemoClockButton } from './DemoClockButton.tsx';
 
 /** DASH-01: the next action first, then readiness, then retention and mastery, then revision state. */
@@ -117,8 +118,8 @@ export function DashboardPage() {
 
       <section className="card">
         <h2>What you are retaining</h2>
-        {data.units.length === 0 ? (
-          <p className="muted">Nothing logged yet.</p>
+        {unitsEmptyText(data.units) !== null ? (
+          <p className="muted">{unitsEmptyText(data.units)}</p>
         ) : (
           <table>
             <thead>
@@ -130,12 +131,12 @@ export function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {data.units.map((u) => (
+              {unitsInReview(data.units).map((u) => (
                 <tr key={u.learningUnitId}>
                   <td>{u.title}</td>
                   <td>{u.demonstratedRetention === null ? 'Not yet assessed' : percent(u.demonstratedRetention)}</td>
                   <td>{masteryName(u.masteryLevel)}</td>
-                  <td>{u.status === 'exited' ? 'Retention locked in' : shortDate(u.nextDueOn)}</td>
+                  <td>{shortDate(u.nextDueOn)}</td>
                 </tr>
               ))}
             </tbody>
