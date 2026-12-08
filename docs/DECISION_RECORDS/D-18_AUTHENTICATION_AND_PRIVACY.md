@@ -19,5 +19,6 @@
 | Data export format | A student should be able to obtain their data. |
 | Privacy policy and terms | Required before external users. |
 | Applicable jurisdiction | Determines the above. |
+| Sharing with an AI provider (Q-41, 2026-12-08) | When the optional Gemini suggestion layer is on, the student's free-text learning description is sent to Google. Consent, disclosure and Google's retention of that text must be covered before external users; with the flag off, nothing is sent. |
 
 Until these are decided, MARS may run for internal and invited demonstration only.

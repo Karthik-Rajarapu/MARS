@@ -91,7 +91,7 @@ Core named parameters (registry). Values and rationale for model parameters live
 | `SCHEDULE_WEIGHT_RAW` / `_ADAPTIVE` | 0.30 / 0.70 | SCH-02 |
 | `MIN_CYCLE_DAYS` | 21 | EXIT-01 |
 | `CALIBRATION_MODE` | true (V1) | SCH-07, D-02 C5a |
-| `L4_CLEARANCE_CRITERIA` | N_MIN 3, θ 0.70, 2 distinct days, no baseline ([D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md)) | MAS-04 |
+| `L4_CLEARANCE_CRITERIA` | N_MIN 3, θ 0.70, no baseline; no distinct-days condition (Q-43) ([D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md)) | MAS-04 |
 | `PREREQ_WEAK_THRESHOLD` | TBD | PRQ-02 |
 | `BASELINE_EVIDENCE_WEIGHT` | 0.5 ([D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md)) | BASE-02 |
 | `PYQ_SUFFICIENCY` | ≥ 3 qualifying years, mapping ≥ 0.80 ([D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md)) | RDY-05 |
@@ -100,7 +100,7 @@ Core named parameters (registry). Values and rationale for model parameters live
 | `MAX_OVERDUE_TOLERANCE_DAYS` | TBD | FOC-02 |
 | `DIFFICULTY_CALIBRATION_MIN_N` | TBD | DIF-02 |
 | `MOCK_READINESS_THRESHOLD` | TBD (D-06) | RDY-08 |
-| `L4_DIFFICULTY_CUTOFF` | TBD (with D-10) | DIF-03 |
+| `L4_DIFFICULTY_CUTOFF` | TBD (with D-10). Interim: official PYQ marks decide, 1 → L3, 2 → L4 (Q-38) | DIF-03 |
 | Retention / interval / mastery / readiness / importance parameters | see records | [D-01](DECISION_RECORDS/D-01_RETENTION_MODEL.md) … [D-05](DECISION_RECORDS/D-05_CHAPTER_IMPORTANCE.md) §13 |
 
 ---

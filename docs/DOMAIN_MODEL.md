@@ -133,8 +133,8 @@ One answer within an attempt.
   - reproducible by replaying evidence.
 
 ### MasteryState *(derived; per user × LU)*
-- **Key attributes:** current level (L0–L4), per-level evidence counts and accuracy, L4 clearance flag and date, model version. A confirmed re-entry resets it to the initial state (L0, no evidence windows) for the new cycle (EXIT-04, D-23 §3).
-- **Invariants:** progression requires sufficient evidence (MAS-02) and is at most +1 level per assessment event. It can regress (MAS-03), but only on evidence of decline in that event, and regression is evaluated before advancement (D-03 §3.4). L4 clearance is never granted from one response (MAS-04). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
+- **Key attributes:** current level (L0–L4), per-level evidence counts and accuracy, L4 clearance flag and date, date of the last advancement (Q-45), model version. A confirmed re-entry resets it to the initial state (L0, no evidence windows) for the new cycle (EXIT-04, D-23 §3).
+- **Invariants:** progression requires sufficient evidence (MAS-02) and is at most +1 level per local day (Q-45). It can regress (MAS-03), but only on evidence of decline in that event, and regression is evaluated before advancement (D-03 §3.4). L4 clearance is never granted from one response (MAS-04). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
 ### RevisionSchedule *(derived; per user × LU)*
 - **Key attributes:** cycle anchor (Day 0), cycle number (1 for the first cycle, +1 per confirmed re-entry), ladder stage, next due date, **scheduled interval** `I_sched` (the interval D-02 computed at the last interval-computing assessment), raw interval, adaptive interval, blended interval, reason, status (`active` | `exited` | `inactive`), exit date.

@@ -1,12 +1,16 @@
 # D-03 — Mastery Progression and Level-4 Exit
 
 > **Status:** Accepted (design). Parameter values are provisional until calibrated.
-> **Amended 2026-09-26:** at most +1 level per assessment event, with no level skipping (decision B). No exit without qualifying L3/L4 evidence, and content gaps are flagged (decision F).
+> **Amended 2026-09-26:** at most +1 level per assessment event, with no level skipping (decision B; tightened to one level per local day by Q-45, 2026-12-08). No exit without qualifying L3/L4 evidence, and content gaps are flagged (decision F).
 > **Amended 2026-10-07:** regression fires only on evidence of decline within the event, and is evaluated before advancement. A regressing event never advances (audit Q-10).
 > **Amended 2026-10-10:** retention-gate regression emits its own reason code, `MAS_RETENTION_GATE_REGRESSED`. Diagnostic only, with no behavior change (audit Q-16).
 > **Amended 2026-10-11:**
 > - A student-confirmed re-entry after exit starts a fresh mastery cycle from the initial state (§5, "No evidence") at the new anchor. The Day-21 minimum and L4 clearance apply again (audit Q-29, [D-23](D-23_EVIDENCE_PIPELINE_AND_CYCLES.md) §3). The exit decided here is applied to the schedule on the same event (finding F1, D-23 §2).
 > - Interpretations of the implemented model, ratified (§3.1, §3.4): baseline L4 responses are not eligible evidence at all; trusted questions not marked exam-equivalent are not eligible at L3/L4; and when several windows qualify for window regression in one event, the lowest level j is reported.
+> **Amended 2026-12-08** (approved by the product owner):
+> - **Rule A4 is removed (audit Q-43).** L3 and L4 no longer need correct answers on two distinct days. The advancement cap (one level per local day since Q-45), the `level + 1` question cap, N_MIN, θ, the retention gate, A5, A6 and the exit conditions E1–E4 are unchanged. On the 1/3/7/21 ladder a student can reach L1–L4 on Days 1, 3, 7 and 21 and exit on Day 21 (§3.3, §3.5, §10, §12, §13).
+> - **Interim level rule (audit Q-38).** Until `L4_DIFFICULTY_CUTOFF` is decided, an official PYQ's level comes from its official marks: 1 mark → L3, 2 marks → L4 (§4, §13).
+> - **At most one level per local day (audit Q-45).** Replaces decision B's "one level per assessment event": an LU advances at most once per local day, so a primary and a backlog quiz on the same day cannot raise it twice. Regression is unchanged (§1, §3.3, §5, §6, §7, §9, §10, §11, §12).
 > **Rules served:** DIF-03, DIF-04 (C-06 resolved), MAS-01…04, EXIT-01…03, BASE-02/03, STR-01, CMP-04.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md) (demonstrated retention D, the retention gate). **Consumed by:** [D-02](D-02_ADAPTIVE_INTERVAL.md) (exit confirmation), [D-04](D-04_READINESS_MODEL.md) (mastery component), and quiz selection (target level).
 > **Date:** 2026-09-26
@@ -33,10 +37,10 @@ Product constraints:
 
 ## Decision
 
-A **per-level evidence window** with a **smoothed accuracy threshold**, **minimum weighted evidence**, a **retention gate**, a **distinct-days requirement** at exam level, and **hysteresis** for regression.
+A **per-level evidence window** with a **smoothed accuracy threshold**, **minimum weighted evidence**, a **retention gate**, and **hysteresis** for regression. (A distinct-days requirement at exam level was removed on 2026-12-08, audit Q-43.)
 
 Why this shape:
-- It is fully explainable. "You've shown Level 3 on 3 PYQs across 2 days with 80% (adjusted) accuracy."
+- It is fully explainable. "You've shown Level 3 on 3 PYQs with 80% (adjusted) accuracy."
 - It is testable with small fixtures and needs no fitted parameters.
 - Alternatives (item-response-theory ability estimates, Bayesian knowledge tracing) need calibrated item parameters MARS does not yet have, and are hard to explain. Revisit after calibration (§14).
 
@@ -49,6 +53,7 @@ Why this shape:
 | Responses mapped to the LU | Question level ℓ(q) ∈ {1..4}, correctness c, source type (`official_pyq` / `trusted` / `practice`), `exam_equivalent` flag, local date, attempt kind (baseline?), mapping multiplicity m, and whether this is the student's **first** response to that question |
 | D | Demonstrated retention (D-01) |
 | Cycle anchor date (Day 0) | RevisionSchedule |
+| Last advancement date | The local date of the LU's most recent level advancement in this cycle, or none (MasteryState; Q-45). Re-entry resets it to none. |
 | LU status | `active` / `exited` / `inactive` |
 | Bank availability | The highest level for which the bank has *any* eligible question for this LU (`ℓ_avail`), and the count of unseen official PYQs per level |
 
@@ -99,7 +104,6 @@ For each level ℓ, take the **window**: the most recent `N_WINDOW = 6` first-ti
 ```
 V_ℓ   = Σ v                          (weighted evidence in window)
 acc_ℓ = (Σ v·c + 1) / (V_ℓ + 2)      (Laplace-smoothed accuracy: one phantom right, one phantom wrong)
-days_ℓ = number of distinct local days in the window with ≥ 1 correct response
 ```
 
 Level ℓ is **attained** when all of these hold:
@@ -109,20 +113,25 @@ Level ℓ is **attained** when all of these hold:
 | A1 | `V_ℓ ≥ N_MIN[ℓ]`, where N_MIN = [2, 2, 3, 3] for L1..L4 | Enough evidence |
 | A2 | `acc_ℓ ≥ θ = 0.70` | Proficient performance at that level |
 | A3 | `D ≥ θ = 0.70` | Retention gate: progression depends on retention |
-| A4 | ℓ ≥ 3 ⇒ `days_ℓ ≥ 2` | Exam-level competence shown on separate occasions |
+| A4 | *Removed (Q-43, 2026-12-08).* It required correct L3/L4 answers on ≥ 2 distinct local days. The reviews on Days 1, 3 and 7 already show durability, and E2 still requires an L4 success on or after Day 21. | — |
 | A5 | ℓ = 4 ⇒ window excludes baseline responses | BASE-03 |
 | A6 | Attainment is evaluated only on an event that contains a **correct** first-time response at level ℓ | Incorrect answers can never raise a level |
 
-**Advancement is at most +1 per assessment event (decision B):**
+**Advancement is at most +1 per local day (decision B, tightened by Q-45):**
 
 ```
-qualified = { ℓ > L : ℓ meets A1–A6 on this event }
-L_adv     = qualified non-empty ? L + 1 : L
+qualified    = { ℓ > L : ℓ meets A1–A6 on this event }
+advanced_today = last advancement date = this event's local date
+L_adv        = (qualified non-empty and not advanced_today) ? L + 1 : L
 ```
 
 Advancement is evaluated only **after** regression (§3.4), and only if regression did not fire in this event (Q-10).
 
-There is no level skipping. Evidence that meets the criteria of a level above `L + 1` justifies exactly one step. The student reaches the higher level over subsequent events, each of which must itself meet A1–A6 (including A6: a correct first-time response at that level in that event).
+- **The day is the event's local date,** the day of the attempt (D-27 §2). Several events on one local day, such as a primary and a debt-clearing quiz, advance the LU at most once in total. Only advancement is capped; regression is still evaluated on every event (§3.4), and a regression does not reset the day's cap.
+- **Withheld evidence stays in the windows.** On a later day the LU advances only through an event that itself meets A1–A6, including A6 (a correct first-time response at that level in that event).
+- On the 1/3/7/21 ladder each review falls on a different day, so the fastest path (§7) is unchanged.
+
+There is no level skipping. Evidence that meets the criteria of a level above `L + 1` justifies exactly one step. The student reaches the higher level over subsequent events on later days, each of which must itself meet A1–A6 (including A6: a correct first-time response at that level in that event).
 
 ### 3.4 Regression (hysteresis)
 
@@ -153,7 +162,7 @@ Windows and D are evaluated after the event's evidence is applied (Q-10).
 
 ### 3.5 L4 clearance and exit
 
-`l4_cleared ⇔ attained[4]`. It needs ≥ 3 weighted first-time L4 responses, smoothed accuracy ≥ 0.70, correct answers on ≥ 2 distinct days, D ≥ 0.70, and no baseline evidence. **A single correct L4 answer can never clear.**
+`l4_cleared ⇔ attained[4]`. It needs ≥ 3 weighted first-time L4 responses, smoothed accuracy ≥ 0.70, D ≥ 0.70, and no baseline evidence. **A single correct L4 answer can never clear.** (Correct answers on ≥ 2 distinct days are no longer required, Q-43.)
 
 **Exit** (EXIT-01) is evaluated after every evidence event. The LU exits when **all** hold:
 
@@ -180,6 +189,7 @@ M = level / max(1, ℓ_avail)        (capped at 1)
 
 - `v ∈ (0, 1]`. `acc_ℓ, D, θ ∈ [0,1]`. `M ∈ [0,1]`.
 - Question levels are assigned at ingestion by deterministic rules (source metadata: official PYQ → L3, or L4 if its normalized difficulty ≥ `L4_DIFFICULTY_CUTOFF`). AI can only propose level refinements for review.
+- **Interim rule (Q-38), until `L4_DIFFICULTY_CUTOFF` is decided:** an official PYQ worth 1 mark is L3 and one worth 2 marks is L4. Its points equal its marks, and its duration is 120 s per mark.
 
 ## 5. Boundary conditions
 
@@ -187,6 +197,7 @@ M = level / max(1, ℓ_avail)        (capped at 1)
 |---|---|
 | No evidence | Level 0, M = 0, shown as "not yet demonstrated". |
 | Criteria for several levels met in one event | Advance exactly one level (decision B). |
+| A second event on the same local day meets A1–A6 for the next level | No advancement: the LU already advanced today (Q-45). The evidence stays in the window. |
 | D undefined (no retention evidence yet) | A3 fails. No attainment until D exists. |
 | Exactly θ = 0.70 | Passes (≥). Exactly 0.50 does not regress (<). |
 | One event meets both regression (§3.4) and advancement (§3.3) criteria | Regression wins: down one level, no advancement in that event (Q-10). |
@@ -198,11 +209,11 @@ M = level / max(1, ℓ_avail)        (capped at 1)
 
 ## 6. Minimum-data behavior
 
-Nothing is inferred without evidence. Before N_MIN is reached at a level, the smoothed accuracy is shown as "building evidence" (e.g. "2 of 3 exam-level answers needed"). Baseline evidence (half weight) can contribute toward L1–L3 early, one level per event, but never toward L4.
+Nothing is inferred without evidence. Before N_MIN is reached at a level, the smoothed accuracy is shown as "building evidence" (e.g. "2 of 3 exam-level answers needed"). Baseline evidence (half weight) can contribute toward L1–L3 early, one level per local day (Q-45), but never toward L4.
 
 ## 7. Evolution over repeated assessments
 
-A typical path follows the retention ladder. L1/L2 are usually attained in the Day 1–3 reviews, L3 around Days 7–17, and L4 at or after Day 21 (Example 1). Strong students advance one level per assessment event and never skip. Weak students stay at their level (the selector keeps targeting `level + 1` with adjusted difficulty, and REC-03 escalates after repeated failure).
+A typical path follows the retention ladder. L1/L2 are usually attained in the Day 1–3 reviews, L3 around Days 7–17, and L4 at or after Day 21 (Example 1). The fastest path on the 1/3/7/21 calibration ladder is L1, L2, L3 and L4 on Days 1, 3, 7 and 21, with exit on Day 21 (Q-43). Strong students advance at most one level per local day (Q-45) and never skip. Weak students stay at their level (the selector keeps targeting `level + 1` with adjusted difficulty, and REC-03 escalates after repeated failure).
 
 ## 8. Missed assessments
 
@@ -213,9 +224,9 @@ Missed assessments produce no evidence and never change mastery. Time alone neve
 | Code | Template |
 |---|---|
 | `MAS_LEVEL_ATTAINED` | "Level {ℓ} reached on {lu}: {n} answers, {acc}% adjusted accuracy." |
-| `MAS_ADVANCEMENT_CAPPED` | "Your results meet Level {ℓ}; levels advance one step per assessment — now Level {L+1}." |
+| `MAS_ADVANCEMENT_CAPPED` | "Your results meet Level {ℓ}; levels advance one step per day — now Level {L'}." {L'} is L + 1, or L when the LU already advanced today (Q-45). |
 | `MAS_NEEDS_MORE_EVIDENCE` | "{k} more Level-{ℓ} answers needed." |
-| `MAS_NEEDS_SECOND_DAY` | "Exam-level results need confirming on another day." |
+| `MAS_NEEDS_SECOND_DAY` | *Retired with A4 (Q-43).* Never emitted. |
 | `MAS_RETENTION_GATE` | "Retention ({D}%) must reach 70% before moving up." Attainment blocked by A3. No level change. |
 | `MAS_REGRESSED` | "Recent Level-{j} results dropped below 50% — back to Level {L'}." Emitted only by the §3.4 window branch. |
 | `MAS_RETENTION_GATE_REGRESSED` | "Retention fell to {D'}% (below 50%) — back to Level {L'}." Emitted only by the §3.4 retention-gate branch (Q-16). |
@@ -236,12 +247,12 @@ Assume D ≥ 0.70 throughout unless stated. Weights v = 1 unless noted.
 | 1 | L1: 3/3 correct. L2: 1/1 correct. | L1: V=3, acc=(3+1)/5=**0.80** ✓. L2: V=1 < 2. | **L1** |
 | 3 | L2: 2/3 correct | L2: V=4, acc=(3+1)/6=0.667 ✗ | L1 |
 | 7 | L2: 2/2 correct. L3: 1/1 correct. | L2: V=6, acc=(5+1)/8=**0.75** ✓. L3: V=1 < 3. | **L2** |
-| 17 | L3: 2/2 correct. L4: 1/1 correct. | L3: V=3, acc=0.80, days {7,17} ✓ | **L3** |
-| 32 | L4: 2/2 correct | L4: V=3, acc=(3+1)/5=0.80, days {17,32} ✓ → **L4 cleared**. E2: 32 ≥ 21 ✓. E3: event L4 accuracy 2/2 ✓. | **L4 → EXIT** |
+| 17 | L3: 2/2 correct. L4: 1/1 correct. | L3: V=3, acc=0.80 ✓ | **L3** |
+| 32 | L4: 2/2 correct | L4: V=3, acc=(3+1)/5=0.80 ✓ → **L4 cleared**. E2: 32 ≥ 21 ✓. E3: event L4 accuracy 2/2 ✓. | **L4 → EXIT** |
 
 **Example 2: one lucky answer, or one lucky session, never clears.**
 - Day 5, one L4 PYQ correct: V = 1 < 3, acc = 2/3 = 0.667 → not cleared.
-- Day 5, three L4 PYQs all correct in one session: V = 3, acc = 0.80, but days = 1 → fails A4.
+- Day 5, three L4 PYQs all correct in one session by an L3 student: V = 3, acc = 0.80 → L4 cleared (A4 removed, Q-43), but no exit: Day 5 < Day 21 (E2).
 - Days 5 and 9, 2 of 3 correct: acc = (2+1)/5 = **0.60** < 0.70 → not cleared. With 4 of 5 correct: acc = 5/7 = **0.714** ✓.
 - If cleared on Day 9: no exit yet (E2). D-02 constraint C6 schedules the next review on Day 21. Exit happens then if an L4 check succeeds (E3).
 
@@ -253,7 +264,7 @@ Assume D ≥ 0.70 throughout unless stated. Weights v = 1 unless noted.
 | Only 3 exam-equivalent ✓ on two days | 2.4 | 2.4 | 0.773 | 2 | ✗ (V < 3). A 4th is needed. |
 | 4 exam-equivalent ✓ on two days | 3.2 | 3.2 | **0.808** | 2 | ✓ |
 
-The PYQ Performance metric (D-04) counts **only** the one official PYQ.
+The PYQ Performance metric (D-04) counts **only** the one official PYQ. Since Q-43 the Days column no longer affects clearance; V and acc decide it.
 
 **Example 4: regression with hysteresis** (L3 student, L3 window of 6, newest last).
 - `[1,1,1,0,0,0]`: acc = (3+1)/8 = **0.50** → not < 0.50, stays L3.
@@ -264,7 +275,9 @@ The PYQ Performance metric (D-04) counts **only** the one official PYQ.
 
 **Example 6: regression before advancement (Q-10).** An L2 student. L2 window `[1,1,0,0]` (acc = 3/6 = 0.50, holding). L3 has 2 correct responses from Day 5. On Day 9 one event adds 1 incorrect L2 response and 1 correct L3 response.
 - Regression first: L2 window `[1,1,0,0,0]`, acc = 3/7 = 0.43 < 0.50, and this event added an incorrect L2 response → **L1**.
-- L3 now meets A1–A6 (V = 3, acc = 0.80, days {5, 9}), but regression fired, so there is no advancement. The level after the event is **L1**.
+- L3 now meets A1–A6 (V = 3, acc = 0.80), but regression fired, so there is no advancement. The level after the event is **L1**.
+
+**Example 7: two quizzes on one day (Q-45).** An L2 LU with 2 correct first-time L3 responses from Day 3. On Day 7 the primary quiz adds 1 correct L3 response: L3 meets A1–A6 (V = 3, acc = 0.80) → **L3**. A debt-clearing quiz later on Day 7 adds 3 correct first-time L4 responses: L4 meets A1–A6, but the LU already advanced on Day 7, so it stays **L3**. On its next review (Day 21) an event with a correct first-time L4 response can advance it to L4, and exit if E1–E4 hold.
 
 **Example 5: 35% ≠ mastery.** A quiz at 40% qualifies and clears debt. For the LU, L2 evidence of 2/5 correct gives acc = 3/7 = 0.43, which is below 0.50. If the LU was at L2, this regresses it to L1, even though the quiz "counted".
 
@@ -277,18 +290,18 @@ The PYQ Performance metric (D-04) counts **only** the one official PYQ.
 | No exam-level questions at all | The LU cannot exit, and M is normalized by `ℓ_avail`. Surfaced as a content gap for question-bank work. The exit requirement is never lowered (decision F). |
 | Memorized repeat questions | Only first responses count. |
 | Old exam-level successes | The window is count-based, but exit needs a fresh post-Day-21 success (E3). |
-| Flapping around thresholds | Hysteresis gap of 0.20. One level per event. |
-| Guessing on L3/L4 multiple choice | N_MIN, smoothing, and the distinct-days rule. |
+| Flapping around thresholds | Hysteresis gap of 0.20. One level of regression per event; at most one advancement per local day (Q-45). |
+| Guessing on L3/L4 multiple choice | N_MIN and smoothing. The distinct-days rule was removed (Q-43); exit still needs a post-Day-21 L4 success (E2, E3). |
 
 ## 12. Invariants
 
 1. `level ∈ {0..4}`. It changes only on evidence events (never time, logging, confidence or AI).
 2. A correct response never lowers the level. An incorrect response never raises it (A6).
-3. L4 is never cleared with `V_4 < 3`, with correct answers on fewer than 2 distinct days, or with baseline evidence.
+3. L4 is never cleared with `V_4 < 3` or with baseline evidence. (The two-distinct-days condition was removed, Q-43.)
 4. No exit before Day 21. Every exit has an L4 success event dated on or after Day 21.
 5. Exited LUs are never automatically resurfaced or regressed.
 6. At most one level of regression per event.
-6a. At most one level of **advancement** per event. No level is skipped (`level' ≤ level + 1`).
+6a. At most one level of **advancement** per local day, across all of the day's events (Q-45). No level is skipped (`level' ≤ level + 1`).
 6b. No exit without qualifying L4 evidence. An LU without L3/L4 questions never exits.
 6c. Regression fires only on an event that adds an incorrect first-time response at the regressing window's level, or that lowers D to below 0.50. An all-correct event never regresses (Q-10).
 6d. Regression is evaluated before advancement. An event that regresses never also advances (`level' < level ⇒ no advancement in that event`) (Q-10).
@@ -304,10 +317,10 @@ The PYQ Performance metric (D-04) counts **only** the one official PYQ.
 | `θ_REGRESS` | 0.50 | Hysteresis gap of 0.20. Below 50% at a level is clear evidence of loss. |
 | `N_WINDOW` | 6 | About 2–3 sessions of level evidence. Recent enough to reflect the current state, and large enough to smooth noise. |
 | `N_MIN` | [2, 2, 3, 3] | Two answers for basics. Three for exam level, so one lucky answer or pair cannot pass (with smoothing, 3/3 gives 0.80 and 2/3 gives 0.60). |
-| Distinct days (L3, L4) | 2 | Excludes single-session luck or short-term familiarity. |
+| Distinct days (L3, L4) | *Removed (Q-43)* | Was 2. The Day 1/3/7 reviews and the post-Day-21 exit check (E2, E3) cover durability. |
 | `SRC_EXAM_EQUIV` | 0.8 | Preserves the strict ordering "official PYQ > exam-equivalent" while allowing progression when PYQs are scarce. One PYQ ≈ 1.25 exam-equivalent questions: 4 exam-equivalent answers replace 3 PYQs. |
 | `BASELINE_EVIDENCE_WEIGHT` | 0.5 | Baseline precedes the learning. Two baseline answers equal one post-learning answer, so it is recalibrated quickly (BASE-02). |
-| `L4_DIFFICULTY_CUTOFF` | TBD with question-bank ingestion (D-10) | Depends on each source's difficulty scale. |
+| `L4_DIFFICULTY_CUTOFF` | TBD with question-bank ingestion (D-10) | Depends on each source's difficulty scale. Interim: official marks decide (1 mark → L3, 2 marks → L4), Q-38. |
 
 ## 14. What must NOT be delegated to an LLM
 

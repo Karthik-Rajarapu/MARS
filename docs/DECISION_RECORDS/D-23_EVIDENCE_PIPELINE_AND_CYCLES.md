@@ -2,6 +2,7 @@
 
 > **Status:** Accepted, 2026-10-11. Approved by the product owner as audit **Q-28** (option B, scheduled-interval semantics) and **Q-29** (option A, re-entry after exit). It also fixes post-milestone audit finding **F1**: an exit event could leave an active schedule with a future due date.
 > **Amended 2026-10-11:** Q-30 (re-entry recommendations are guidance; confirmation without a recommendation is allowed; the trigger policy is deferred as D-24) and Q-31 (re-logging an exited LU never starts a cycle) are resolved in §4.
+> **Amended 2026-12-08** (audit Q-43, approved by the product owner): D-03 rule A4 (L3/L4 on two distinct days) is removed, so the L4 clearance repeated in each cycle (§3) no longer needs two distinct days. The application order, the exit transition and the Day-21 minimum are unchanged. On the 1/3/7/21 ladder an LU can exit on its cycle's Day 21.
 > **Rules served:** EXIT-01…04, SCH-01…07, MAS-02…04, RET-01, CAD-03, LOG-04, A-07, product invariants 5 and 6.
 > **Depends on:** [D-01](D-01_RETENTION_MODEL.md), [D-02](D-02_ADAPTIVE_INTERVAL.md), [D-03](D-03_MASTERY_MODEL.md). It amends their contracts as stated below and does not change their formulas.
 > **Date:** 2026-10-11
@@ -87,7 +88,7 @@ Re-entry is an **explicit state transition** that the student confirms (A-07, EX
 - Day-0 evidence on `c` keeps the Day-1 review (C2, CAD-03).
 - In calibration mode the D1/D3/D7/D21 checkpoints are ceilings again (C5a). D-02's "first cycle" wording is amended to "each cycle".
 - The Day-21 minimum (E2, EXIT-01) and exit confirmation (C6) use the new anchor.
-- L4 must be cleared again with fresh windows: ≥ 3 weighted first-time L4 answers on ≥ 2 distinct days, and a successful L4 check on or after the new Day 21 (MAS-04).
+- L4 must be cleared again with fresh windows: ≥ 3 weighted first-time L4 answers, and a successful L4 check on or after the new Day 21 (MAS-04). Since Q-43 the answers need not fall on 2 distinct days.
 
 **Subsequent evidence** is validated against the new cycle: evidence dated before `c` is rejected (it precedes the anchor), and so is evidence before `t_last`. Evidence that was applied before re-entry stays in history and is never replayed into the new mastery windows.
 
