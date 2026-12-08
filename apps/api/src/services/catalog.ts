@@ -2,7 +2,7 @@
  * The reference catalog of one syllabus version, loaded once and cached (versions are immutable, D-09 §3.1):
  * chapters, topics, curated LUs (D-25), questions, chapter importance (D-05) and bank availability (D-03 §3.6).
  */
-import { computeImportance, PARAMETER_SET_V1, parseLocalDate, type ImportanceResult, type MasteryLevel, type QuestionSource, type TopicBankAvailability } from '@mars/core';
+import { computeImportance, PARAMETER_SET_V2, parseLocalDate, type ImportanceResult, type MasteryLevel, type QuestionSource, type TopicBankAvailability } from '@mars/core';
 import type { Kysely } from 'kysely';
 import type { Database } from '../db/schema.ts';
 
@@ -143,7 +143,7 @@ async function readCatalog(db: Kysely<Database>, syllabusVersionId: string): Pro
       sections: [],
       papers: [],
     },
-    PARAMETER_SET_V1,
+    PARAMETER_SET_V2,
   );
   const all = [...questionMap.values()];
   const bank: TopicBankAvailability[] = topics.map((t) => {

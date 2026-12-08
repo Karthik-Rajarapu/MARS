@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { InvalidCatalogError, InvalidInputError } from '../src/errors.ts';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import {
   computeImportance,
   type ChapterInput,

@@ -14,8 +14,8 @@ import {
   type LuEvidenceResult,
   type LuState,
 } from '../src/evidence/evidence.ts';
-import { applyMasteryEvidence, createMasteryState, type QuestionLevel } from '../src/mastery/mastery.ts';
-import { PARAMETER_SET_V1 as P, type ParameterSet } from '../src/parameters.ts';
+import { applyMasteryEvidence, createMasteryState, levelWindowStats, type QuestionLevel } from '../src/mastery/mastery.ts';
+import { PARAMETER_SET_V2 as P, type ParameterSet } from '../src/parameters.ts';
 import { applyRetentionEvidence, createRetentionState, validateRetentionState } from '../src/retention/retention.ts';
 import {
   applyAssessmentToSchedule,
@@ -469,5 +469,70 @@ describe('runtime date validation at module boundaries (audit F3)', () => {
     );
     assert.throws(() => applyLuEvidence({ ...event(lu, 1, [q(1, true)]), assessedOn: forged('abc') }, P), InvalidInputError);
     assert.throws(() => reenterRetentionCycle({ state: last(runPath(PERFECT_PATH)).state, confirmedOn: forged('2026-13-45') }, P), InvalidInputError);
+  });
+});
+
+describe('Q-43: exit on Day 21 on the 1/3/7/21 ladder (D-03 A4 removed, D-23)', () => {
+  /** N_MIN first-time answers at the selection target only (D-26: candidates above level + 1 are excluded). */
+  const [n1, n2, n3, n4] = P.mastery.minWeightedEvidence;
+  const at = (level: QuestionLevel, n: number, wrong = 0): LuEvidenceResponse[] => [
+    ...Array.from({ length: n - wrong }, () => q(level, true)),
+    ...Array.from({ length: wrong }, () => q(level, false)),
+  ];
+  const throughDay7 = (): LuState => {
+    let lu = newLu();
+    for (const [onDay, responses, level, nextDue] of [
+      [1, at(1, n1), 1, 3],
+      [3, at(2, n2), 2, 7],
+      [7, at(3, n3), 3, 21],
+    ] as const) {
+      const result = applyLuEvidence(event(lu, onDay, [...responses]), P);
+      assert.equal(result.state.mastery.level, level, `Day ${onDay}: level`);
+      assert.equal(dueDay(result.state.schedule), nextDue, `Day ${onDay}: next review`);
+      assert.equal(result.exited, false);
+      lu = result.state;
+    }
+    return lu;
+  };
+
+  it('Q-43 MAS-02 MAS-04 EXIT-01: a strong student reaches L1, L2, L3, L4 on Days 1, 3, 7, 21 and exits on Day 21 with 3 first-time L4 answers', () => {
+    assert.equal(n4, 3);
+    const day21 = applyLuEvidence(event(throughDay7(), 21, at(4, n4)), P);
+    assert.equal(day21.state.mastery.level, 4);
+    assert.equal(day21.exited, true);
+    assert.equal(day21.state.schedule.status, 'exited');
+    assert.equal(day21.state.schedule.nextDueOn, null);
+  });
+
+  it('Q-43 MAS-04 A2 E3: no exit on Day 21 when the L4 answers miss the bar (2 of 3 correct: smoothed accuracy 0.60 < 0.70)', () => {
+    // Raw accuracy is 2/3 ≈ 0.67, but A2 uses Laplace-smoothed accuracy (D-03 §3.3), one phantom right and one
+    // phantom wrong: (2 + 1) / (3 + 2) = 0.60. Weights are all 1 (official PYQs mapped to one LU); it is the smoothing.
+    const day21 = applyLuEvidence(event(throughDay7(), 21, at(4, n4, 1)), P);
+    assertClose(levelWindowStats(day21.state.mastery.windows[4]).smoothedAccuracy, (2 + 1) / (3 + 2));
+    assert.equal(day21.state.mastery.level, 3);
+    assert.equal(day21.exited, false);
+    assert.equal(day21.state.schedule.status, 'active');
+  });
+});
+
+describe('Q-45: one mastery level per LU per local day through the pipeline (D-23)', () => {
+  it('Q-45 DEBT-03: a primary and a backlog quiz on the same day raise the LU by one level only', () => {
+    let lu = newLu();
+    lu = applyLuEvidence(event(lu, 1, [q(1, true), q(1, true)]), P).state;
+    assert.equal(lu.mastery.level, 1);
+
+    const primary = applyLuEvidence(event(lu, 3, [q(2, true), q(2, true)]), P);
+    assert.equal(primary.state.mastery.level, 2);
+    const backlog = applyLuEvidence(event(primary.state, 3, [q(3, true), q(3, true), q(3, true)], { attemptKind: 'debt_clearing' }), P);
+    assert.equal(backlog.state.mastery.level, 2, 'the backlog quiz meets L3 but the LU already advanced today');
+    assert.equal(backlog.state.mastery.lastAdvancedOn, day(3));
+    assert.equal(backlog.state.mastery.windows[3].length, 3);
+  });
+
+  it('Q-45 Q-29: re-entry resets lastAdvancedOn with the rest of mastery', () => {
+    const exited = last(runPath(PERFECT_PATH)).state;
+    assert.notEqual(exited.mastery.lastAdvancedOn, null);
+    const reentered = reenterRetentionCycle({ state: exited, confirmedOn: day(40) }, P);
+    assert.equal(reentered.state.mastery.lastAdvancedOn, null);
   });
 });

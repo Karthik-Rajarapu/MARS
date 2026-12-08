@@ -13,7 +13,7 @@ import {
   createRevisionSchedule,
   ENGINE_VERSION,
   parseLocalDate,
-  PARAMETER_SET_V1 as P,
+  PARAMETER_SET_V2 as P,
 } from '@mars/core';
 import type { QuizResult, QuizView } from '@mars/contracts';
 import { verifyJourney } from '../src/services/replay.ts';

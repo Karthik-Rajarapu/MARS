@@ -15,5 +15,9 @@
  * - 1.0.0 (2026-10-11): first versioned engine. D-01…D-05 (Milestones 1A–1D) plus post-milestone
  *   hardening: D-23 exit transition and re-entry, persisted I_sched, CMP scoring, revision debt and
  *   runtime date validation.
+ * - 1.1.0 (2026-12-08): D-03 rule A4 removed (audit Q-43). L3 and L4 no longer need correct answers on
+ *   two distinct days; `MAS_NEEDS_SECOND_DAY` is no longer emitted. Parameter set v2.
+ * - 1.2.0 (2026-12-08): at most one mastery level per LU per local day (audit Q-45). MasteryState gains
+ *   `lastAdvancedOn`; a qualifying event on a day the LU already advanced emits MAS_ADVANCEMENT_CAPPED instead.
  */
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.2.0';

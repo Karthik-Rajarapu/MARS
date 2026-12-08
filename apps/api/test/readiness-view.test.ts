@@ -5,7 +5,7 @@
  */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { masteryScore, PARAMETER_SET_V1 as P, type ChapterReadiness, type ReadinessComponents, type ReadinessReason, type TopicReadiness } from '@mars/core';
+import { masteryScore, PARAMETER_SET_V2 as P, type ChapterReadiness, type ReadinessComponents, type ReadinessReason, type TopicReadiness } from '@mars/core';
 import type { Dashboard, QuizResult } from '@mars/contracts';
 import { chapterComponentsView, visibleReasonCodes } from '../src/services/readiness-view.ts';
 import { verifyJourney } from '../src/services/replay.ts';

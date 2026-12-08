@@ -296,11 +296,11 @@ next_interval = 0.30 × raw_interval + 0.70 × adaptive_interval
 
 **MAS-01** Each LU has a **MasteryState** with a current level L0–L4 (L0 = no demonstrated level yet).
 
-**MAS-02** Level progression is based on retention and demonstrated performance at the current level. It needs sufficient evidence, never one lucky answer. It advances **at most one level per assessment event**, with no skipping (decision B). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
+**MAS-02** Level progression is based on retention and demonstrated performance at the current level. It needs sufficient evidence, never one lucky answer. It advances **at most one level per local day**, across all of that day's assessments, with no skipping (decision B, tightened by audit Q-45). Model: [DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md).
 
 **MAS-03** Mastery may **regress** when evidence shows performance has dropped. Regression needs evidence of decline **in that assessment event**: a new incorrect answer at the affected level, or demonstrated retention falling below 50%. A correct answer never lowers the level. Regression is evaluated before advancement, and an event that regresses never also advances ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.4, audit Q-10).
 
-**MAS-04** Clearing L4 needs repeated success at L4 as defined by `L4_CLEARANCE_CRITERIA` ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.5: ≥ 3 weighted first-time L4 answers, smoothed accuracy ≥ 0.70, correct on ≥ 2 distinct days, no baseline evidence). **One correct difficult answer is never sufficient.**
+**MAS-04** Clearing L4 needs repeated success at L4 as defined by `L4_CLEARANCE_CRITERIA` ([DR D-03](DECISION_RECORDS/D-03_MASTERY_MODEL.md) §3.5: ≥ 3 weighted first-time L4 answers, smoothed accuracy ≥ 0.70, no baseline evidence; the two-distinct-days condition was removed by audit Q-43). **One correct difficult answer is never sufficient.**
 
 ### 6.4 Exit from the retention queue
 

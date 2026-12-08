@@ -2,7 +2,8 @@
  * D-03 — Mastery progression and Level-4 exit.
  *
  * Per-level windows of first-time responses, Laplace-smoothed accuracy, minimum weighted
- * evidence, a retention gate, distinct days at exam level, and hysteresis for regression.
+ * evidence, a retention gate, and hysteresis for regression. There is no distinct-days condition at
+ * exam level: rule A4 was removed (audit Q-43).
  * Regression is evaluated before advancement, and a regressing event never advances (Q-10).
  * Rules served: DIF-03, DIF-04, MAS-01…04, EXIT-01…03, BASE-02/03, STR-01, CMP-04.
  */
@@ -54,6 +55,11 @@ export interface MasteryState {
   readonly levelFourClearedOn: LocalDate | null;
   /** Date of the last applied event; events must not go back in time. */
   readonly lastEventOn: LocalDate | null;
+  /**
+   * Local date of the most recent level advancement in this cycle; null if none (Q-45). A later event on
+   * the same local day never advances again. Reset to null by re-entry (createMasteryState).
+   */
+  readonly lastAdvancedOn: LocalDate | null;
 }
 
 /** One assessment event for one LU. */
@@ -74,7 +80,6 @@ export type MasteryReasonCode =
   | 'MAS_LEVEL_ATTAINED'
   | 'MAS_ADVANCEMENT_CAPPED'
   | 'MAS_NEEDS_MORE_EVIDENCE'
-  | 'MAS_NEEDS_SECOND_DAY'
   | 'MAS_RETENTION_GATE'
   | 'MAS_REGRESSED'
   | 'MAS_RETENTION_GATE_REGRESSED'
@@ -95,8 +100,6 @@ export interface LevelWindowStats {
   readonly weightedEvidence: number;
   /** acc_ℓ = (Σ v·c + 1) / (V_ℓ + 2). */
   readonly smoothedAccuracy: number;
-  /** days_ℓ: distinct local days in the window with ≥ 1 correct response. */
-  readonly correctDays: number;
   readonly containsBaseline: boolean;
 }
 
@@ -158,7 +161,7 @@ function assertUnitIntervalOrNull(value: number | null, name: string): void {
 
 /** Initial state: level 0, empty windows (D-03 §5 "No evidence"). */
 export function createMasteryState(): MasteryState {
-  return { level: 0, windows: { 1: [], 2: [], 3: [], 4: [] }, levelFourClearedOn: null, lastEventOn: null };
+  return { level: 0, windows: { 1: [], 2: [], 3: [], 4: [] }, levelFourClearedOn: null, lastEventOn: null, lastAdvancedOn: null };
 }
 
 /** Validates a state's internal consistency. */
@@ -171,6 +174,12 @@ export function validateMasteryState(state: MasteryState, params: MasteryParamet
   }
   if (state.levelFourClearedOn !== null) assertLocalDate(state.levelFourClearedOn, 'levelFourClearedOn');
   if (state.lastEventOn !== null) assertLocalDate(state.lastEventOn, 'lastEventOn');
+  if (state.lastAdvancedOn !== null) {
+    assertLocalDate(state.lastAdvancedOn, 'lastAdvancedOn');
+    if (state.lastEventOn === null || daysBetween(state.lastAdvancedOn, state.lastEventOn) < 0) {
+      throw new InvalidInputError('lastAdvancedOn must be on or before the last event');
+    }
+  }
   for (const level of QUESTION_LEVELS) {
     const window = state.windows[level];
     if (window.length > params.windowSize) {
@@ -242,34 +251,30 @@ export function masteryEvidenceWeight(
   return (s * (baseline ? params.baselineEvidenceWeight : 1)) / response.mappedLuCount;
 }
 
-/** V_ℓ, acc_ℓ and days_ℓ for one window (D-03 §3.3). */
+/** V_ℓ and acc_ℓ for one window (D-03 §3.3). */
 export function levelWindowStats(window: readonly MasteryWindowEntry[]): LevelWindowStats {
   let weightedEvidence = 0;
   let weightedCorrect = 0;
-  const correctDays = new Set<string>();
   let containsBaseline = false;
   for (const entry of window) {
     weightedEvidence += entry.weight;
     if (entry.correct) {
       weightedCorrect += entry.weight;
-      correctDays.add(entry.on);
     }
     containsBaseline ||= entry.baseline;
   }
   return {
     weightedEvidence,
     smoothedAccuracy: (weightedCorrect + 1) / (weightedEvidence + 2),
-    correctDays: correctDays.size,
     containsBaseline,
   };
 }
 
-/** Which of A1–A5 hold for level ℓ (A6 is a property of the event, checked separately). */
+/** Which of A1–A3 and A5 hold for level ℓ (A4 was removed, Q-43; A6 is a property of the event, checked separately). */
 interface AttainmentCheck {
   readonly enoughEvidence: boolean; // A1
   readonly accurate: boolean; // A2
   readonly retentionGate: boolean; // A3
-  readonly distinctDays: boolean; // A4
   readonly noBaselineAtL4: boolean; // A5
   readonly stats: LevelWindowStats;
 }
@@ -285,14 +290,13 @@ function checkAttainment(
     enoughEvidence: stats.weightedEvidence >= minEvidenceFor(level, params),
     accurate: stats.smoothedAccuracy >= params.attainThreshold,
     retentionGate: retention !== null && retention >= params.attainThreshold,
-    distinctDays: !isExamLevel(level) || stats.correctDays >= params.examLevelDistinctDays,
     noBaselineAtL4: level !== 4 || !stats.containsBaseline,
     stats,
   };
 }
 
 function attained(check: AttainmentCheck): boolean {
-  return check.enoughEvidence && check.accurate && check.retentionGate && check.distinctDays && check.noBaselineAtL4;
+  return check.enoughEvidence && check.accurate && check.retentionGate && check.noBaselineAtL4;
 }
 
 /**
@@ -409,7 +413,7 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
         : { code: 'MAS_RETENTION_GATE_REGRESSED', values: { retention: regression.retention, newLevel: level } },
     );
   } else if (previousLevel < 4) {
-    // §3.3 advancement: qualified = { ℓ > L : A1–A6 }, at most +1 (decision B).
+    // §3.3 advancement: qualified = { ℓ > L : A1–A6 }, at most +1 per local day (decision B, Q-45).
     const qualified: QuestionLevel[] = [];
     for (const l of QUESTION_LEVELS) {
       if (l <= previousLevel || !correctAt.has(l)) {
@@ -421,7 +425,10 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
     }
     const highest = qualified.at(-1);
     const target = NEXT_LEVEL[previousLevel];
-    if (highest !== undefined) {
+    if (highest !== undefined && state.lastAdvancedOn === input.assessedOn) {
+      // Q-45: at most one level per LU per local day, across all of the day's events. The evidence stays in the windows.
+      reasons.push({ code: 'MAS_ADVANCEMENT_CAPPED', values: { qualifiedLevel: highest, level } });
+    } else if (highest !== undefined) {
       level = target;
       reasons.push({ code: 'MAS_LEVEL_ATTAINED', values: { level } });
       if (highest > level) {
@@ -435,9 +442,6 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
           code: 'MAS_NEEDS_MORE_EVIDENCE',
           values: { level: target, missingWeight: minEvidenceFor(target, mp) - check.stats.weightedEvidence },
         });
-      }
-      if (!check.distinctDays) {
-        reasons.push({ code: 'MAS_NEEDS_SECOND_DAY', values: { level: target } });
       }
       if (!check.retentionGate) {
         reasons.push({ code: 'MAS_RETENTION_GATE', values: retention === null ? {} : { retention } });
@@ -472,7 +476,13 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
 
   return {
     outcome: 'applied',
-    state: { level, windows, levelFourClearedOn, lastEventOn: input.assessedOn },
+    state: {
+      level,
+      windows,
+      levelFourClearedOn,
+      lastEventOn: input.assessedOn,
+      lastAdvancedOn: level > previousLevel ? input.assessedOn : state.lastAdvancedOn,
+    },
     previousLevel,
     regression,
     exited,

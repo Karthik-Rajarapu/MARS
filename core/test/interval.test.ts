@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { InvalidInputError } from '../src/errors.ts';
-import { PARAMETER_SET_V1 as P, type ParameterSet } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P, type ParameterSet } from '../src/parameters.ts';
 import { applyRetentionEvidence, createRetentionState, type RetentionResponse, type RetentionState } from '../src/retention/retention.ts';
 import {
   applyAssessmentToSchedule,

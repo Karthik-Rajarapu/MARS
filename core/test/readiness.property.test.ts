@@ -6,7 +6,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import { computeImportance, type ImportanceResult, type OfficialFigure } from '../src/importance/importance.ts';
 import { applyMasteryEvidence, createMasteryState, type MasteryResponse, type MasteryState } from '../src/mastery/mastery.ts';
 import { applyRetentionEvidence, createRetentionState, type RetentionState } from '../src/retention/retention.ts';

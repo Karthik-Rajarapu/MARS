@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { scoreAttempt, validateAttemptScore, type AttemptStatus, type ScoredQuestion } from '../src/assessment/assessment.ts';
 import { InvalidInputError } from '../src/errors.ts';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import { PROPERTY_SEED, assertClose } from './support.ts';
 
 /** `earned` per question (null = unanswered), each worth `possible` points. */

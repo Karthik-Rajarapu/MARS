@@ -17,7 +17,7 @@ import {
 import { InvalidInputError } from '../src/errors.ts';
 import { applyLuEvidence, type LuEvidenceResponse, type LuState } from '../src/evidence/evidence.ts';
 import { createMasteryState } from '../src/mastery/mastery.ts';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import { createRetentionState, type AttemptKind } from '../src/retention/retention.ts';
 import { createRevisionSchedule } from '../src/scheduling/interval.ts';
 import { ANCHOR, PROPERTY_SEED, day, withStatus } from './support.ts';

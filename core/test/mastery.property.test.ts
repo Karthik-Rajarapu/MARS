@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import { PARAMETER_SET_V1 as P } from '../src/parameters.ts';
+import { PARAMETER_SET_V2 as P } from '../src/parameters.ts';
 import type { AttemptKind } from '../src/retention/retention.ts';
 import {
   applyMasteryEvidence,
@@ -271,12 +271,11 @@ describe('D-03 §12 invariants (property-based)', () => {
     });
   });
 
-  it('3: L4 is never cleared with V₄ < 3, fewer than 2 correct days, or baseline evidence', () => {
+  it('3: L4 is never cleared with V₄ < 3 or baseline evidence (no two-day condition since Q-43)', () => {
     forEachStep(({ input, update }) => {
       if (update.state.level === 4 && input.state.level < 4) {
         const stats = levelWindowStats(update.state.windows[4]);
         assert.ok(stats.weightedEvidence >= 3);
-        assert.ok(stats.correctDays >= 2);
         assert.equal(stats.containsBaseline, false);
         assert.equal(update.state.levelFourClearedOn, input.assessedOn);
       }
