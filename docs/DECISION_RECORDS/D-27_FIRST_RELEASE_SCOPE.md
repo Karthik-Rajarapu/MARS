@@ -14,6 +14,7 @@
 **GATE CSE content (amended 2026-12-08).** The three bullets above describe the development fixture. Real content follows these interim D-10 rules:
 - **PYQ sources (Q-40):** official GATE CSE papers only. One question source of type `official_pyq` per paper, named for the paper (e.g. "GATE CSE 2025, Set 1"); the question number is kept in the question id. Every answer key is checked against the official final answer key before ingestion. Single-answer MCQs only (no MSQ, no NAT) and no questions that need a figure. Use is a non-commercial demonstration. The trusted-source list and general licensing remain D-10.
 - **Levels, points, durations (Q-38):** a 1-mark PYQ is L3 and a 2-mark PYQ is L4 (D-03 §4 interim rule); points = marks; duration = 120 s per mark.
+- **Syllabus (JRN-03):** the GATE CSE 2027.1 syllabus version is transcribed from the GATE 2026 CS syllabus (IIT Guwahati); the product owner confirmed the GATE 2027 CS syllabus is identical, which closes the JRN-03 check for this release (FOUNDATION_AUDIT, Q-42 implementation note).
 - **Scope (Q-42):** General Aptitude is excluded. Chapter importance stays uniform (`IMP_BASIS_UNIFORM`), because D-05's inputs are not ingested.
 - **L1 and L2 questions (Q-44):** the source rules above apply to PYQs only. L1 and L2 questions come from MARS practice material (`practice_material`, labelled as such), as in the development fixture. New practice questions are written by the product owner, never AI-drafted (QS-05). An LU without L1 questions stays "questions coming soon" (Q-39).
 
