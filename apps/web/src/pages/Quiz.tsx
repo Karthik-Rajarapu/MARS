@@ -52,7 +52,7 @@ export function QuizPage() {
           <p className="muted">
             Question {i + 1} · L{q.level} · {q.points} {q.points === 1 ? 'mark' : 'marks'} · <span className="tag">{q.sourceLabel}</span>
           </p>
-          <p>{q.stem}</p>
+          <p className="stem">{q.stem}</p>
           {q.options.map((option, index) => (
             <label className="option" key={index}>
               <input type="radio" name={q.questionId} checked={answers[q.questionId] === index} onChange={() => setAnswers({ ...answers, [q.questionId]: index })} />

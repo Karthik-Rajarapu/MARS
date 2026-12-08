@@ -60,6 +60,18 @@ function unique(ids: readonly string[], what: string): Set<string> {
   return set;
 }
 
+/** Q-38: an official PYQ's marks decide its level, points and duration. */
+const PYQ_LEVEL_BY_MARKS: Readonly<Record<number, 3 | 4>> = { 1: 3, 2: 4 };
+const PYQ_SECONDS_PER_MARK = 120;
+
+function checkPyqMarks(q: ReferenceFixture['questions'][number]): void {
+  const level = PYQ_LEVEL_BY_MARKS[q.points];
+  if (level === undefined) fail(`Question ${q.id}: an official PYQ is worth 1 or 2 marks, so its points must be 1 or 2, not ${q.points} (Q-38)`);
+  if (q.level !== level) fail(`Question ${q.id}: a ${q.points}-mark official PYQ is L${level}, not L${q.level} (Q-38, D-03 §4)`);
+  const seconds = PYQ_SECONDS_PER_MARK * q.points;
+  if (q.durationSeconds !== seconds) fail(`Question ${q.id}: a ${q.points}-mark official PYQ lasts ${seconds} s (120 s per mark), not ${q.durationSeconds} s (Q-38)`);
+}
+
 /** Every rule the database and the core rely on, checked before anything is written. */
 export function validateFixture(f: ReferenceFixture): void {
   if (f.formatVersion !== 1) fail('Unsupported fixture formatVersion');
@@ -81,7 +93,7 @@ export function validateFixture(f: ReferenceFixture): void {
     if (source.aiGenerated) fail(`Question ${q.id}: AI-generated questions are excluded from Exam Prep (QS-05)`);
     if (q.officialPyq === true && source.type !== 'official_pyq') fail(`Question ${q.id} is labelled PYQ without an official PYQ source (QS-02, QS-03)`);
     if (source.type === 'official_pyq' && q.officialPyq !== true) fail(`Question ${q.id} comes from an official PYQ source but is not labelled as one`);
-    if (q.officialPyq === true && q.level < 3) fail(`Question ${q.id}: an official PYQ is L3 or L4 (D-03 §4)`);
+    if (q.officialPyq === true) checkPyqMarks(q);
     if (q.examEquivalent === true && source.type !== 'trusted_database') fail(`Question ${q.id}: only trusted questions can be exam-equivalent (C-06)`);
     if (![1, 2, 3, 4].includes(q.level)) fail(`Question ${q.id} has invalid level ${q.level}`);
     if (q.learningUnitIds.length === 0) fail(`Question ${q.id} maps to no learning unit`);
