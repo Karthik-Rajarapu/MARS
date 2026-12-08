@@ -11,6 +11,7 @@ import {
   masteryEvidenceWeight,
   masteryScore,
   targetLevel,
+  validateMasteryState,
   type MasteryLevel,
   type MasteryResponse,
   type MasteryState,
@@ -93,6 +94,7 @@ function stateAt(
     windows: { 1: windows[1] ?? [], 2: windows[2] ?? [], 3: windows[3] ?? [], 4: windows[4] ?? [] },
     levelFourClearedOn: level === 4 ? day(lastDay) : null,
     lastEventOn: day(lastDay),
+    lastAdvancedOn: null,
   };
 }
 
@@ -483,5 +485,55 @@ describe('Q-43: no distinct-days condition at L3/L4 (D-03 A4 removed)', () => {
     assert.ok(codes(day20).includes('MAS_EXIT_WAITING_DAY21'));
     const day21 = applied(apply(day20.state, 21, rs(4, 1)));
     assert.equal(day21.exited, true, 'E3: a successful first-time L4 check on Day 21');
+  });
+});
+
+describe('Q-45: at most one mastery level per LU per local day (D-03 §3.3, decision B tightened)', () => {
+  it('Q-45 D-03 Example 7: a primary quiz raises L2 → L3 on Day 7; a backlog quiz later that day meets L4 but the LU stays L3; Day 21 advances and exits', () => {
+    const l2 = stateAt(2, { 3: win([true, 3], [true, 3]) }, 3);
+    const primary = applied(apply(l2, 7, rs(3, 1)));
+    assert.equal(primary.state.level, 3);
+    assert.equal(primary.state.lastAdvancedOn, day(7));
+
+    const backlog = applied(apply(primary.state, 7, rs(4, 3), { kind: 'debt_clearing' }));
+    const l4 = levelWindowStats(backlog.state.windows[4]);
+    assert.ok(l4.weightedEvidence >= 3 && l4.smoothedAccuracy >= M.attainThreshold, 'L4 meets A1–A6 on this event');
+    assert.equal(backlog.state.level, 3, 'already advanced on Day 7');
+    assert.equal(backlog.state.lastAdvancedOn, day(7));
+    assert.deepEqual(codes(backlog), ['MAS_ADVANCEMENT_CAPPED']);
+
+    const day21 = applied(apply(backlog.state, 21, rs(4, 1)));
+    assert.equal(day21.state.level, 4);
+    assert.equal(day21.state.lastAdvancedOn, day(21));
+    assert.equal(day21.exited, true);
+  });
+
+  it('Q-45 D-03 §5: a second same-day event meeting the next level does not advance; its evidence stays in the window for a later day (A6)', () => {
+    const l1 = stateAt(1, {}, 1);
+    const first = applied(apply(l1, 3, rs(2, 2)));
+    assert.equal(first.state.level, 2);
+    const second = applied(apply(first.state, 3, rs(3, 3)));
+    assert.equal(second.state.level, 2);
+    assert.equal(second.state.windows[3].length, 3, 'the withheld evidence is kept');
+    assert.equal(second.state.lastEventOn, day(3));
+
+    const noCorrectL3 = applied(apply(second.state, 4, rs(2, 1)));
+    assert.equal(noCorrectL3.state.level, 2, 'a later day still needs a correct first-time L3 response in that event (A6)');
+    const nextDay = applied(apply(noCorrectL3.state, 5, rs(3, 1)));
+    assert.equal(nextDay.state.level, 3);
+  });
+
+  it('Q-45: regression is still evaluated on every event, including after a same-day advancement', () => {
+    const l1 = stateAt(1, { 2: win([true, 1]) }, 1);
+    const up = applied(apply(l1, 3, rs(2, 1)));
+    assert.equal(up.state.level, 2);
+    const down = applied(apply(up.state, 3, rs(2, 0, 4)));
+    assert.equal(down.state.level, 1);
+    assert.deepEqual(codes(down), ['MAS_REGRESSED']);
+  });
+
+  it('Q-45: lastAdvancedOn must not be after the last event', () => {
+    assert.throws(() => validateMasteryState({ ...stateAt(2, {}, 3), lastAdvancedOn: day(4) }, M), InvalidInputError);
+    validateMasteryState({ ...stateAt(2, {}, 3), lastAdvancedOn: day(3) }, M); // on the last event day: valid
   });
 });

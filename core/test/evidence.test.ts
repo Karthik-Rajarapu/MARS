@@ -514,3 +514,25 @@ describe('Q-43: exit on Day 21 on the 1/3/7/21 ladder (D-03 A4 removed, D-23)', 
     assert.equal(day21.state.schedule.status, 'active');
   });
 });
+
+describe('Q-45: one mastery level per LU per local day through the pipeline (D-23)', () => {
+  it('Q-45 DEBT-03: a primary and a backlog quiz on the same day raise the LU by one level only', () => {
+    let lu = newLu();
+    lu = applyLuEvidence(event(lu, 1, [q(1, true), q(1, true)]), P).state;
+    assert.equal(lu.mastery.level, 1);
+
+    const primary = applyLuEvidence(event(lu, 3, [q(2, true), q(2, true)]), P);
+    assert.equal(primary.state.mastery.level, 2);
+    const backlog = applyLuEvidence(event(primary.state, 3, [q(3, true), q(3, true), q(3, true)], { attemptKind: 'debt_clearing' }), P);
+    assert.equal(backlog.state.mastery.level, 2, 'the backlog quiz meets L3 but the LU already advanced today');
+    assert.equal(backlog.state.mastery.lastAdvancedOn, day(3));
+    assert.equal(backlog.state.mastery.windows[3].length, 3);
+  });
+
+  it('Q-45 Q-29: re-entry resets lastAdvancedOn with the rest of mastery', () => {
+    const exited = last(runPath(PERFECT_PATH)).state;
+    assert.notEqual(exited.mastery.lastAdvancedOn, null);
+    const reentered = reenterRetentionCycle({ state: exited, confirmedOn: day(40) }, P);
+    assert.equal(reentered.state.mastery.lastAdvancedOn, null);
+  });
+});

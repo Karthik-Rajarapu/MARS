@@ -91,7 +91,7 @@ describe('forward-only migrations (D-09 §2)', () => {
       const pool = database.handle.pool;
       assert.ok((await pendingMigrations(pool)).length >= 2);
       const applied = await migrate(pool);
-      assert.deepEqual(applied, ['001_identity', '002_learning']);
+      assert.deepEqual(applied, ['001_identity', '002_learning', '003_mastery_last_advanced']);
       assert.deepEqual(await migrate(pool), [], 'a second run applies nothing');
       assert.deepEqual(await pendingMigrations(pool), []);
 

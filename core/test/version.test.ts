@@ -34,7 +34,7 @@ function assertVersions(result: Versioned, label: string): void {
 
 describe('engine/model version contract (audit F7)', () => {
   it('ENGINE_VERSION is a pinned semantic version, exported from the public entry point', () => {
-    assert.equal(ENGINE_VERSION, '1.1.0', 'changing derived results requires an explicit, reviewed version bump');
+    assert.equal(ENGINE_VERSION, '1.2.0', 'changing derived results requires an explicit, reviewed version bump');
     assert.ok(/^\d+\.\d+\.\d+$/.test(ENGINE_VERSION));
     assert.equal(core.ENGINE_VERSION, ENGINE_VERSION);
   });

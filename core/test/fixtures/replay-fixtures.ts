@@ -336,7 +336,7 @@ const REENTRY_AFTER_EXIT: readonly ReplayStep[] = [
 ];
 
 export const REPLAY_FIXTURES: readonly ReplayFixture[] = [
-  { name: 'perfect student to L4 exit (D-02 Ex. 2, D-03 §3.5, F1)', engineVersion: '1.1.0', parameterSetVersion: 'v2', steps: PERFECT_TO_EXIT },
-  { name: 'failed review: ladder reset, window regression, recovery', engineVersion: '1.1.0', parameterSetVersion: 'v2', steps: FAILED_REVIEW_AND_RECOVERY },
-  { name: 'exit, frozen, weak manual revision, re-entry, second-cycle exit (Q-29)', engineVersion: '1.1.0', parameterSetVersion: 'v2', steps: REENTRY_AFTER_EXIT },
+  { name: 'perfect student to L4 exit (D-02 Ex. 2, D-03 §3.5, F1)', engineVersion: '1.2.0', parameterSetVersion: 'v2', steps: PERFECT_TO_EXIT },
+  { name: 'failed review: ladder reset, window regression, recovery', engineVersion: '1.2.0', parameterSetVersion: 'v2', steps: FAILED_REVIEW_AND_RECOVERY },
+  { name: 'exit, frozen, weak manual revision, re-entry, second-cycle exit (Q-29)', engineVersion: '1.2.0', parameterSetVersion: 'v2', steps: REENTRY_AFTER_EXIT },
 ];

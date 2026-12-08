@@ -28,7 +28,7 @@ If code and docs disagree, the docs win. Fix the code, or propose a doc change e
 2. Demonstrated performance overrides self-report (confidence, time, difficulty).
 3. MARS **never fabricates a PYQ** and never invents syllabus content. Official PYQs are always labeled.
 4. Qualifying score is 35%. It is completion, **not** mastery.
-5. No exit from the retention queue before Day 21 plus L4 clearance. One correct answer never clears L4. Mastery advances at most one level per assessment.
+5. No exit from the retention queue before Day 21 plus L4 clearance. One correct answer never clears L4. Mastery advances at most one level per unit per local day (Q-45).
 6. Exited LUs are never automatically resurfaced.
 7. Debt lock at 3 unresolved debt items (unfinished required assessments) blocks only new Exam Prep logging. One qualifying quiz that resolves a required assessment or debt item unlocks it (DEBT-05).
 8. The primary quiz is ≤ 20 minutes. Longer assessment is an opt-in extension.

@@ -55,6 +55,11 @@ export interface MasteryState {
   readonly levelFourClearedOn: LocalDate | null;
   /** Date of the last applied event; events must not go back in time. */
   readonly lastEventOn: LocalDate | null;
+  /**
+   * Local date of the most recent level advancement in this cycle; null if none (Q-45). A later event on
+   * the same local day never advances again. Reset to null by re-entry (createMasteryState).
+   */
+  readonly lastAdvancedOn: LocalDate | null;
 }
 
 /** One assessment event for one LU. */
@@ -156,7 +161,7 @@ function assertUnitIntervalOrNull(value: number | null, name: string): void {
 
 /** Initial state: level 0, empty windows (D-03 §5 "No evidence"). */
 export function createMasteryState(): MasteryState {
-  return { level: 0, windows: { 1: [], 2: [], 3: [], 4: [] }, levelFourClearedOn: null, lastEventOn: null };
+  return { level: 0, windows: { 1: [], 2: [], 3: [], 4: [] }, levelFourClearedOn: null, lastEventOn: null, lastAdvancedOn: null };
 }
 
 /** Validates a state's internal consistency. */
@@ -169,6 +174,12 @@ export function validateMasteryState(state: MasteryState, params: MasteryParamet
   }
   if (state.levelFourClearedOn !== null) assertLocalDate(state.levelFourClearedOn, 'levelFourClearedOn');
   if (state.lastEventOn !== null) assertLocalDate(state.lastEventOn, 'lastEventOn');
+  if (state.lastAdvancedOn !== null) {
+    assertLocalDate(state.lastAdvancedOn, 'lastAdvancedOn');
+    if (state.lastEventOn === null || daysBetween(state.lastAdvancedOn, state.lastEventOn) < 0) {
+      throw new InvalidInputError('lastAdvancedOn must be on or before the last event');
+    }
+  }
   for (const level of QUESTION_LEVELS) {
     const window = state.windows[level];
     if (window.length > params.windowSize) {
@@ -402,7 +413,7 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
         : { code: 'MAS_RETENTION_GATE_REGRESSED', values: { retention: regression.retention, newLevel: level } },
     );
   } else if (previousLevel < 4) {
-    // §3.3 advancement: qualified = { ℓ > L : A1–A6 }, at most +1 (decision B).
+    // §3.3 advancement: qualified = { ℓ > L : A1–A6 }, at most +1 per local day (decision B, Q-45).
     const qualified: QuestionLevel[] = [];
     for (const l of QUESTION_LEVELS) {
       if (l <= previousLevel || !correctAt.has(l)) {
@@ -414,7 +425,10 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
     }
     const highest = qualified.at(-1);
     const target = NEXT_LEVEL[previousLevel];
-    if (highest !== undefined) {
+    if (highest !== undefined && state.lastAdvancedOn === input.assessedOn) {
+      // Q-45: at most one level per LU per local day, across all of the day's events. The evidence stays in the windows.
+      reasons.push({ code: 'MAS_ADVANCEMENT_CAPPED', values: { qualifiedLevel: highest, level } });
+    } else if (highest !== undefined) {
       level = target;
       reasons.push({ code: 'MAS_LEVEL_ATTAINED', values: { level } });
       if (highest > level) {
@@ -462,7 +476,13 @@ export function applyMasteryEvidence(input: MasteryEvidenceInput, params: Parame
 
   return {
     outcome: 'applied',
-    state: { level, windows, levelFourClearedOn, lastEventOn: input.assessedOn },
+    state: {
+      level,
+      windows,
+      levelFourClearedOn,
+      lastEventOn: input.assessedOn,
+      lastAdvancedOn: level > previousLevel ? input.assessedOn : state.lastAdvancedOn,
+    },
     previousLevel,
     regression,
     exited,
