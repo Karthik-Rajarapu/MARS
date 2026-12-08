@@ -19,6 +19,8 @@ export const PublicConfig = Type.Object({
   environment: Type.String(),
   authMode: Type.Union([Type.Literal('dev'), Type.Literal('oidc')]),
   oidc: Type.Union([Type.Null(), Type.Object({ authority: Type.String(), clientId: Type.String(), scope: Type.String(), audience: Type.String() })]),
+  /** True only when the dev-only demo clock route exists (DEMO_CLOCK=enabled, AUTH_MODE=dev); never in production. */
+  demoClock: Type.Boolean(),
 });
 export type PublicConfig = Static<typeof PublicConfig>;
 

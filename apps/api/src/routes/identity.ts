@@ -45,6 +45,8 @@ export function registerIdentityRoutes(api: FastifyInstance, deps: AppDeps): voi
     environment: config.environment,
     authMode: config.auth.mode,
     oidc: config.auth.mode === 'oidc' ? { authority: config.auth.issuer, clientId: config.auth.clientId, scope: config.auth.scope, audience: config.auth.audience } : null,
+    // Config already refuses DEMO_CLOCK in production; the environment check keeps this false there regardless.
+    demoClock: config.demoClock && config.environment !== 'production',
   }));
 
   const devIssuer = deps.verifier.devIssuer;

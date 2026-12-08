@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Dashboard, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { masteryName, percent, shortDate } from '../format.ts';
 import { chapterDisplay } from '../readiness.ts';
+import { DemoClockButton } from './DemoClockButton.tsx';
 
 /** DASH-01: the next action first, then readiness, then retention and mastery, then revision state. */
 export function DashboardPage() {
@@ -13,9 +14,10 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     api.get<Dashboard>('/journey/dashboard').then(setData).catch((e: Error) => setError(e.message));
   }, [api]);
+  useEffect(reload, [reload]);
 
   const startQuiz = async (kind: 'primary' | 'debt_clearing') => {
     setBusy(true);
@@ -61,6 +63,7 @@ export function DashboardPage() {
           )}
         </div>
         {error !== null && <p className="error">{error}</p>}
+        <DemoClockButton onAdvanced={reload} />
       </section>
 
       <section className="card">

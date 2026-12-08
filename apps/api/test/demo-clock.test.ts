@@ -64,6 +64,36 @@ describe('demo clock: the route is absent unless enabled', () => {
     assert.equal(r.body.error, 'not_found');
     assert.equal((await dashboard(t, token)).today, DAY0);
   });
+
+  it('the public config reports demoClock false when DEMO_CLOCK is unset', async () => {
+    assert.equal((await call(t.app, 'GET', '/api/config', null)).body.demoClock, false);
+  });
+});
+
+describe('demo clock: the public config flag (A-01)', () => {
+  it('is true only when the route exists', async () => {
+    const t = await setup({ env: ENABLED });
+    try {
+      assert.equal((await call(t.app, 'GET', '/api/config', null)).body.demoClock, true);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('is false in production, where DEMO_CLOCK=enabled is refused at startup', async () => {
+    const { DATABASE_URL: _unused, ...production } = PRODUCTION;
+    const t = await setup({ env: { ...production, AUTH_MODE: 'oidc' } });
+    try {
+      assert.equal(t.config.environment, 'production');
+      const r = await call(t.app, 'GET', '/api/config', null);
+      assert.equal(r.status, 200);
+      assert.equal(r.body.demoClock, false);
+      assert.equal((await call(t.app, 'POST', ADVANCE, null, { days: 1 })).status, 404);
+    } finally {
+      await t.close();
+    }
+    assert.throws(() => loadConfig({ ...PRODUCTION, ...ENABLED, AUTH_MODE: 'dev' }), ConfigError);
+  });
 });
 
 describe('demo clock: advancing on a running app (A-01, DEBT-01)', () => {
