@@ -28,6 +28,8 @@ export interface Config {
   readonly release: string;
   /** Number of reverse-proxy hops whose X-Forwarded-For entries are trusted (0 = none). */
   readonly trustProxy: number;
+  /** Dev-only demo clock (DEMO_CLOCK=enabled): true only outside production with AUTH_MODE=dev. */
+  readonly demoClock: boolean;
 }
 
 export class ConfigError extends Error {
@@ -81,6 +83,14 @@ export function loadConfig(env: Env): Config {
 
   // OIDC everywhere unless dev sign-in is asked for explicitly; it is still refused in production (D-18).
   const mode = optional(env, 'AUTH_MODE') ?? 'oidc';
+
+  // The demo clock moves "today" for stage demos. Never in production, whatever else is set; checked first so
+  // the error names it. It also needs dev sign-in, and any value other than `enabled` is refused, not ignored.
+  const demoClockRaw = optional(env, 'DEMO_CLOCK');
+  if (demoClockRaw !== null && demoClockRaw !== 'enabled') throw new ConfigError('DEMO_CLOCK must be unset or "enabled"');
+  const demoClock = demoClockRaw === 'enabled';
+  if (demoClock && environment === 'production') throw new ConfigError('DEMO_CLOCK=enabled is not allowed when NODE_ENV=production');
+  if (demoClock && mode !== 'dev') throw new ConfigError('DEMO_CLOCK=enabled requires AUTH_MODE=dev');
   let auth: AuthConfig;
   if (mode === 'dev') {
     // D-18: the local token issuer exists only outside production.
@@ -113,5 +123,6 @@ export function loadConfig(env: Env): Config {
     sentryDsn: optional(env, 'SENTRY_DSN'),
     release: optional(env, 'RELEASE') ?? 'local',
     trustProxy: hopCount(env, environment),
+    demoClock,
   };
 }

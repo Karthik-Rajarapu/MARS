@@ -11,7 +11,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import EmbeddedPostgres from 'embedded-postgres';
+import type EmbeddedPostgres from 'embedded-postgres';
 
 let server: EmbeddedPostgres | null = null;
 let dataDir: string | null = null;
@@ -35,11 +35,29 @@ async function pgCtlPath(): Promise<string> {
   return binaries.pg_ctl;
 }
 
+/**
+ * Loads embedded-postgres without letting it decide the test run's exit code. On import it registers
+ * async-exit-hook, whose `beforeExit` handler calls `process.exit(0)` and so overwrites the runner's failure
+ * code: a run with failing tests exited 0, in CI too (this file runs in the runner's own process).
+ * The hook's `exit` handler is removed with it: once `beforeExit` no longer runs first, `exit` calls the
+ * library's shutdown without its callback and throws ("done is not a function"). Teardown stops the server
+ * itself; the signal handlers stay, so Ctrl+C still shuts PostgreSQL down.
+ */
+async function loadEmbeddedPostgres(): Promise<typeof EmbeddedPostgres> {
+  const beforeExit = new Set(process.listeners('beforeExit'));
+  const onExit = new Set(process.listeners('exit'));
+  const { default: Server } = await import('embedded-postgres');
+  for (const listener of process.listeners('beforeExit')) if (!beforeExit.has(listener)) process.removeListener('beforeExit', listener);
+  for (const listener of process.listeners('exit')) if (!onExit.has(listener)) process.removeListener('exit', listener);
+  return Server;
+}
+
 export async function globalSetup(): Promise<void> {
-  if (process.env['MARS_TEST_PG_URL']) return;
+  if (process.env['MARS_TEST_PG_URL']) return; // an external server (CI): embedded-postgres is never loaded
+  const Server = await loadEmbeddedPostgres();
   dataDir = await mkdtemp(join(tmpdir(), 'mars-pg-'));
   const port = await freePort();
-  server = new EmbeddedPostgres({
+  server = new Server({
     databaseDir: dataDir,
     port,
     user: 'postgres',

@@ -7,11 +7,14 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
+    "pretest": "npm run build -w @mars/core && npm run build -w @mars/contracts",
     "test": "node --test --test-global-setup=test/support/global-setup.ts --test-concurrency=4 \"test/**/*.test.ts\"",
     "start": "node dist/server.js",
     "migrate": "node dist/db/migrate-cli.js",
     "ingest": "node dist/reference/ingest-cli.js",
-    "dev": "node --watch src/server.ts"
+    "dev": "node --watch src/server.ts",
+    "demo:seed": "node scripts/demo-seed.ts",
+    "demo:run": "node scripts/demo-run.ts"
   },
   "dependencies": {
     "@fastify/helmet": "13.1.1",

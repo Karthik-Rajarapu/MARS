@@ -27,7 +27,13 @@ export type DevTokenBody = Static<typeof DevTokenBody>;
 export const DevTokenResponse = Type.Object({ accessToken: Type.String() });
 export type DevTokenResponse = Static<typeof DevTokenResponse>;
 
-export const RegisterBody = Type.Object({ timezone: Type.String({ minLength: 1, maxLength: 64 }) }, closed);
+/** Dev-only demo clock (DEMO_CLOCK=enabled, AUTH_MODE=dev, never production): whole days forward only. */
+export const DemoClockAdvanceBody = Type.Object({ days: Type.Integer({ minimum: 1, maximum: 30 }) }, closed);
+export type DemoClockAdvanceBody = Static<typeof DemoClockAdvanceBody>;
+export const DemoClockAdvanceResponse = Type.Object({ now: Type.String(), today: LocalDateString });
+export type DemoClockAdvanceResponse = Static<typeof DemoClockAdvanceResponse>;
+
+export const RegisterBody =Type.Object({ timezone: Type.String({ minLength: 1, maxLength: 64 }) }, closed);
 export type RegisterBody = Static<typeof RegisterBody>;
 
 export const JourneySummary = Type.Object({
@@ -116,13 +122,31 @@ export const NextAction = Type.Object({
 });
 export type NextAction = Static<typeof NextAction>;
 
+/** A chapter's readiness components (RDY-03, D-04 §3.4), each in [0, 1]. Coverage is on the chapter itself. */
+export const ChapterComponentsView = Type.Object({
+  retention: Type.Number(),
+  mastery: Type.Number(),
+  /** "Quiz accuracy". */
+  accuracy: Type.Number(),
+  /** PYQ Performance; null when no covered topic of the chapter has official PYQs in the bank (Q-36), never 0%. */
+  pyq: Type.Union([Type.Null(), Type.Number()]),
+  /** Exam-level performance; null when no covered topic of the chapter has L3/L4 questions in the bank (Q-36), never 0%. */
+  examLevel: Type.Union([Type.Null(), Type.Number()]),
+});
+export type ChapterComponentsView = Static<typeof ChapterComponentsView>;
+
 export const ChapterReadinessView = Type.Object({
   chapterId: Type.String(),
   title: Type.String(),
   readiness: Type.Number(),
   coverage: Type.Number(),
   mainWeakness: Type.Union([Type.Null(), Type.String()]),
+  /** The core's flag (coverage > 0); false is shown as "not yet assessed", never 0% (RDY-03, D-04 §3.5, DESIGN §4). */
+  assessed: Type.Boolean(),
+  /** The chapter's visible components (RDY-03, DESIGN §2); null exactly when the chapter is not assessed. */
+  components: Type.Union([Type.Null(), ChapterComponentsView]),
 });
+export type ChapterReadinessView = Static<typeof ChapterReadinessView>;
 
 export const ReadinessView = Type.Union([
   Type.Object({ status: Type.Literal('not_yet_assessed') }),

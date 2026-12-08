@@ -16,9 +16,10 @@ import type { Config } from './config.ts';
 import type { DatabaseHandle } from './db/pool.ts';
 import { pendingMigrations } from './db/migrate.ts';
 import { AppError } from './http/errors.ts';
+import { registerDemoClockRoute } from './routes/demo-clock.ts';
 import { registerIdentityRoutes } from './routes/identity.ts';
 import { registerJourneyRoutes } from './routes/journey.ts';
-import type { Clock } from './time.ts';
+import { createDemoClock, type Clock } from './time.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -53,8 +54,11 @@ export function trustProxyOption(hops: number): false | ((address: string, hop: 
   return hops === 0 ? false : (_address, hop) => hop < hops;
 }
 
-export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
-  const { config } = deps;
+export async function buildApp(appDeps: AppDeps): Promise<FastifyInstance> {
+  const { config } = appDeps;
+  // Dev-only demo clock: a forward-only day offset over the injected clock, used by every route (config.demoClock).
+  const demoClock = config.demoClock ? createDemoClock(appDeps.clock) : null;
+  const deps: AppDeps = demoClock === null ? appDeps : { ...appDeps, clock: demoClock.now };
   const app = Fastify({
     trustProxy: trustProxyOption(config.trustProxy),
     bodyLimit: 64 * 1024,
@@ -133,6 +137,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     async (api) => {
       registerIdentityRoutes(api, deps);
       registerJourneyRoutes(api, deps);
+      if (demoClock !== null) registerDemoClockRoute(api, deps, demoClock); // otherwise absent: 404, not 403
     },
     { prefix: '/api' },
   );

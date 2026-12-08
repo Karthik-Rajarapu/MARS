@@ -28,6 +28,7 @@ import { loadCatalog, type Catalog } from './catalog.ts';
 import { applyLog, applySubmission, catchUp, PARAMS, type JourneyState, type PresentedResponse, type QuizKindName } from './engine.ts';
 import { findActiveJourney, toJourneySummary, type JourneyRow } from './journeys.ts';
 import { deriveNextAction, firstReviewAfter } from './next-action.ts';
+import { chapterComponentsView, visibleReasonCodes } from './readiness-view.ts';
 import { selectQuestions, SELECTION_VERSION, type SelectedQuestion } from './selection.ts';
 import { loadState, persistDayChanges, persistDebt, persistLus, persistSnapshot } from './store.ts';
 
@@ -423,7 +424,7 @@ export async function submitQuiz(ctx: JourneyContext, quizId: string, body: Subm
     readiness:
       outcome.snapshot === null
         ? null
-        : { overall: outcome.snapshot.overall, changedChapterIds: [...outcome.snapshot.touchedChapterIds], reasons: outcome.snapshot.reasons.map((r) => r.code) },
+        : { overall: outcome.snapshot.overall, changedChapterIds: [...outcome.snapshot.touchedChapterIds], reasons: visibleReasonCodes(outcome.snapshot.reasons) }, // D-04 §9
   };
 
   await ctx.trx
@@ -488,8 +489,10 @@ function readinessView(ctx: JourneyContext): ReadinessView {
       readiness: c.readiness,
       coverage: c.coverage,
       mainWeakness: c.mainWeaknessTopicId === null ? null : (ctx.catalog.topicTitles.get(c.mainWeaknessTopicId) ?? null),
+      assessed: c.assessed,
+      components: chapterComponentsView(c), // RDY-03, Q-36
     })),
-    reasons: snapshot.reasons.map((r) => r.code),
+    reasons: visibleReasonCodes(snapshot.reasons), // D-04 §9: internal codes never leave the server
   };
 }
 

@@ -2,5 +2,5 @@
   // Type-check sources and tests. Tests run directly with Node's type stripping.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023"], "types": ["node"], "noEmit": true, "allowImportingTsExtensions": true },
-  "include": ["src/**/*.ts", "test/**/*.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
 }
