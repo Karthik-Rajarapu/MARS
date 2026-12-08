@@ -58,11 +58,11 @@ export function pointsLine(result: Pick<QuizResult, 'pointsEarned' | 'pointsPoss
   return `${result.pointsEarned} of ${pointWord(result.pointsPossible)}. Points weight harder questions: ${weights}.`;
 }
 
-/** POST-01 "what was retained": the units with at least one question answered correctly, with their counts. */
+/** POST-01 "what was retained": "By unit: Hashing 2 of 2 correct, …", the units with at least one correct answer. */
 export function answeredCorrectlyLine(units: QuizResult['units']): string {
   const answered = units.filter((u) => u.answeredCorrectly > 0);
   if (answered.length === 0) return 'No question in this quiz was answered correctly this time.';
-  return `You answered correctly on: ${answered.map((u) => `${u.title} (${u.answeredCorrectly} of ${u.questionsAsked})`).join(', ')}.`;
+  return `By unit: ${answered.map((u) => `${u.title} ${u.answeredCorrectly} of ${u.questionsAsked} correct`).join(', ')}.`;
 }
 
 /** The per-unit cell, "x of y". */

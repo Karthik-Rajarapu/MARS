@@ -64,7 +64,7 @@ describe('correct answers and points (POST-01)', () => {
 
 describe('what was answered correctly (POST-01)', () => {
   it("lists units by the server's counts, with no retention cut-off", () => {
-    assert.equal(answeredCorrectlyLine([unit('Hashing', 2, 2), unit('TCP', 0, 1), unit('Greedy', 1, 2)]), 'You answered correctly on: Hashing (2 of 2), Greedy (1 of 2).');
+    assert.equal(answeredCorrectlyLine([unit('Hashing', 2, 2), unit('TCP', 0, 1), unit('Greedy', 1, 2)]), 'By unit: Hashing 2 of 2 correct, Greedy 1 of 2 correct.');
     assert.equal(answeredCorrectlyLine([unit('TCP', 0, 1)]), 'No question in this quiz was answered correctly this time.');
     assert.equal(unitCountCell(unit('TCP', 0, 1)), '0 of 1');
   });
