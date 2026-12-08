@@ -156,7 +156,7 @@ describe('HTTP baseline', () => {
 
   it('exposes public configuration without secrets', async () => {
     const r = await call(t.app, 'GET', '/api/config', null);
-    assert.deepEqual(r.body, { environment: 'test', authMode: 'dev', oidc: null });
+    assert.deepEqual(r.body, { environment: 'test', authMode: 'dev', oidc: null, demoClock: false });
   });
 });
 

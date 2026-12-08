@@ -13,6 +13,8 @@ import type { Kysely } from 'kysely';
 import type { Database } from '../src/db/schema.ts';
 import { GATE_CSE_DEV_FIXTURE, readFixture, type ReferenceFixture } from '../src/reference/ingest.ts';
 import { verifyJourney } from '../src/services/replay.ts';
+// The result page's own wording (pure, type-only imports), so the scripts read exactly like the page.
+import { correctLine, pointsLine } from '../../web/src/result.ts';
 
 export const DEMO_TIMEZONE = 'Asia/Kolkata';
 export const DEMO_EXAM_ID = 'gate-cse';
@@ -240,8 +242,10 @@ async function takePrimaryQuiz(client: DemoClient, step: string, reference: Demo
   check(step, quiz.questions.length > 0, 'a quiz with at least one question', quiz);
   print(`  Built today's review quiz: ${quiz.questions.length} questions, about ${Math.max(1, Math.round(quiz.estimatedSeconds / 60))} min. Answers: ${PATTERN_WORDS[pattern]}.`);
   const result = await client.expect(step, 200, 'POST', `/api/journey/quizzes/${quiz.quizId}/submission`, answersFor(reference, quiz.questions.map((q: any) => q.questionId), pattern));
-  const correct = result.questions.filter((q: any) => q.correct).length;
-  print(`  Result: ${correct} of ${result.questions.length} correct, score ${percent(result.score)} (${result.pointsEarned} of ${result.pointsPossible} points). Qualifying: ${result.qualifying ? 'yes' : 'no'}. Cleared: ${clearedWords(result.cleared)}.`);
+  // As on the result page: "X of Y correct", then the score, then the points line when a question is worth other than 1.
+  const points = pointsLine(result, quiz);
+  print(`  Result: ${correctLine(result)}. Score ${percent(result.score)}${points === null ? '.' : ` · ${points}`}`);
+  print(`  Qualifying: ${result.qualifying ? 'yes' : 'no'}. Cleared: ${clearedWords(result.cleared)}.`);
   return result;
 }
 

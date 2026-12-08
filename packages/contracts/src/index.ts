@@ -19,6 +19,8 @@ export const PublicConfig = Type.Object({
   environment: Type.String(),
   authMode: Type.Union([Type.Literal('dev'), Type.Literal('oidc')]),
   oidc: Type.Union([Type.Null(), Type.Object({ authority: Type.String(), clientId: Type.String(), scope: Type.String(), audience: Type.String() })]),
+  /** True only when the dev-only demo clock route exists (DEMO_CLOCK=enabled, AUTH_MODE=dev); never in production. */
+  demoClock: Type.Boolean(),
 });
 export type PublicConfig = Static<typeof PublicConfig>;
 
@@ -243,6 +245,10 @@ export const QuizResult = Type.Object({
       retentionAfter: Type.Union([Type.Null(), Type.Number()]),
       masteryBefore: Type.Integer(),
       masteryAfter: Type.Integer(),
+      /** POST-01 "what was retained": this quiz's questions on the unit and how many were answered correctly. Counted from
+       * the unit links stored with each response at submission (the quiz's own bank version), never the current bank. */
+      questionsAsked: Type.Integer({ minimum: 0 }),
+      answeredCorrectly: Type.Integer({ minimum: 0 }),
       status: Type.String(),
       nextDueOn: Type.Union([Type.Null(), LocalDateString]),
       exited: Type.Boolean(),

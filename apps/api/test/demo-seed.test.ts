@@ -68,7 +68,8 @@ describe('demo:seed (DEBT-01, A-01)', () => {
       assert.match(text, /Logged 4 Computer Networks units on 2026-10-01/);
       assert.match(text, /Logged 7 Algorithms units on 2026-10-01/);
       assert.match(text, /today is 2026-10-02, Day 1 of the journey/);
-      assert.match(text, /score 53% \(8 of 15 points\)\. Qualifying: yes\. Cleared: today's required review\./);
+      // Every Day 1 question is worth 1 point, so, as on the result page, there is no points line.
+      assert.match(text, /Result: 8 of 15 correct\. Score 53%\.\n {2}Qualifying: yes\. Cleared: today's required review\./);
       assert.equal(await studentCount(db), 1);
       const token = await t.token(`dev|${SEED_SUBJECT}`);
       assert.deepEqual((await verifyJourney(db, await journeyIdOf(t, token))).mismatches, []);
@@ -93,12 +94,12 @@ describe('demo:run (DEBT-01, A-01, RDY-03, Q-36)', () => {
         // Step 2: Day 1 review, all correct.
         /today is 2026-10-02, Day 1 of the journey/,
         /Next action \(take_primary_quiz\)/,
-        /score 100% .* Qualifying: yes\. Cleared: today's required review\./,
+        /Result: 15 of 15 correct\. Score 100%\.\n {2}Qualifying: yes\. Cleared: today's required review\./,
         /Next action \(log_learning\)/,
         /Next review: 2026-10-04\./,
         // Step 3: below 35% on Day 3, then midnight turns the open review into one backlog item (DEBT-01).
         /today is 2026-10-04, Day 3 of the journey/,
-        /score 0% .* Qualifying: no\. Cleared: nothing\./,
+        /Result: 0 of 11 correct\. Score 0% · 0 of 15 points\. Points weight harder questions: level 1 = 1 point, level 2 = 2 points\.\n {2}Qualifying: no\. Cleared: nothing\./,
         /Next action \(required_not_cleared\)/,
         /Backlog before midnight: 0 items\./,
         /today is 2026-10-05, Day 4 of the journey/,

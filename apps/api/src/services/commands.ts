@@ -29,6 +29,7 @@ import { applyLog, applySubmission, catchUp, PARAMS, type JourneyState, type Pre
 import { findActiveJourney, toJourneySummary, type JourneyRow } from './journeys.ts';
 import { deriveNextAction, firstReviewAfter } from './next-action.ts';
 import { chapterComponentsView, visibleReasonCodes } from './readiness-view.ts';
+import { countsFor, lacksUnitCounts, unitAnswerCounts, withUnitCounts } from './result-counts.ts';
 import { selectQuestions, SELECTION_VERSION, type SelectedQuestion } from './selection.ts';
 import { loadState, persistDayChanges, persistDebt, persistLus, persistSnapshot } from './store.ts';
 
@@ -335,7 +336,18 @@ export async function getResult(ctx: JourneyContext, quizId: string): Promise<Qu
   const quiz = await findQuiz(ctx, quizId);
   const row = await ctx.trx.selectFrom('quiz_submission').select('result').where('quiz_id', '=', quiz.id).executeTakeFirst();
   if (row === undefined) throw notFound('Result');
-  return row.result as QuizResult;
+  return servedResult(ctx, quiz.id, row.result as QuizResult);
+}
+
+/**
+ * A stored result as served, by GET /result and by an idempotent retry alike. Results stored before the per-unit
+ * counts existed get them from the quiz's stored responses, whose unit links are those of the bank version the quiz
+ * was built from (POST-01); nothing else changes.
+ */
+async function servedResult(ctx: JourneyContext, quizId: string, stored: QuizResult): Promise<QuizResult> {
+  if (!lacksUnitCounts(stored)) return stored;
+  const rows = await ctx.trx.selectFrom('quiz_response').select(['learning_unit_ids', 'correct']).where('quiz_id', '=', quizId).execute();
+  return withUnitCounts(stored, unitAnswerCounts(rows.map((r) => ({ luIds: r.learning_unit_ids, correct: r.correct }))));
 }
 
 export async function submitQuiz(ctx: JourneyContext, quizId: string, body: SubmitQuizBody, faultAfterCore?: () => void): Promise<QuizResult> {
@@ -345,7 +357,7 @@ export async function submitQuiz(ctx: JourneyContext, quizId: string, body: Subm
   if (existing !== undefined) {
     // Idempotent: the same submission returns the stored result; a different one is refused (D-09 §3.4).
     if (existing.request_hash !== hash) throw conflict('already_submitted', 'This quiz was already submitted');
-    return existing.result as QuizResult;
+    return servedResult(ctx, quiz.id, existing.result as QuizResult);
   }
 
   const selected = quiz.questions as SelectedQuestion[];
@@ -391,6 +403,8 @@ export async function submitQuiz(ctx: JourneyContext, quizId: string, body: Subm
   faultAfterCore?.();
 
   const transitions = outcome.debt.transitions.map((t) => t.kind);
+  // The same unit links that are stored with each response below (quiz_response.learning_unit_ids).
+  const unitCounts = unitAnswerCounts(responses);
   const result: QuizResult = {
     quizId: quiz.id,
     kind: quiz.kind,
@@ -416,6 +430,7 @@ export async function submitQuiz(ctx: JourneyContext, quizId: string, body: Subm
       retentionAfter: u.after.retention.demonstratedRetention,
       masteryBefore: u.before.mastery.level,
       masteryAfter: u.after.mastery.level,
+      ...countsFor(unitCounts, u.luId),
       status: u.after.schedule.status,
       nextDueOn: u.after.schedule.nextDueOn,
       exited: u.exited,
