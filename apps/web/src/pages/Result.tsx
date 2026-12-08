@@ -99,7 +99,7 @@ export function ResultPage() {
             const r = result.questions.find((x) => x.questionId === q.questionId);
             return (
               <li key={q.questionId}>
-                <p>{q.stem}</p>
+                <p className="stem">{q.stem}</p>
                 <p className={r?.correct ? 'correct' : 'incorrect'}>
                   {!r?.answered ? 'Not answered. ' : r.correct ? 'Correct. ' : 'Incorrect. '}
                   Answer: {q.options[r?.correctOption ?? 0]}

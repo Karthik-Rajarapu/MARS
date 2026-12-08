@@ -48,6 +48,8 @@ th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--bord
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .big { font-size: 2rem; font-weight: 700; }
 .tag { display: inline-block; font-size: 0.8rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+/* Stems keep their line breaks: PYQ recurrences and code are multi-line (Q-40). */
+.stem { white-space: pre-wrap; }
 .option { display: flex; gap: 8px; padding: 6px 0; font-weight: 400; }
 .correct { color: var(--ok); }
 .incorrect { color: var(--accent); }

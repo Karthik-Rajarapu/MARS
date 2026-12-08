@@ -18,6 +18,20 @@ const dir = new URL('../reference/gate-cse/', import.meta.url);
 const F: ReferenceFixture = await readFixture(fileURLToPath(new URL(`${VERSION}.json`, dir)));
 const KEYWORDS = JSON.parse(await readFile(new URL(`${VERSION}.keywords.json`, dir), 'utf8')) as { syllabusVersionId: string; units: Record<string, string[]> };
 
+/** The official PYQs (Q-38, Q-40 as amended) and, per unit, how many are worth 1 mark (L3) and 2 marks (L4). */
+const PYQS = F.questions.filter((q) => q.officialPyq === true);
+const PYQ_COUNTS: Record<string, [number, number]> = {
+  'lu.alg.asymptotics': [5, 5],
+  'lu.alg.binary-search-sorting': [2, 2],
+  'lu.alg.hashing': [1, 3],
+  'lu.alg.dynamic-programming': [2, 2],
+  'lu.alg.traversal-shortest-paths': [2, 2],
+  'lu.alg.mst': [2, 2],
+  'lu.cn.ipv4': [3, 2],
+  'lu.cn.tcp': [3, 2],
+  'lu.cn.layering': [2, 1],
+};
+
 /** Today (Tuesday) and the stage-demo Thursday, at 14:30 in Asia/Kolkata. */
 const TODAY = '2026-12-08';
 const DEMO_THURSDAY = '2026-12-10';
@@ -109,24 +123,96 @@ describe('GATE CSE 2027.1 syllabus version', () => {
     assert.deepEqual(ids.filter((id) => !id.startsWith(PREFIX)), []);
   });
 
-  it('carries over every development unit and question with identical content and source, and no PYQ (QS-02, QS-03)', () => {
+  it('carries over every development unit and question with identical content and source; every other question is a PYQ (QS-02, QS-03)', () => {
     for (const u of DEV.learningUnits) {
       const copy = F.learningUnits.find((x) => x.id === carried(u.id));
       assert.ok(copy, `${u.id} is carried over`);
       assert.deepEqual([copy.title, copy.description], [u.title, u.description]);
     }
-    assert.equal(F.questions.length, DEV.questions.length);
     for (const q of DEV.questions) {
       const copy = F.questions.find((x) => x.id === carried(q.id));
       assert.ok(copy, `${q.id} is carried over`);
       assert.deepEqual(copy, { ...q, id: carried(q.id), learningUnitIds: q.learningUnitIds.map(carried) });
     }
-    assert.deepEqual(F.questionSources, DEV.questionSources);
-    assert.ok(F.questions.every((q) => q.officialPyq !== true));
-    assert.ok(F.questionSources.every((s) => s.type !== 'official_pyq'));
+    const practice = F.questions.filter((q) => q.officialPyq !== true);
+    assert.equal(practice.length, DEV.questions.length, 'the only practice questions are the carried development ones');
+    assert.deepEqual(F.questionSources.filter((s) => s.type !== 'official_pyq'), DEV.questionSources);
   });
 
-  it('Q-39: only the Algorithms units and the original Computer Networks units are loggable', async () => {
+  it('total question count: 55 carried practice questions and 43 official PYQs', () => {
+    assert.equal(F.questions.length, 98);
+    assert.equal(PYQS.length, 43);
+  });
+
+  it('Q-38: every PYQ is 1 or 2 marks, L3 for 1 mark and L4 for 2, lasting 120 s per mark', () => {
+    for (const q of PYQS) {
+      assert.ok(q.points === 1 || q.points === 2, `${q.id} is worth 1 or 2 marks`);
+      assert.equal(q.level, q.points === 1 ? 3 : 4, `${q.id} level`);
+      assert.equal(q.durationSeconds, 120 * q.points, `${q.id} duration`);
+    }
+  });
+
+  it('Q-40: PYQs per unit, Algorithms and Computer Networks only, with the asymptotics exit unit at 3+ L3 and 3+ L4', () => {
+    const counts: Record<string, [number, number]> = {};
+    for (const q of PYQS) {
+      assert.equal(q.learningUnitIds.length, 1, `${q.id} maps to one unit`);
+      const unit = q.learningUnitIds[0]!.slice(PREFIX.length);
+      counts[unit] ??= [0, 0];
+      counts[unit][q.level === 3 ? 0 : 1]++;
+    }
+    assert.deepEqual(counts, PYQ_COUNTS);
+    const [l3, l4] = counts['lu.alg.asymptotics']!;
+    assert.ok(l3 >= 3 && l4 >= 3, 'the exit unit can be quizzed at L3 and L4 with PYQs alone');
+  });
+
+  it('Q-40: one official_pyq source per original paper, named with its origin, its note naming the compilation and its key', () => {
+    const pyqSources = F.questionSources.filter((s) => s.type === 'official_pyq');
+    assert.equal(pyqSources.length, 25);
+    for (const s of pyqSources) {
+      assert.equal(s.aiGenerated, false);
+      const prepwiser = /^gate-cse-(\d{4})(?:-s(\d))?$/.exec(s.id);
+      const book = /^gate-cse-(\d{4})-cn$/.exec(s.id);
+      if (prepwiser) {
+        const [, year, set] = prepwiser;
+        assert.equal(s.name, `GATE CSE ${year}${set ? `, Set ${set}` : ''} (via PrepWiser)`);
+        assert.match(s.note, /PrepWiser compilation/);
+        assert.match(s.note, /compilation's key, used as given \(Q-40\)/);
+      } else {
+        assert.ok(book, `${s.id} is a PrepWiser or CN-book source id`);
+        assert.equal(s.name, `GATE CSE ${book[1]} (via CN solved-paper book)`);
+        assert.match(s.note, /GATE Solved Paper CS: Computer Network/);
+        assert.match(s.note, /book's key, used as given \(Q-40\)/);
+        assert.match(s.note, /b<n>/);
+      }
+    }
+    for (const q of PYQS) {
+      const m = /^gate-cse-2027\.1\.pyq\.(\d{4})(?:\.s(\d))?\.(?:q\d+|b\d+)$/.exec(q.id);
+      assert.ok(m, `${q.id} follows gate-cse-2027.1.pyq.<year>[.s<set>].q<number> (b<n> for the CN book)`);
+      const expected = q.id.includes('.b') ? `gate-cse-${m[1]}-cn` : `gate-cse-${m[1]}${m[2] ? `-s${m[2]}` : ''}`;
+      assert.equal(q.sourceId, expected, `${q.id} comes from its own paper`);
+    }
+    assert.deepEqual(new Set(PYQS.map((q) => q.sourceId)), new Set(pyqSources.map((s) => s.id)), 'every PYQ source is used');
+  });
+
+  it('Q-40: the excluded questions are absent (flagged or doubtful keys, a misprinted option, dated conventions)', () => {
+    for (const n of ['2012.b57', '2006.b20', '2008.b34', '2008.b38', '2010.b46', '2005.b17', '2007.b30']) {
+      assert.ok(!F.questions.some((q) => q.id === `${PREFIX}pyq.${n}`), `${n} is excluded`);
+    }
+  });
+
+  it('QS-02: every PYQ is labelled "Official PYQ (<source name>)" in the catalog', async () => {
+    const catalog = await loadCatalog(t.database.handle.db, VERSION);
+    for (const q of PYQS) {
+      const name = F.questionSources.find((s) => s.id === q.sourceId)!.name;
+      const loaded = catalog.questions.get(q.id);
+      assert.ok(loaded, `${q.id} is loaded`);
+      assert.equal(loaded.sourceLabel, `Official PYQ (${name})`);
+      assert.equal(loaded.officialPyq, true);
+    }
+    for (const q of catalog.questions.values()) if (!q.officialPyq) assert.doesNotMatch(q.sourceLabel, /^Official PYQ/);
+  });
+
+  it('Q-39: only the Algorithms units and the original Computer Networks units are loggable; the L3/L4 PYQs change nothing', async () => {
     const catalog = await loadCatalog(t.database.handle.db, VERSION);
     const loggable = [...catalog.units.values()].filter((u) => u.loggable).map((u) => u.id).sort();
     assert.deepEqual(loggable, DEV.learningUnits.map((u) => carried(u.id)).sort());
