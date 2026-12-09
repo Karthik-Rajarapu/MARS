@@ -52,6 +52,13 @@ export function toggleSuggestion(selected: readonly string[], s: Pick<Suggestion
   return selected.includes(s.unitId) ? selected.filter((id) => id !== s.unitId) : [...selected, s.unitId];
 }
 
+export const GEMINI_NOTICE = 'Suggestions by Google Gemini: your text is sent to Google.';
+
+/** D-18 disclosure: one line when Gemini produced the suggestions, nothing for the keyword matcher. */
+export function suggestionNotice(source: LogSuggestResponse['source'] | null): string | null {
+  return source === 'gemini' ? GEMINI_NOTICE : null;
+}
+
 /**
  * What the existing log command needs from the chosen suggestions: only loggable units that are still listed, and the
  * union of their topics (the command requires each unit's topic). Order follows the suggestion list.

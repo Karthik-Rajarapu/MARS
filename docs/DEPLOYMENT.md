@@ -28,6 +28,7 @@
 | `OIDC_SCOPE` | `openid profile` | no |
 | `SENTRY_DSN` | optional | **yes** |
 | `RELEASE` | the git commit hash being deployed | no |
+| `SUGGEST_LLM` | **Unset or `off`.** Q-41 Gemini log suggestions: the server refuses `gemini` when `NODE_ENV=production` until D-18 privacy is decided. Locally: `gemini` with `GEMINI_API_KEY` and `GEMINI_MODEL` (no default model), optional `SUGGEST_LLM_TIMEOUT_MS` (default 3000) | no (`GEMINI_API_KEY` **yes**) |
 
 At the provider, allow the callback URL `https://<host>/auth/callback` and the logout URL `https://<host>/`.
 
