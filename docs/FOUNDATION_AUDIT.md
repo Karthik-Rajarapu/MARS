@@ -281,6 +281,12 @@ With the minimum content per LU under Q-38 and Q-43 (≥ 2 L1, ≥ 2 L2, ≥ 3 o
 
 Q-46 is enforced in `apps/api/src/services/readiness-view.ts` (`answeredTopics`, `chapterComponentsView`; the dashboard reads the stored responses in `commands.ts`) and rendered by `apps/web/src/readiness.ts`; the contract is `ChapterComponentsView` in `packages/contracts`. Tests: `apps/api/test/readiness-view.test.ts` (pure cases), `apps/api/test/readiness-not-answered.test.ts` (real PostgreSQL on GATE CSE 2027.1: not answered, then a percentage after an answered PYQ, stored values unchanged, replay) and `apps/web/src/readiness.test.ts`.
 
+### Resolved (2026-12-09; Progress page, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-47 | RDY-03 and DASH-01 describe chapter readiness but give no whole-syllabus view, and "subject" is not a defined term. | `GET /api/journey/progress` (read-only: no journey lock, no day catch-up, nothing written) and a `/progress` page. A **subject is a chapter** (the 10 chapters of GATE CSE 2027.1, Q-42). Readiness, coverage, main weakness and the Q-36/Q-46 labels are the dashboard's own view (one shared function). A unit's status comes from stored state only: **coming soon** (not loggable, Q-39), **not started** (loggable, never logged), **in review** (level and next review date), **locked in** (EXIT-01). A chapter is **started** when at least one of its units has stored state. A unit that belongs to several topics (C-15) is listed under each. Because stored state is read without catch-up, a review due today or earlier shows "due now" instead of a date. When the attempt date has passed the page shows only "Attempt date has passed" in place of the countdown; what happens next is undecided (D-11). No formula, threshold or core change. Tests: `apps/api/test/progress.test.ts`, `apps/web/src/progress.test.ts`. |
+
 ### Open
 
 | ID | Type | Question | Current core behavior |

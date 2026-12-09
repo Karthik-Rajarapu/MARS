@@ -205,6 +205,56 @@ export const Dashboard = Type.Object({
 });
 export type Dashboard = Static<typeof Dashboard>;
 
+// ── Progress (RDY-03, DASH-01) ───────────────────────────────────────────────────────────────────
+
+/** Unit status from stored state only: coming_soon (Q-39), not_started, in_review, locked_in (EXIT-01). */
+export const ProgressUnitStatus = Type.Union([
+  Type.Literal('coming_soon'),
+  Type.Literal('not_started'),
+  Type.Literal('in_review'),
+  Type.Literal('locked_in'),
+]);
+export type ProgressUnitStatus = Static<typeof ProgressUnitStatus>;
+
+export const ProgressUnit = Type.Object({
+  learningUnitId: Type.String(),
+  title: Type.String(),
+  status: ProgressUnitStatus,
+  /** Present only when in_review. */
+  masteryLevel: Type.Union([Type.Null(), Type.Integer()]),
+  /** Present only when in_review. */
+  nextDueOn: Type.Union([Type.Null(), LocalDateString]),
+});
+export type ProgressUnit = Static<typeof ProgressUnit>;
+
+export const ProgressTopic = Type.Object({ topicId: Type.String(), title: Type.String(), units: Type.Array(ProgressUnit) });
+export type ProgressTopic = Static<typeof ProgressTopic>;
+
+export const ProgressChapter = Type.Object({
+  chapterId: Type.String(),
+  title: Type.String(),
+  /** The chapter's readiness view exactly as on the dashboard; null when the overall readiness is not yet assessed
+   *  or the snapshot has no entry for the chapter. */
+  readiness: Type.Union([Type.Null(), ChapterReadinessView]),
+  /** True when at least one of the chapter's units has been logged (has stored state). */
+  started: Type.Boolean(),
+  topics: Type.Array(ProgressTopic),
+});
+export type ProgressChapter = Static<typeof ProgressChapter>;
+
+export const JourneyProgress = Type.Object({
+  today: LocalDateString,
+  examName: Type.String(),
+  attemptOn: LocalDateString,
+  daysUntilAttempt: Type.Integer(),
+  readiness: Type.Union([
+    Type.Object({ status: Type.Literal('not_yet_assessed') }),
+    Type.Object({ status: Type.Literal('assessed'), overall: Type.Number() }),
+  ]),
+  chapters: Type.Array(ProgressChapter),
+});
+export type JourneyProgress = Static<typeof JourneyProgress>;
+
 // ── Quizzes (D-26) ────────────────────────────────────────────────────────────────────────────────
 
 export const QuizKind = Type.Union([Type.Literal('primary'), Type.Literal('debt_clearing')]);

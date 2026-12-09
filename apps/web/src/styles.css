@@ -47,6 +47,14 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .big { font-size: 2rem; font-weight: 700; }
+/* Progress page (RDY-03): stacked rows, readable at phone width. */
+.subject { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.subject summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.subject-title { font-weight: 600; }
+.subject-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.95rem; }
+.subject .topic h3 { font-size: 0.95rem; margin: 12px 0 4px; }
+.subject ul { list-style: none; margin: 0; padding: 0; }
+.subject li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 0; font-size: 0.92rem; }
 .tag { display: inline-block; font-size: 0.8rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
 /* Stems keep their line breaks: PYQ recurrences and code are multi-line (Q-40). */
 .stem { white-space: pre-wrap; }
