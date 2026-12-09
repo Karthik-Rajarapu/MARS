@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { masteryScore, PARAMETER_SET_V2 as P, type ChapterReadiness, type ReadinessComponents, type ReadinessReason, type TopicReadiness } from '@mars/core';
 import type { Dashboard, QuizResult } from '@mars/contracts';
-import { chapterComponentsView, visibleReasonCodes } from '../src/services/readiness-view.ts';
+import { answeredTopics, chapterComponentsView, visibleReasonCodes } from '../src/services/readiness-view.ts';
 import { verifyJourney } from '../src/services/replay.ts';
 import type { TestApp } from './support/harness.ts';
 import { dashboard, enrol, journeyIdOf, logUnits, middayOf, setup, takeQuiz } from './support/workflow.ts';
@@ -19,6 +19,7 @@ const INTERNAL = ['RDY_PYQ_UNAVAILABLE', 'RDY_EXAM_LEVEL_UNAVAILABLE'];
 
 // ── Pure: presentation of a stored chapter ────────────────────────────────────────────────────────
 
+const ANSWERED_ALL = { pyq: new Set(['a', 'b']), examLevel: new Set(['a', 'b']) }; // the student has answered both kinds (Q-46)
 const VALUES: ReadinessComponents = { retention: 0.6, mastery: 0.5, pyq: 0.4, examLevel: 0.3, accuracy: 0.7 };
 const ALL: ReadinessComponents = { retention: 0.3, mastery: 0.25, pyq: 0.2, examLevel: 0.15, accuracy: 0.1 };
 const NO_PYQ: ReadinessComponents = { retention: 0.3, mastery: 0.25, pyq: 0, examLevel: 0.35, accuracy: 0.1 };
@@ -55,27 +56,68 @@ function chapter(topics: readonly TopicReadiness[]): ChapterReadiness {
 
 describe('chapterComponentsView: components only with evidence, never 0% for missing content (RDY-03, Q-36)', () => {
   it('is null for a chapter that is not assessed (D-04 §3.5)', () => {
-    assert.equal(chapterComponentsView(chapter([topic('a', false, ALL)])), null);
+    assert.equal(chapterComponentsView(chapter([topic('a', false, ALL)]), ANSWERED_ALL), null);
   });
 
   it('copies R, M and A, and P and X when the bank has that content (RDY-03)', () => {
-    assert.deepEqual(chapterComponentsView(chapter([topic('a', true, ALL)])), { retention: 0.6, mastery: 0.5, accuracy: 0.7, pyq: 0.4, examLevel: 0.3 });
+    assert.deepEqual(chapterComponentsView(chapter([topic('a', true, ALL)]), ANSWERED_ALL), { retention: 0.6, mastery: 0.5, accuracy: 0.7, pyq: 0.4, examLevel: 0.3 });
   });
 
   it('gives null P when no covered topic has official PYQs, null P and X when none has exam-level questions (Q-36, D-04 §3.3)', () => {
-    const noPyq = chapterComponentsView(chapter([topic('a', true, NO_PYQ)]))!;
+    const noPyq = chapterComponentsView(chapter([topic('a', true, NO_PYQ)]), ANSWERED_ALL)!;
     assert.equal(noPyq.pyq, null);
     assert.equal(noPyq.examLevel, 0.3);
-    const noExam = chapterComponentsView(chapter([topic('a', true, NO_EXAM_LEVEL)]))!;
+    const noExam = chapterComponentsView(chapter([topic('a', true, NO_EXAM_LEVEL)]), ANSWERED_ALL)!;
     assert.deepEqual([noExam.pyq, noExam.examLevel], [null, null]);
   });
 
   it('keeps a number when at least one covered topic has the content (the mixed case is Q-37, still open)', () => {
-    assert.equal(chapterComponentsView(chapter([topic('a', true, ALL), topic('b', true, NO_EXAM_LEVEL)]))!.pyq, 0.4);
+    assert.equal(chapterComponentsView(chapter([topic('a', true, ALL), topic('b', true, NO_EXAM_LEVEL)]), ANSWERED_ALL)!.pyq, 0.4);
   });
 
   it('judges availability on covered topics only: an uncovered topic with PYQs does not make P a number (Q-36)', () => {
-    const view = chapterComponentsView(chapter([topic('a', true, NO_EXAM_LEVEL), topic('b', false, ALL)]))!;
+    const view = chapterComponentsView(chapter([topic('a', true, NO_EXAM_LEVEL), topic('b', false, ALL)]), ANSWERED_ALL)!;
+    assert.deepEqual([view.pyq, view.examLevel], [null, null]);
+  });
+});
+
+describe('chapterComponentsView: "not answered yet" is distinct from "no content" and never a number (Q-46, Q-36)', () => {
+  const NOTHING = answeredTopics([]);
+  const fact = (source: 'official_pyq' | 'trusted' | 'practice', level: number, topicIds: string[] = ['a'], answered = true) => ({ answered, source, level, topicIds });
+
+  it('PYQs and exam-level questions exist but none is answered: both are "not_answered" (Q-46)', () => {
+    const view = chapterComponentsView(chapter([topic('a', true, ALL)]), NOTHING)!;
+    assert.deepEqual([view.pyq, view.examLevel], ['not_answered', 'not_answered']);
+    assert.deepEqual([view.retention, view.mastery, view.accuracy], [0.6, 0.5, 0.7], 'other components are untouched');
+  });
+
+  it('a practice answer at L1/L2 is not evidence for P or X (Q-46)', () => {
+    const view = chapterComponentsView(chapter([topic('a', true, ALL)]), answeredTopics([fact('practice', 1), fact('practice', 2), fact('trusted', 2)]))!;
+    assert.deepEqual([view.pyq, view.examLevel], ['not_answered', 'not_answered']);
+  });
+
+  it('one answered official PYQ gives P its value; X too when it is L3+ (Q-46)', () => {
+    const view = chapterComponentsView(chapter([topic('a', true, ALL)]), answeredTopics([fact('official_pyq', 3)]))!;
+    assert.deepEqual([view.pyq, view.examLevel], [0.4, 0.3]);
+  });
+
+  it('an answered exam-equivalent L3 question gives X a value while P stays "not_answered" (Q-46)', () => {
+    const view = chapterComponentsView(chapter([topic('a', true, ALL)]), answeredTopics([fact('trusted', 3)]))!;
+    assert.deepEqual([view.pyq, view.examLevel], ['not_answered', 0.3]);
+  });
+
+  it('a skipped (unanswered) PYQ is not an answer (Q-46)', () => {
+    const view = chapterComponentsView(chapter([topic('a', true, ALL)]), answeredTopics([fact('official_pyq', 3, ['a'], false)]))!;
+    assert.deepEqual([view.pyq, view.examLevel], ['not_answered', 'not_answered']);
+  });
+
+  it('answers in another topic do not count for this chapter (Q-46)', () => {
+    const view = chapterComponentsView(chapter([topic('a', true, ALL)]), answeredTopics([fact('official_pyq', 3, ['elsewhere'])]))!;
+    assert.deepEqual([view.pyq, view.examLevel], ['not_answered', 'not_answered']);
+  });
+
+  it('no content stays null (Q-36), even though nothing is answered', () => {
+    const view = chapterComponentsView(chapter([topic('a', true, NO_EXAM_LEVEL)]), NOTHING)!;
     assert.deepEqual([view.pyq, view.examLevel], [null, null]);
   });
 });

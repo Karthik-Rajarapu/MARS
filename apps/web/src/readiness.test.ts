@@ -52,6 +52,24 @@ describe('chapter readiness display (RDY-03, DESIGN §2/§4, Q-36)', () => {
     }
   });
 
+  it('"not_answered" shows its own label and no number, distinct from the no-content label (Q-46, Q-36)', () => {
+    const view = chapterDisplay({ ...assessed, components: { ...assessed.components!, pyq: 'not_answered', examLevel: 'not_answered' } });
+    assert.ok(view.assessed);
+    const byLabel = new Map(view.components.map((c) => [c.label, c.value]));
+    assert.equal(byLabel.get('PYQ Performance'), 'No PYQs answered yet');
+    assert.equal(byLabel.get('Exam-level performance'), 'No exam-level questions answered yet');
+    assert.doesNotMatch(`${byLabel.get('PYQ Performance')}${byLabel.get('Exam-level performance')}`, NUMBER);
+    const none = chapterDisplay(assessed);
+    assert.ok(none.assessed);
+    assert.equal(none.components.find((c) => c.label === 'PYQ Performance')!.value, 'No PYQs yet');
+  });
+
+  it('once answered, the component is a percentage (Q-46)', () => {
+    const view = chapterDisplay({ ...assessed, components: { ...assessed.components!, pyq: 0.5, examLevel: 0 } });
+    assert.ok(view.assessed);
+    assert.deepEqual(view.components.slice(3).map((c) => c.value), ['50%', '0%']);
+  });
+
   it('a real 0 is still shown as 0%: only missing content has no number (D-04 §3.3)', () => {
     const view = chapterDisplay({ ...assessed, components: { ...assessed.components!, pyq: 0 } });
     assert.ok(view.assessed);

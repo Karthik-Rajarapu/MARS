@@ -28,7 +28,7 @@ import { loadCatalog, type Catalog } from './catalog.ts';
 import { applyLog, applySubmission, catchUp, PARAMS, type JourneyState, type PresentedResponse, type QuizKindName } from './engine.ts';
 import { findActiveJourney, toJourneySummary, type JourneyRow } from './journeys.ts';
 import { deriveNextAction, firstReviewAfter } from './next-action.ts';
-import { chapterComponentsView, visibleReasonCodes } from './readiness-view.ts';
+import { answeredTopics, chapterComponentsView, visibleReasonCodes } from './readiness-view.ts';
 import { countsFor, lacksUnitCounts, unitAnswerCounts, withUnitCounts } from './result-counts.ts';
 import { selectQuestions, SELECTION_VERSION, type SelectedQuestion } from './selection.ts';
 import { loadState, persistDayChanges, persistDebt, persistLus, persistSnapshot } from './store.ts';
@@ -495,9 +495,18 @@ export async function submitQuiz(ctx: JourneyContext, quizId: string, body: Subm
 
 // ── Dashboard (DASH-01) ───────────────────────────────────────────────────────────────────────────
 
-function readinessView(ctx: JourneyContext): ReadinessView {
+async function readinessView(ctx: JourneyContext): Promise<ReadinessView> {
   const snapshot = ctx.state.snapshot;
   if (snapshot === null || snapshot.overall === null) return { status: 'not_yet_assessed' };
+  // Q-46: which topics the student has answered official PYQs / L3-L4 questions in, from the stored responses.
+  const rows = await ctx.trx
+    .selectFrom('quiz_response')
+    .select(['answered', 'source', 'level', 'topic_ids'])
+    .where('journey_id', '=', ctx.journey.id)
+    .where('answered', '=', true)
+    .where((eb) => eb.or([eb('source', '=', 'official_pyq'), eb('level', '>=', 3)]))
+    .execute();
+  const answered = answeredTopics(rows.map((r) => ({ answered: r.answered, source: r.source, level: r.level, topicIds: r.topic_ids })));
   return {
     status: 'assessed',
     overall: snapshot.overall,
@@ -508,7 +517,7 @@ function readinessView(ctx: JourneyContext): ReadinessView {
       coverage: c.coverage,
       mainWeakness: c.mainWeaknessTopicId === null ? null : (ctx.catalog.topicTitles.get(c.mainWeaknessTopicId) ?? null),
       assessed: c.assessed,
-      components: chapterComponentsView(c), // RDY-03, Q-36
+      components: chapterComponentsView(c, answered), // RDY-03, Q-36, Q-46
     })),
     reasons: visibleReasonCodes(snapshot.reasons), // D-04 §9: internal codes never leave the server
   };
@@ -553,7 +562,7 @@ export async function dashboard(ctx: JourneyContext): Promise<Dashboard> {
     nextAction,
     requiredToday: required === null ? null : { dueLearningUnitIds: [...required], resolved, primarySubmitted },
     debt: { outstanding: items.length, locked: state.debt.locked, items: items.map((i) => ({ requiredOn: i.requiredOn, dueCount: i.dueLuIds.length })) },
-    readiness: readinessView(ctx),
+    readiness: await readinessView(ctx),
     units,
     nextReviewOn,
   };

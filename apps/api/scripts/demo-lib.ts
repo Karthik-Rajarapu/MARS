@@ -179,17 +179,18 @@ export const daysFrom = (from: string, to: string): number => Math.round((Date.p
 
 /** The component labels the web shows (apps/web/src/readiness.ts, RDY-03); null is labelled, never 0% (Q-36). */
 const COMPONENTS = [
-  { key: 'retention', label: 'Retention', missing: null },
-  { key: 'mastery', label: 'Mastery', missing: null },
-  { key: 'accuracy', label: 'Quiz accuracy', missing: null },
-  { key: 'pyq', label: 'PYQ Performance', missing: 'No PYQs yet' },
-  { key: 'examLevel', label: 'Exam-level performance', missing: 'No exam-level questions yet' },
+  { key: 'retention', label: 'Retention', missing: null, unanswered: null },
+  { key: 'mastery', label: 'Mastery', missing: null, unanswered: null },
+  { key: 'accuracy', label: 'Quiz accuracy', missing: null, unanswered: null },
+  { key: 'pyq', label: 'PYQ Performance', missing: 'No PYQs yet', unanswered: 'No PYQs answered yet' },
+  { key: 'examLevel', label: 'Exam-level performance', missing: 'No exam-level questions yet', unanswered: 'No exam-level questions answered yet' },
 ] as const;
 
-function componentsLine(components: Record<string, number | null>): string {
-  return COMPONENTS.map(({ key, label, missing }) => {
+function componentsLine(components: Record<string, number | string | null>): string {
+  return COMPONENTS.map(({ key, label, missing, unanswered }) => {
     const value = components[key];
-    return value === null || value === undefined ? `${label}: ${missing ?? 'not yet assessed'}` : `${label} ${percent(value)}`;
+    if (value === 'not_answered') return `${label}: ${unanswered ?? 'not yet assessed'}`; // Q-46
+    return value === null || value === undefined ? `${label}: ${missing ?? 'not yet assessed'}` : `${label} ${percent(value as number)}`;
   }).join(' · ');
 }
 

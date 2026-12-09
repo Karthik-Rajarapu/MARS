@@ -273,6 +273,14 @@ These decisions were recorded before any code change. Q-43 is implemented in the
 
 With the minimum content per LU under Q-38 and Q-43 (≥ 2 L1, ≥ 2 L2, ≥ 3 one-mark L3 PYQs, ≥ 3 two-mark L4 PYQs), D-26's 900 s budget fits all 3 L4 PYQs (3 × 240 s) in the Day-21 quiz.
 
+### Resolved (2026-12-09; raised by the first PYQ-bearing demo, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-46 | Q-36 hides P and X when the bank has no such content. When the bank **does** have PYQs or exam-level questions for the chapter but the student has answered none yet, the core scores the missing evidence as 0 (D-04 §3.2) and the dashboard showed "PYQ Performance 0%" and "Exam-level performance 0%". That reads as "answered and got them all wrong" (DESIGN §3). | **Shown as no value, never as 0%** (extends Q-36). A chapter's P (or X) is **not answered yet** when the bank has that content (Q-36 does not apply) and the student has **no answered response** to that kind of question in the chapter's covered topics: for P, a response whose question is an official PYQ; for X, a response whose question is L3 or L4. This is worked out from stored facts (`quiz_response`: `answered`, `source`, `level`, `topic_ids`), not from a new formula. The API returns `"not_answered"` for it, distinct from `null` (Q-36, no content), and the web shows **"No PYQs answered yet"** / **"No exam-level questions answered yet"** with no number. After one answered PYQ (or L3/L4 question) the component is shown as the core's stored percentage. **Readiness itself is unchanged**: the core still scores missing evidence as 0 (D-04 §3.2), and the view copies the snapshot's values. Display only; no core change. |
+
+Q-46 is enforced in `apps/api/src/services/readiness-view.ts` (`answeredTopics`, `chapterComponentsView`; the dashboard reads the stored responses in `commands.ts`) and rendered by `apps/web/src/readiness.ts`; the contract is `ChapterComponentsView` in `packages/contracts`. Tests: `apps/api/test/readiness-view.test.ts` (pure cases), `apps/api/test/readiness-not-answered.test.ts` (real PostgreSQL on GATE CSE 2027.1: not answered, then a percentage after an answered PYQ, stored values unchanged, replay) and `apps/web/src/readiness.test.ts`.
+
 ### Open
 
 | ID | Type | Question | Current core behavior |
