@@ -508,14 +508,19 @@ export async function submitQuiz(ctx: JourneyContext, quizId: string, body: Subm
 
 // ── Dashboard (DASH-01) ───────────────────────────────────────────────────────────────────────────
 
-async function readinessView(ctx: JourneyContext): Promise<ReadinessView> {
-  const snapshot = ctx.state.snapshot;
+/** Shared by the dashboard and the progress page so both show identical readiness (RDY-03, Q-36, Q-46). Read-only. */
+export async function readinessView(
+  db: Kysely<Database> | Transaction<Database>,
+  journeyId: string,
+  catalog: Catalog,
+  snapshot: JourneyState['snapshot'],
+): Promise<ReadinessView> {
   if (snapshot === null || snapshot.overall === null) return { status: 'not_yet_assessed' };
   // Q-46: which topics the student has answered official PYQs / L3-L4 questions in, from the stored responses.
-  const rows = await ctx.trx
+  const rows = await db
     .selectFrom('quiz_response')
     .select(['answered', 'source', 'level', 'topic_ids'])
-    .where('journey_id', '=', ctx.journey.id)
+    .where('journey_id', '=', journeyId)
     .where('answered', '=', true)
     .where((eb) => eb.or([eb('source', '=', 'official_pyq'), eb('level', '>=', 3)]))
     .execute();
@@ -525,10 +530,10 @@ async function readinessView(ctx: JourneyContext): Promise<ReadinessView> {
     overall: snapshot.overall,
     chapters: snapshot.chapters.map((c) => ({
       chapterId: c.chapterId,
-      title: ctx.catalog.chapters.find((x) => x.id === c.chapterId)?.title ?? c.chapterId,
+      title: catalog.chapters.find((x) => x.id === c.chapterId)?.title ?? c.chapterId,
       readiness: c.readiness,
       coverage: c.coverage,
-      mainWeakness: c.mainWeaknessTopicId === null ? null : (ctx.catalog.topicTitles.get(c.mainWeaknessTopicId) ?? null),
+      mainWeakness: c.mainWeaknessTopicId === null ? null : (catalog.topicTitles.get(c.mainWeaknessTopicId) ?? null),
       assessed: c.assessed,
       components: chapterComponentsView(c, answered), // RDY-03, Q-36, Q-46
     })),
@@ -575,7 +580,7 @@ export async function dashboard(ctx: JourneyContext): Promise<Dashboard> {
     nextAction,
     requiredToday: required === null ? null : { dueLearningUnitIds: [...required], resolved, primarySubmitted },
     debt: { outstanding: items.length, locked: state.debt.locked, items: items.map((i) => ({ requiredOn: i.requiredOn, dueCount: i.dueLuIds.length })) },
-    readiness: await readinessView(ctx),
+    readiness: await readinessView(ctx.trx, ctx.journey.id, ctx.catalog, ctx.state.snapshot),
     units,
     nextReviewOn,
   };

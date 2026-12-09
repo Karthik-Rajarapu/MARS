@@ -69,6 +69,9 @@ export function DashboardPage() {
 
       <section className="card">
         <h2>Exam readiness</h2>
+        <p>
+          <Link to="/progress">See progress across the whole syllabus</Link>
+        </p>
         {readiness.status === 'not_yet_assessed' ? (
           <p className="muted">Not yet assessed. Readiness grows only from quiz evidence, never from logging alone.</p>
         ) : (

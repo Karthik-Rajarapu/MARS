@@ -7,6 +7,7 @@ import {
   Dashboard,
   ErrorBody,
   ExamList,
+  JourneyProgress,
   JourneySummary,
   LogLearningBody,
   LogLearningResponse,
@@ -21,6 +22,7 @@ import {
 import { authenticate, type AppDeps } from '../app.ts';
 import { badRequest } from '../http/errors.ts';
 import { buildQuiz, dashboard, getQuiz, getResult, listExams, logLearning, startJourney, suggestLog, submitQuiz, syllabusView, withJourney } from '../services/commands.ts';
+import { progress } from '../services/progress.ts';
 import { requireStudent } from './identity.ts';
 
 const QuizParams = Type.Object({ quizId: Type.String({ minLength: 1, maxLength: 64 }) });
@@ -42,6 +44,11 @@ export function registerJourneyRoutes(api: FastifyInstance, deps: AppDeps): void
 
   app.get('/journey/dashboard', { onRequest, schema: { response: { 200: Dashboard, ...errors } } }, async (request) =>
     withJourney(deps, await student(request), dashboard),
+  );
+
+  // Read-only: no journey lock, no day-ledger writes (RDY-03, DASH-01).
+  app.get('/journey/progress', { onRequest, schema: { response: { 200: JourneyProgress, ...errors } } }, async (request) =>
+    progress(deps, await student(request)),
   );
 
   app.post(

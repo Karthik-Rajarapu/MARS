@@ -5,6 +5,7 @@ import { ApiError } from './api.ts';
 import { useAuth } from './auth.tsx';
 import { DashboardPage } from './pages/Dashboard.tsx';
 import { LogLearningPage } from './pages/LogLearning.tsx';
+import { ProgressPage } from './pages/Progress.tsx';
 import { QuizPage } from './pages/Quiz.tsx';
 import { Register } from './pages/Register.tsx';
 import { ResultPage } from './pages/Result.tsx';
@@ -37,6 +38,7 @@ export function App() {
           <strong>MARS</strong>
         </Link>
         <span className="muted">Learn anywhere. Prove it. Retain it.</span>
+        {auth.signedIn && me !== null && me !== 'unregistered' && me.journey !== null && <Link to="/progress">Progress</Link>}
         {auth.signedIn && (
           <button className="link" onClick={() => void auth.signOut()}>
             Sign out
@@ -56,6 +58,7 @@ export function App() {
         ) : (
           <Routes>
             <Route path="/" element={<DashboardPage />} />
+            <Route path="/progress" element={<ProgressPage />} />
             <Route path="/log" element={<LogLearningPage />} />
             <Route path="/quiz/:quizId" element={<QuizPage />} />
             <Route path="/result/:quizId" element={<ResultPage />} />

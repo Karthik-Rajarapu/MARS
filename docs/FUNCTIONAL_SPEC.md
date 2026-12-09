@@ -491,6 +491,8 @@ It also shows the **main weakness** (the lowest-contributing topic or LU, named 
 6. knowledge connections (prerequisites, next-to-learn),
 7. revision state and debt, shown when relevant and always when locked.
 
+**DASH-01a** (Q-47) A Progress page shows the whole syllabus: the exam, days until the attempt, overall readiness, and for each chapter its readiness view and its topics and units with a status (coming soon, not started, in review, locked in). It reads stored state only and adds no scoring.
+
 **DASH-02** The dashboard is not a metric wall. Each metric links to its evidence.
 
 ---
