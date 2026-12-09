@@ -10,6 +10,8 @@ import {
   JourneySummary,
   LogLearningBody,
   LogLearningResponse,
+  LogSuggestBody,
+  LogSuggestResponse,
   QuizResult,
   QuizView,
   StartJourneyBody,
@@ -18,7 +20,7 @@ import {
 } from '@mars/contracts';
 import { authenticate, type AppDeps } from '../app.ts';
 import { badRequest } from '../http/errors.ts';
-import { buildQuiz, dashboard, getQuiz, getResult, listExams, logLearning, startJourney, submitQuiz, syllabusView, withJourney } from '../services/commands.ts';
+import { buildQuiz, dashboard, getQuiz, getResult, listExams, logLearning, startJourney, suggestLog, submitQuiz, syllabusView, withJourney } from '../services/commands.ts';
 import { requireStudent } from './identity.ts';
 
 const QuizParams = Type.Object({ quizId: Type.String({ minLength: 1, maxLength: 64 }) });
@@ -50,6 +52,12 @@ export function registerJourneyRoutes(api: FastifyInstance, deps: AppDeps): void
       if (typeof key !== 'string' || !IDEMPOTENCY_KEY.test(key)) throw badRequest('idempotency_key_required', 'Send an Idempotency-Key header (8-128 characters)');
       return withJourney(deps, await student(request), (ctx) => logLearning(ctx, request.body, key));
     },
+  );
+
+  app.post(
+    '/journey/log/suggest',
+    { onRequest, config: { rateLimit: { max: 60, timeWindow: '1 minute' } }, schema: { body: LogSuggestBody, response: { 200: LogSuggestResponse, ...errors } } },
+    async (request) => suggestLog(deps, await student(request), request.body.text),
   );
 
   app.post(

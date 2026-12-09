@@ -110,6 +110,24 @@ export const LogLearningResponse = Type.Object({
 });
 export type LogLearningResponse = Static<typeof LogLearningResponse>;
 
+// ── Log suggestions (Q-41) ────────────────────────────────────────────────────────────────────────
+/** Free text only ever goes to the suggester; it is never stored or logged. */
+export const LogSuggestBody = Type.Object({ text: Type.String({ minLength: 1, maxLength: 500 }) }, closed);
+export type LogSuggestBody = Static<typeof LogSuggestBody>;
+
+export const LogSuggestion = Type.Object({
+  unitId: Type.String(),
+  title: Type.String(),
+  chapterTitle: Type.String(),
+  /** The unit's topics, ids and titles in matching order; the log command needs the ids. */
+  topicIds: Type.Array(Type.String()),
+  topicTitles: Type.Array(Type.String()),
+  loggable: Type.Boolean(),
+  matched: Type.Array(Type.String()),
+});
+export const LogSuggestResponse = Type.Object({ suggestions: Type.Array(LogSuggestion) });
+export type LogSuggestResponse = Static<typeof LogSuggestResponse>;
+
 // ── Dashboard ─────────────────────────────────────────────────────────────────────────────────────
 
 export const NextAction = Type.Object({

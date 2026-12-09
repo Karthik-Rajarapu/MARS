@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { LogLearningResponse, SyllabusView } from '@mars/contracts';
+import type { LogLearningResponse, LogSuggestResponse, SyllabusView } from '@mars/contracts';
 import { ApiError } from '../api.ts';
 import { useAuth } from '../auth.tsx';
 import { shortDate } from '../format.ts';
-import { pickerUnits, submittableUnitIds, toggleUnit } from '../log-picker.ts';
+import { COMING_SOON, pickerUnits, submittableUnitIds, suggestionSubmission, toggleSuggestion, toggleUnit } from '../log-picker.ts';
 
-/** LOG-01: topics from the official syllabus, then a bounded choice of curated learning units (D-25). */
+/** LOG-01: the student types what they studied and picks from suggested units (Q-41), or browses the official syllabus (D-25). */
 export function LogLearningPage() {
   const { api } = useAuth();
   const navigate = useNavigate();
   const [syllabus, setSyllabus] = useState<SyllabusView | null>(null);
   const [topicIds, setTopicIds] = useState<string[]>([]);
   const [unitIds, setUnitIds] = useState<string[]>([]);
+  const [text, setText] = useState('');
+  const [suggestions, setSuggestions] = useState<LogSuggestResponse['suggestions'] | null>(null);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
+  const [browsing, setBrowsing] = useState(false);
   const [whatLearned, setWhatLearned] = useState('');
   const [source, setSource] = useState('');
   const [difficulty, setDifficulty] = useState('medium');
@@ -29,14 +33,29 @@ export function LogLearningPage() {
 
   const toggle = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const uniqueUnits = pickerUnits(syllabus, topicIds);
+  // Both ways of choosing end in the same existing log command; only where topics and units come from differs.
+  const fromSuggestions = browsing ? null : suggestionSubmission(suggestions ?? [], pickedIds);
+  const chosenUnitIds = fromSuggestions?.learningUnitIds ?? submittableUnitIds(unitIds, uniqueUnits);
+
+  const suggest = async () => {
+    setError(null);
+    try {
+      const res = await api.post<LogSuggestResponse>('/journey/log/suggest', { text: text.trim() });
+      setSuggestions(res.suggestions);
+      setPickedIds([]);
+      if (whatLearned.trim() === '') setWhatLearned(text.trim());
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     try {
       const body = {
-        topicIds,
-        learningUnitIds: submittableUnitIds(unitIds, uniqueUnits),
+        topicIds: fromSuggestions?.topicIds ?? topicIds,
+        learningUnitIds: chosenUnitIds,
         whatLearned,
         source,
         perceivedDifficulty: difficulty,
@@ -76,33 +95,64 @@ export function LogLearningPage() {
       <h1>Log what you learned</h1>
       {syllabus !== null && <p className="muted">{syllabus.label}. {syllabus.sourceNote}</p>}
       <form onSubmit={(e) => void submit(e)}>
-        <fieldset>
-          <legend>Syllabus topics you studied</legend>
-          {syllabus?.chapters.map((c) => (
-            <div key={c.id}>
-              <strong>{c.title}</strong>
-              {c.topics.map((t) => (
-                <label key={t.id}>
-                  <input type="checkbox" checked={topicIds.includes(t.id)} onChange={() => setTopicIds(toggle(topicIds, t.id))} disabled={t.learningUnits.length === 0} />
-                  {t.title}
-                  {t.learningUnits.length === 0 && <span className="muted"> (not available yet)</span>}
-                </label>
-              ))}
-            </div>
-          ))}
-        </fieldset>
-        {uniqueUnits.length > 0 && (
+        {!browsing && (
           <fieldset>
-            <legend>Which of these did you learn?</legend>
-            {uniqueUnits.map((u) => (
-              <label key={u.id} className={u.selectable ? undefined : 'muted'}>
-                <input type="checkbox" checked={u.selectable && unitIds.includes(u.id)} onChange={() => setUnitIds(toggleUnit(unitIds, u))} disabled={!u.selectable} />
+            <legend>What did you study today?</legend>
+            <div className="row">
+              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="e.g. dijkstra and bellman ford" aria-label="What did you study today?" />
+              <button type="button" onClick={() => void suggest()} disabled={text.trim() === ''}>
+                Suggest
+              </button>
+            </div>
+            {suggestions !== null && suggestions.length === 0 && <p className="muted">No matches. Try other words, or browse the syllabus instead.</p>}
+            {suggestions?.map((s) => (
+              <label key={s.unitId} className={s.loggable ? undefined : 'muted'}>
+                <input type="checkbox" checked={s.loggable && pickedIds.includes(s.unitId)} onChange={() => setPickedIds(toggleSuggestion(pickedIds, s))} disabled={!s.loggable} />
                 <span>
-                  {u.title} <span className="muted">{u.note === null ? u.description : `(${u.note})`}</span>
+                  {s.chapterTitle} › {s.topicTitles.join(', ')} › {s.title}
+                  {!s.loggable && <span className="muted"> ({COMING_SOON})</span>}
                 </span>
               </label>
             ))}
+            <button type="button" onClick={() => setBrowsing(true)}>
+              Browse the syllabus instead
+            </button>
           </fieldset>
+        )}
+        {browsing && (
+          <>
+            <button type="button" onClick={() => setBrowsing(false)}>
+              Back to suggestions
+            </button>
+            <fieldset>
+              <legend>Syllabus topics you studied</legend>
+              {syllabus?.chapters.map((c) => (
+                <div key={c.id}>
+                  <strong>{c.title}</strong>
+                  {c.topics.map((t) => (
+                    <label key={t.id}>
+                      <input type="checkbox" checked={topicIds.includes(t.id)} onChange={() => setTopicIds(toggle(topicIds, t.id))} disabled={t.learningUnits.length === 0} />
+                      {t.title}
+                      {t.learningUnits.length === 0 && <span className="muted"> (not available yet)</span>}
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </fieldset>
+            {uniqueUnits.length > 0 && (
+              <fieldset>
+                <legend>Which of these did you learn?</legend>
+                {uniqueUnits.map((u) => (
+                  <label key={u.id} className={u.selectable ? undefined : 'muted'}>
+                    <input type="checkbox" checked={u.selectable && unitIds.includes(u.id)} onChange={() => setUnitIds(toggleUnit(unitIds, u))} disabled={!u.selectable} />
+                    <span>
+                      {u.title} <span className="muted">{u.note === null ? u.description : `(${u.note})`}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          </>
         )}
         <label>
           What did you learn?
@@ -135,7 +185,7 @@ export function LogLearningPage() {
           <input value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
         </label>
         <div className="row">
-          <button type="submit" disabled={submittableUnitIds(unitIds, uniqueUnits).length === 0}>
+          <button type="submit" disabled={chosenUnitIds.length === 0}>
             Log learning
           </button>
           <Link to="/">Cancel</Link>

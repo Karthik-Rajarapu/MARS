@@ -1,0 +1,224 @@
+{
+  "notes": [
+    "author \"claude\": written by Claude with the keyword file in view; optimistic.",
+    "author \"independent\": 10 logs written by someone who had not seen the keyword file. Before plural tolerance (commit ed745f0) they scored top-1 9/10 (90%), top-3 9/10 (90%): that is the pre-change independent result.",
+    "The independent group is NO LONGER OUT-OF-SAMPLE after the plural-tolerance change (feat(log): tolerate plurals in keyword suggestions): its misses (kruskals, prims, dependencies, expressions) motivated the change, so its scores after it are in-sample. Judge future matcher changes on new independent logs.",
+    "author \"owner\": none yet."
+  ],
+  "cases": [
+    {
+      "author": "claude",
+      "text": "did dijkstra and bellman ford today",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.traversal-shortest-paths"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "bfs dfs traversal practice",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.traversal-shortest-paths"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "kruskal n prim mst problems",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.mst"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "solved knapsack and lcs dp questions",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.dynamic-programming"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "master theorem recurrences + big oh",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.asymptotics"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "quicksort mergesort heapsort comparison",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.binary-search-sorting"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "hash tables - chaining vs open addressing, linear probing",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.hashing"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "huffman coding and job scheduling greedy",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.greedy"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "subnetting and CIDR, finally got it",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.ipv4"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "tcp congestion control slow start",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.tcp"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "distance vector n link state routing, bellman ford count to infinity",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.routing"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "crc and hamming code error detection",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.framing-error-detection"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "csma/cd ethernet frame size",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.mac-ethernet"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "osi vs tcp/ip layers",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.layering"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "dns and http, smtp revision",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.dns",
+        "gate-cse-2027.1.lu.cn.application-protocols"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "banker algorithm deadlock avoidance",
+      "expected": [
+        "gate-cse-2027.1.lu.os.deadlock"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "bcnf and 3nf normalization problems",
+      "expected": [
+        "gate-cse-2027.1.lu.db.normal-forms"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "dfa minimization and regex",
+      "expected": [
+        "gate-cse-2027.1.lu.toc.finite-automata",
+        "gate-cse-2027.1.lu.toc.regular-expressions"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "k-map simplification sop pos",
+      "expected": [
+        "gate-cse-2027.1.lu.dl.minimization"
+      ]
+    },
+    {
+      "author": "claude",
+      "text": "page replacement lru fifo belady",
+      "expected": [
+        "gate-cse-2027.1.lu.os.virtual-memory"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "revised dijkstra today, still confused why it fails with negative edges",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.traversal-shortest-paths"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "subnetting qs - finding no of hosts from mask, cidr /26 etc",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.ipv4"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "tcp 3 way handshake + congestion window slow start",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.tcp"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "master theorem problems, few recurrences T(n)=2T(n/2)+n",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.asymptotics"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "quick sort worst case n merge sort comparisions",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.binary-search-sorting"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "kruskals vs prims, did union find a bit",
+      "expected": [
+        "gate-cse-2027.1.lu.alg.mst"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "sliding window protocols go back n selective repeat",
+      "expected": [
+        "gate-cse-2027.1.lu.cn.tcp"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "page replacement - lru fifo optimal, beladys anomaly",
+      "expected": [
+        "gate-cse-2027.1.lu.os.virtual-memory"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "normal forms 2nf 3nf bcnf, functional dependencies",
+      "expected": [
+        "gate-cse-2027.1.lu.db.normal-forms",
+        "gate-cse-2027.1.lu.db.keys-dependencies"
+      ]
+    },
+    {
+      "author": "independent",
+      "text": "dfa minimization and regular expressions",
+      "expected": [
+        "gate-cse-2027.1.lu.toc.finite-automata",
+        "gate-cse-2027.1.lu.toc.regular-expressions"
+      ]
+    }
+  ]
+}

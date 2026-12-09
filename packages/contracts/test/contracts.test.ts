@@ -2,9 +2,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Check } from 'typebox/value';
-import { LogLearningBody, SubmitQuizBody, StartJourneyBody } from '../src/index.ts';
+import { LogLearningBody, LogSuggestBody, SubmitQuizBody, StartJourneyBody } from '../src/index.ts';
 
 describe('HTTP contracts', () => {
+  it('Q-41: LogSuggestBody takes 1 to 500 characters of text and nothing else', () => {
+    assert.ok(Check(LogSuggestBody, { text: 'dijkstra' }));
+    assert.equal(Check(LogSuggestBody, { text: '' }), false);
+    assert.equal(Check(LogSuggestBody, { text: 'x'.repeat(501) }), false);
+    assert.equal(Check(LogSuggestBody, { text: 'ok', extra: 1 }), false);
+  });
+
   it('SubmitQuizBody accepts answers and unanswered questions', () => {
     assert.ok(Check(SubmitQuizBody, { answers: [{ questionId: 'q1', selectedOption: 2 }, { questionId: 'q2', selectedOption: null }] }));
   });
