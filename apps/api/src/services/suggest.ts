@@ -40,13 +40,28 @@ export interface UnitSuggester {
   suggest(text: string, units: readonly SuggestUnit[], keywords: KeywordFile | null): Suggestion[] | Promise<Suggestion[]>;
 }
 
-/** Lowercase, punctuation to spaces, whitespace collapsed. */
+/** Lowercase, apostrophes dropped ("kruskal's" is "kruskals"), other punctuation to spaces, whitespace collapsed. */
 export function normalise(s: string): string {
   return s
     .toLowerCase()
+    .replace(/['’]/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
+
+/**
+ * Plural tolerance, applied to keyword and text tokens alike so both reach the same stem: "ies" becomes "y", "es" is
+ * dropped after s, x, z, ch or sh, any other trailing "s" is dropped. Short tokens (under 4 letters: "dfs", "ips")
+ * and endings "ss", "us", "is" ("class", "status", "analysis") are left alone.
+ */
+export function stemToken(t: string): string {
+  if (t.length < 4 || !t.endsWith('s') || /(ss|us|is)$/.test(t)) return t;
+  if (t.endsWith('ies')) return `${t.slice(0, -3)}y`;
+  if (/(s|x|z|ch|sh)es$/.test(t)) return t.slice(0, -2);
+  return t.slice(0, -1);
+}
+
+const stemmed = (normalised: string): string => normalised.split(' ').map(stemToken).join(' ');
 
 const STOPWORDS = new Set(['and', 'the', 'for', 'with', 'from', 'that', 'this', 'are', 'its', 'into', 'using', 'use', 'one', 'how', 'what', 'their', 'of', 'in', 'on', 'to', 'a', 'an', 'is', 'as', 'by', 'or']);
 
@@ -66,7 +81,7 @@ function termsFor(unit: SuggestUnit, keywords: KeywordFile | null): string[] {
 
 export class KeywordSuggester implements UnitSuggester {
   suggest(text: string, units: readonly SuggestUnit[], keywords: KeywordFile | null): Suggestion[] {
-    const haystack = ` ${normalise(text)} `;
+    const haystack = ` ${stemmed(normalise(text))} `;
     if (haystack.trim() === '') return [];
     const scored: Array<{ unit: SuggestUnit; score: number; matched: string[] }> = [];
     for (const unit of units) {
@@ -74,7 +89,7 @@ export class KeywordSuggester implements UnitSuggester {
       const matched: string[] = [];
       for (const term of termsFor(unit, keywords)) {
         // Padding with spaces makes this a word-boundary match; multi-word terms match as phrases.
-        if (!haystack.includes(` ${term} `)) continue;
+        if (!haystack.includes(` ${stemmed(term)} `)) continue;
         matched.push(term);
         score += term.split(' ').length; // a phrase is stronger evidence than a single word
       }

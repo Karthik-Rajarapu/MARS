@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { readFixture, type ReferenceFixture } from '../src/reference/ingest.ts';
-import { KeywordSuggester, MAX_SUGGESTIONS, type KeywordFile, type SuggestUnit } from '../src/services/suggest.ts';
+import { KeywordSuggester, MAX_SUGGESTIONS, stemToken, type KeywordFile, type SuggestUnit } from '../src/services/suggest.ts';
 import { FIXTURE as DEV } from './support/workflow.ts';
 
 const REF = (name: string) => fileURLToPath(new URL(`../reference/gate-cse/${name}`, import.meta.url));
@@ -61,6 +61,18 @@ describe('Q-41 keyword matcher', () => {
     assert.ok(ids('minimum spanning tree').includes(`${P}alg.mst`));
   });
 
+  it('tolerates plurals on either side and drops apostrophes', () => {
+    assert.equal(ids('kruskals vs prims')[0], `${P}alg.mst`);
+    assert.ok(ids('functional dependencies').includes(`${P}db.keys-dependencies`));
+    assert.ok(ids('regular expressions').includes(`${P}toc.regular-expressions`));
+    assert.deepEqual(ids("kruskal's"), ids('kruskal'));
+    assert.equal(stemToken('queries'), 'query');
+    assert.equal(stemToken('classes'), 'class');
+    assert.equal(stemToken('types'), stemToken('type'));
+    assert.equal(stemToken('analysis'), 'analysis');
+    assert.deepEqual(ids('primary school'), []); // stemming never trims a word into a different one
+  });
+
   it('returns at most 5, best first, ties broken by unit id', () => {
     const many = suggester.suggest('discrete mathematics', UNITS, KEYWORDS);
     assert.equal(many.length, MAX_SUGGESTIONS);
@@ -85,7 +97,7 @@ interface EvalCase {
 
 describe('Q-41 evaluation set (prints accuracy; no threshold yet)', () => {
   it('reports top-1 and top-3 accuracy', async () => {
-    const cases = JSON.parse(await readFile(fileURLToPath(new URL('./fixtures/log-suggest-eval.json', import.meta.url)), 'utf8')) as EvalCase[];
+    const cases = (JSON.parse(await readFile(fileURLToPath(new URL('./fixtures/log-suggest-eval.json', import.meta.url)), 'utf8')) as { cases: EvalCase[] }).cases;
     const known = new Set(UNITS.map((u) => u.id));
     const rows = cases.map((c) => {
       assert.ok(c.expected.length > 0 && c.expected.every((e) => known.has(e)), `unknown unit id in "${c.text}"`);
