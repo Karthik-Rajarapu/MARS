@@ -3,7 +3,7 @@
  * Q-39: a unit the server marks not loggable is shown greyed out with "questions coming soon" and can't be selected.
  * The page only reads the server's `loggable` flag; it never decides loggability itself.
  */
-import type { SyllabusView } from '@mars/contracts';
+import type { LogSuggestResponse, SyllabusView } from '@mars/contracts';
 
 export const COMING_SOON = 'questions coming soon';
 
@@ -41,4 +41,22 @@ export function toggleUnit(selected: readonly string[], unit: PickerUnit): strin
 /** The ids to submit: selected units that are still shown and selectable. */
 export function submittableUnitIds(selected: readonly string[], units: readonly PickerUnit[]): string[] {
   return selected.filter((id) => units.some((u) => u.id === id && u.selectable));
+}
+
+// ── Free-text suggestions (Q-41) ──────────────────────────────────────────────────────────────────
+type Suggestion = LogSuggestResponse['suggestions'][number];
+
+/** Toggles a suggested unit; a non-loggable one (Q-39) leaves the selection unchanged. */
+export function toggleSuggestion(selected: readonly string[], s: Pick<Suggestion, 'unitId' | 'loggable'>): string[] {
+  if (!s.loggable) return [...selected];
+  return selected.includes(s.unitId) ? selected.filter((id) => id !== s.unitId) : [...selected, s.unitId];
+}
+
+/**
+ * What the existing log command needs from the chosen suggestions: only loggable units that are still listed, and the
+ * union of their topics (the command requires each unit's topic). Order follows the suggestion list.
+ */
+export function suggestionSubmission(suggestions: readonly Suggestion[], selected: readonly string[]): { topicIds: string[]; learningUnitIds: string[] } {
+  const chosen = suggestions.filter((s) => s.loggable && selected.includes(s.unitId));
+  return { topicIds: [...new Set(chosen.flatMap((s) => s.topicIds))], learningUnitIds: chosen.map((s) => s.unitId) };
 }

@@ -10,6 +10,7 @@ import type {
   JourneySummary,
   LogLearningBody,
   LogLearningResponse,
+  LogSuggestResponse,
   NextAction,
   QuizResult,
   QuizView,
@@ -30,6 +31,7 @@ import { findActiveJourney, toJourneySummary, type JourneyRow } from './journeys
 import { deriveNextAction, firstReviewAfter } from './next-action.ts';
 import { answeredTopics, chapterComponentsView, visibleReasonCodes } from './readiness-view.ts';
 import { countsFor, lacksUnitCounts, unitAnswerCounts, withUnitCounts } from './result-counts.ts';
+import { KeywordSuggester, loadKeywords, suggestUnits, type UnitSuggester } from './suggest.ts';
 import { selectQuestions, SELECTION_VERSION, type SelectedQuestion } from './selection.ts';
 import { loadState, persistDayChanges, persistDebt, persistLus, persistSnapshot } from './store.ts';
 
@@ -139,6 +141,17 @@ export async function syllabusView(deps: AppDeps, student: Student): Promise<Syl
       })),
     })),
   };
+}
+
+/** Q-41: read-only suggestions for the log form. Writes nothing; the text is never stored, logged or put in an error. */
+const suggester: UnitSuggester = new KeywordSuggester();
+export async function suggestLog(deps: AppDeps, student: Student, text: string): Promise<LogSuggestResponse> {
+  if (text.trim() === '') throw badRequest('invalid_request', 'Describe what you studied');
+  const journey = await findActiveJourney(deps.database.db, student.id);
+  if (journey === null) throw new AppError(404, 'no_active_journey', 'Start an exam journey first');
+  const catalog = await loadCatalog(deps.database.db, journey.syllabus_version_id);
+  const keywords = await loadKeywords(journey.syllabus_version_id);
+  return { suggestions: await suggester.suggest(text, suggestUnits(catalog), keywords) };
 }
 
 // ── Learning intake (LOG-01…05, D-25) ─────────────────────────────────────────────────────────────
