@@ -135,12 +135,12 @@ describe('demo:run (DEBT-01, A-01, RDY-03, EXIT-01, EXIT-02)', () => {
         /Backlog: the review of 2026-10-04 \(\d+ units?\) is waiting\. Logging is still open\./,
         // Day 3's units carry forward into Day 4's review, which comes first (DEBT-02); the backlog stays visible.
         /Next action \(take_primary_quiz\)/,
-        // Step 4: components per chapter. Algorithms and CN have PYQs on 2027.1, so P and X are available and shown as
-        // numbers (Q-36 hides only structurally unavailable components); chapters without evidence are not assessed.
+        // Step 4: components per chapter. Algorithms and CN have PYQs on 2027.1 but the demo student has answered none, so P and X
+        // show "answered yet" labels and no number, never 0% (Q-46); chapters without evidence are not assessed.
         /Overall readiness: \d+%\./,
         /Programming and Data Structures: not yet assessed\./,
         /Algorithms: readiness \d+%, coverage \d+%/,
-        /Retention \d+% · Mastery \d+% · Quiz accuracy \d+% · PYQ Performance \d+% · Exam-level performance \d+%/,
+        /Retention \d+% · Mastery \d+% · Quiz accuracy \d+% · PYQ Performance: No PYQs answered yet · Exam-level performance: No exam-level questions answered yet/,
         /Computer Networks: readiness \d+%, coverage \d+%/,
         // Step 5: replay.
         /stored events and compared every derived state: 0 mismatches\./,

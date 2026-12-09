@@ -7,13 +7,21 @@ import { percent } from './format.ts';
 
 export const NOT_YET_ASSESSED = 'Not yet assessed';
 
-/** The spec's component names (RDY-03), in display order, with the label shown when the bank has no such content (Q-36). */
-export const COMPONENTS: readonly { readonly key: keyof ChapterComponentsView; readonly label: string; readonly missing: string | null }[] = [
-  { key: 'retention', label: 'Retention', missing: null },
-  { key: 'mastery', label: 'Mastery', missing: null },
-  { key: 'accuracy', label: 'Quiz accuracy', missing: null },
-  { key: 'pyq', label: 'PYQ Performance', missing: 'No PYQs yet' },
-  { key: 'examLevel', label: 'Exam-level performance', missing: 'No exam-level questions yet' },
+/**
+ * The spec's component names (RDY-03), in display order, with the label shown when the bank has no such content
+ * (`missing`, Q-36) and when it has but the student has answered none yet (`unanswered`, Q-46). Neither shows a number.
+ */
+export const COMPONENTS: readonly {
+  readonly key: keyof ChapterComponentsView;
+  readonly label: string;
+  readonly missing: string | null;
+  readonly unanswered: string | null;
+}[] = [
+  { key: 'retention', label: 'Retention', missing: null, unanswered: null },
+  { key: 'mastery', label: 'Mastery', missing: null, unanswered: null },
+  { key: 'accuracy', label: 'Quiz accuracy', missing: null, unanswered: null },
+  { key: 'pyq', label: 'PYQ Performance', missing: 'No PYQs yet', unanswered: 'No PYQs answered yet' },
+  { key: 'examLevel', label: 'Exam-level performance', missing: 'No exam-level questions yet', unanswered: 'No exam-level questions answered yet' },
 ];
 
 export interface ComponentDisplay {
@@ -34,8 +42,9 @@ export function chapterDisplay(chapter: ChapterReadinessView): ChapterDisplay {
     assessed: true,
     readiness: percent(chapter.readiness),
     coverage: percent(chapter.coverage),
-    components: COMPONENTS.map(({ key, label, missing }) => {
+    components: COMPONENTS.map(({ key, label, missing, unanswered }) => {
       const value = values[key];
+      if (value === 'not_answered') return { label, value: unanswered ?? NOT_YET_ASSESSED }; // Q-46
       return { label, value: value === null ? (missing ?? NOT_YET_ASSESSED) : percent(value) };
     }),
   };

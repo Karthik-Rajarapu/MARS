@@ -131,10 +131,12 @@ export const ChapterComponentsView = Type.Object({
   mastery: Type.Number(),
   /** "Quiz accuracy". */
   accuracy: Type.Number(),
-  /** PYQ Performance; null when no covered topic of the chapter has official PYQs in the bank (Q-36), never 0%. */
-  pyq: Type.Union([Type.Null(), Type.Number()]),
-  /** Exam-level performance; null when no covered topic of the chapter has L3/L4 questions in the bank (Q-36), never 0%. */
-  examLevel: Type.Union([Type.Null(), Type.Number()]),
+  /** PYQ Performance; null when no covered topic of the chapter has official PYQs in the bank (Q-36), never 0%.
+   *  'not_answered': the bank has PYQs but this student has answered none in the chapter yet (Q-46); no number. */
+  pyq: Type.Union([Type.Null(), Type.Literal('not_answered'), Type.Number()]),
+  /** Exam-level performance; null when no covered topic of the chapter has L3/L4 questions in the bank (Q-36), never 0%.
+   *  'not_answered': such questions exist but none is answered yet (Q-46); no number. */
+  examLevel: Type.Union([Type.Null(), Type.Literal('not_answered'), Type.Number()]),
 });
 export type ChapterComponentsView = Static<typeof ChapterComponentsView>;
 
