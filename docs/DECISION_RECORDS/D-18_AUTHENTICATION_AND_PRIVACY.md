@@ -19,6 +19,6 @@
 | Data export format | A student should be able to obtain their data. |
 | Privacy policy and terms | Required before external users. |
 | Applicable jurisdiction | Determines the above. |
-| Sharing with an AI provider (Q-41, 2026-12-08) | When the optional Gemini suggestion layer is on, the student's free-text learning description is sent to Google. Consent, disclosure and Google's retention of that text must be covered before external users; with the flag off, nothing is sent. |
+| Sharing with an AI provider (Q-41, 2026-12-08) | When the optional Gemini suggestion layer is on, the student's free-text learning description is sent to Google. Consent, disclosure and Google's retention of that text must be covered before external users; with the flag off, nothing is sent. **Interim safeguards (2026-12-09):** the server refuses to start with `SUGGEST_LLM=gemini` when `NODE_ENV=production`; the flag is off by default. Only the student's text and the journey's unit list (id, title, chapter, topic) are sent, never a student or journey id; the text and the model's output are never stored or logged. Whenever Gemini produced the suggestions, the log page says so in one line: "Suggestions by Google Gemini: your text is sent to Google." This is a notice, not consent: consent and retention stay open here. |
 
 Until these are decided, MARS may run for internal and invited demonstration only.

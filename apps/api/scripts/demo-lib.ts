@@ -52,6 +52,25 @@ export class DemoStepError extends Error {
   }
 }
 
+/** The Q-41 suggestion settings demo:server passes to the API, when set in its environment. */
+export const SUGGEST_ENV_VARS = ['SUGGEST_LLM', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'SUGGEST_LLM_TIMEOUT_MS'] as const;
+
+export function suggestEnv(env: Readonly<Record<string, string | undefined>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of SUGGEST_ENV_VARS) {
+    const value = env[key];
+    if (value !== undefined && value !== '') out[key] = value;
+  }
+  return out;
+}
+
+/** One banner line describing the suggester; never includes the key. */
+export function suggestBanner(env: Readonly<Record<string, string | undefined>>): string {
+  return env['SUGGEST_LLM'] === 'gemini'
+    ? `log suggestions: Gemini (${env['GEMINI_MODEL'] ?? 'GEMINI_MODEL not set'}), keyword fallback; the student's text is sent to Google`
+    : 'log suggestions: keywords only (set SUGGEST_LLM=gemini, GEMINI_API_KEY and GEMINI_MODEL to try Gemini)';
+}
+
 /** Why the scripts must not run in this environment, or null. Mirrors the server's own demo-clock guard. */
 export function demoRefusal(env: Readonly<Record<string, string | undefined>>): string | null {
   if (env['NODE_ENV'] === 'production') return 'Refusing to run: NODE_ENV is production. The demo scripts are for a throwaway development database only.';

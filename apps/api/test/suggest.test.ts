@@ -4,32 +4,12 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { readFixture, type ReferenceFixture } from '../src/reference/ingest.ts';
-import { KeywordSuggester, MAX_SUGGESTIONS, stemToken, type KeywordFile, type SuggestUnit } from '../src/services/suggest.ts';
+import { byGroup, loadEvalCases, loadGateCse2027, ratio, scoreCase, unitsOf } from '../scripts/suggest-eval-lib.ts';
+import { KeywordSuggester, MAX_SUGGESTIONS, stemToken } from '../src/services/suggest.ts';
 import { FIXTURE as DEV } from './support/workflow.ts';
 
-const REF = (name: string) => fileURLToPath(new URL(`../reference/gate-cse/${name}`, import.meta.url));
-const F = await readFixture(REF('gate-cse-2027.1.json'));
-const KEYWORDS = JSON.parse(await readFile(REF('gate-cse-2027.1.keywords.json'), 'utf8')) as KeywordFile;
+const { units: UNITS, keywords: KEYWORDS } = await loadGateCse2027();
 const P = 'gate-cse-2027.1.lu.';
-
-/** The catalog's rule for loggable (Q-39): at least one L1 question. Titles resolved as the catalog does. */
-function unitsOf(f: ReferenceFixture): SuggestUnit[] {
-  const topic = new Map(f.chapters.flatMap((c) => c.topics.map((t) => [t.id, { title: t.title, chapter: c.title }] as const)));
-  return f.learningUnits.map((u) => ({
-    id: u.id,
-    title: u.title,
-    description: u.description,
-    chapterTitle: topic.get(u.topicIds[0]!)?.chapter ?? '',
-    topicIds: u.topicIds,
-    topicTitles: u.topicIds.map((id) => topic.get(id)?.title ?? id),
-    loggable: f.questions.some((q) => q.level === 1 && q.learningUnitIds.includes(u.id)),
-  }));
-}
-
-const UNITS = unitsOf(F);
 const suggester = new KeywordSuggester();
 const ids = (text: string) => suggester.suggest(text, UNITS, KEYWORDS).map((s) => s.unitId);
 
@@ -89,24 +69,15 @@ describe('Q-41 keyword matcher', () => {
   });
 });
 
-interface EvalCase {
-  readonly author: 'independent' | 'owner' | 'claude';
-  readonly text: string;
-  readonly expected: readonly string[];
-}
-
 describe('Q-41 evaluation set (prints accuracy; no threshold yet)', () => {
   it('reports top-1 and top-3 accuracy', async () => {
-    const cases = (JSON.parse(await readFile(fileURLToPath(new URL('./fixtures/log-suggest-eval.json', import.meta.url)), 'utf8')) as { cases: EvalCase[] }).cases;
+    const cases = await loadEvalCases();
     const known = new Set(UNITS.map((u) => u.id));
     const rows = cases.map((c) => {
       assert.ok(c.expected.length > 0 && c.expected.every((e) => known.has(e)), `unknown unit id in "${c.text}"`);
-      const got = ids(c.text);
-      return { c, top1: got.length > 0 && c.expected.includes(got[0]!), top3: got.slice(0, 3).some((g) => c.expected.includes(g)), got };
+      return scoreCase(c, ids(c.text));
     });
-    const pct = (xs: typeof rows) => (xs.length === 0 ? 'n/a' : `top-1 ${xs.filter((r) => r.top1).length}/${xs.length} (${Math.round((100 * xs.filter((r) => r.top1).length) / xs.length)}%), top-3 ${xs.filter((r) => r.top3).length}/${xs.length} (${Math.round((100 * xs.filter((r) => r.top3).length) / xs.length)}%)`);
-    console.log(`Q-41 eval, all ${rows.length}: ${pct(rows)}`);
-    for (const a of ['independent', 'owner', 'claude'] as const) console.log(`Q-41 eval, ${a}-written: ${pct(rows.filter((r) => r.c.author === a))}`);
+    for (const { group, acc } of byGroup(rows)) console.log(`Q-41 eval, ${group === 'all' ? `all ${acc.n}` : `${group}-written`}: top-1 ${ratio(acc.top1, acc.n)}, top-3 ${ratio(acc.top3, acc.n)}`);
     for (const r of rows.filter((r) => !r.top3)) console.log(`  MISS top-3: "${r.c.text}" expected ${r.c.expected.join(',')} got ${r.got.slice(0, 3).join(',') || '(none)'}`);
     assert.ok(rows.length > 0);
   });

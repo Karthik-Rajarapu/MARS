@@ -123,9 +123,12 @@ export const LogSuggestion = Type.Object({
   topicIds: Type.Array(Type.String()),
   topicTitles: Type.Array(Type.String()),
   loggable: Type.Boolean(),
+  /** Keyword terms that matched; always empty when the source is "gemini". */
   matched: Type.Array(Type.String()),
 });
-export const LogSuggestResponse = Type.Object({ suggestions: Type.Array(LogSuggestion) });
+/** Which suggester produced the list: the web shows the privacy notice only for "gemini" (D-18). */
+export const LogSuggestSource = Type.Union([Type.Literal('gemini'), Type.Literal('keywords')]);
+export const LogSuggestResponse = Type.Object({ source: LogSuggestSource, suggestions: Type.Array(LogSuggestion) });
 export type LogSuggestResponse = Static<typeof LogSuggestResponse>;
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────────────────────────

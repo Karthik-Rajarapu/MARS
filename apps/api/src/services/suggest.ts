@@ -35,9 +35,26 @@ export interface Suggestion {
   readonly matched: string[];
 }
 
-/** A later Gemini suggester implements this too and wraps this module's one as its fallback (Q-41). */
+/** A pure, synchronous matcher: the keyword matcher below. */
 export interface UnitSuggester {
-  suggest(text: string, units: readonly SuggestUnit[], keywords: KeywordFile | null): Suggestion[] | Promise<Suggestion[]>;
+  suggest(text: string, units: readonly SuggestUnit[], keywords: KeywordFile | null): Suggestion[];
+}
+
+/** Which suggester produced a list; the web shows a privacy notice only for "gemini" (D-18). */
+export type SuggestSource = 'gemini' | 'keywords';
+export interface SuggestResult {
+  readonly source: SuggestSource;
+  readonly suggestions: Suggestion[];
+}
+
+/** What the log-suggest route calls: the keyword matcher, or Gemini wrapping it as fallback (gemini-suggest.ts). */
+export interface LogSuggester {
+  suggest(text: string, units: readonly SuggestUnit[], keywords: KeywordFile | null): Promise<SuggestResult>;
+}
+
+/** The keyword matcher as a LogSuggester (SUGGEST_LLM=off, and Gemini's fallback). */
+export function keywordLogSuggester(matcher: UnitSuggester = new KeywordSuggester()): LogSuggester {
+  return { suggest: async (text, units, keywords) => ({ source: 'keywords', suggestions: matcher.suggest(text, units, keywords) }) };
 }
 
 /** Lowercase, apostrophes dropped ("kruskal's" is "kruskals"), other punctuation to spaces, whitespace collapsed. */
@@ -96,16 +113,21 @@ export class KeywordSuggester implements UnitSuggester {
       if (score > 0) scored.push({ unit, score, matched });
     }
     scored.sort((a, b) => b.score - a.score || (a.unit.id < b.unit.id ? -1 : a.unit.id > b.unit.id ? 1 : 0));
-    return scored.slice(0, MAX_SUGGESTIONS).map(({ unit, matched }) => ({
-      unitId: unit.id,
-      title: unit.title,
-      chapterTitle: unit.chapterTitle,
-      topicIds: [...unit.topicIds],
-      topicTitles: [...unit.topicTitles],
-      loggable: unit.loggable,
-      matched,
-    }));
+    return scored.slice(0, MAX_SUGGESTIONS).map(({ unit, matched }) => toSuggestion(unit, matched));
   }
+}
+
+/** A catalog unit as a suggestion; `matched` lists keyword terms (empty for Gemini). */
+export function toSuggestion(unit: SuggestUnit, matched: string[]): Suggestion {
+  return {
+    unitId: unit.id,
+    title: unit.title,
+    chapterTitle: unit.chapterTitle,
+    topicIds: [...unit.topicIds],
+    topicTitles: [...unit.topicTitles],
+    loggable: unit.loggable,
+    matched,
+  };
 }
 
 /** The catalog's units with their chapter and topic titles resolved, in catalog order. */

@@ -11,6 +11,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { GATE_CSE_DEV_FIXTURE } from '../src/reference/ingest.ts';
+import { suggestBanner, suggestEnv } from './demo-lib.ts';
 import { startEmbeddedPostgres, type EmbeddedServer } from './embedded-pg.ts';
 
 export const GATE_CSE_2027_FIXTURE = fileURLToPath(new URL('../reference/gate-cse/gate-cse-2027.1.json', import.meta.url));
@@ -68,6 +69,7 @@ try {
     WEB_DIST_DIR: WEB_DIST,
     HOST: '127.0.0.1',
     PORT: port,
+    ...suggestEnv(process.env), // Q-41: SUGGEST_LLM, GEMINI_API_KEY, GEMINI_MODEL, SUGGEST_LLM_TIMEOUT_MS when set
   };
   console.log(`[demo:server] PostgreSQL on 127.0.0.1:${pg.port} (data in ${pg.dataDir}, deleted on exit)`);
   await run('migrating', process.execPath, ['dist/db/migrate-cli.js'], API_DIR, env);
@@ -85,6 +87,7 @@ try {
   const vars = `NODE_ENV=development DEMO_CLOCK=enabled DATABASE_URL=${databaseUrl} MARS_URL=${url}`;
   console.log('');
   console.log(`[demo:server] open ${url} (NODE_ENV=development, AUTH_MODE=dev, DEMO_CLOCK=enabled). Ctrl+C stops everything.`);
+  console.log(`[demo:server] ${suggestBanner(env)}`);
   console.log('[demo:server] in another terminal, from the repository root:');
   console.log(`  ${vars} npm run demo:seed -w apps/api`);
   console.log(`  ${vars} npm run demo:run -w apps/api    # rehearsal: use its own fresh demo:server`);

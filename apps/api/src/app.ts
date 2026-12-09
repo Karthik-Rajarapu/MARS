@@ -19,6 +19,8 @@ import { AppError } from './http/errors.ts';
 import { registerDemoClockRoute } from './routes/demo-clock.ts';
 import { registerIdentityRoutes } from './routes/identity.ts';
 import { registerJourneyRoutes } from './routes/journey.ts';
+import { GeminiSuggester, type FallbackReason } from './services/gemini-suggest.ts';
+import { keywordLogSuggester, type LogSuggester } from './services/suggest.ts';
 import { createDemoClock, type Clock } from './time.ts';
 
 declare module 'fastify' {
@@ -37,6 +39,15 @@ export interface AppDeps {
   readonly reportError?: (error: unknown, context: { requestId: string; route: string }) => void;
   /** Test hook: called inside the submission transaction after the core ran, before commit. */
   readonly faultInjection?: { afterCoreBeforeCommit?: () => void };
+  /** Q-41 log suggestions. Built from config.suggest when absent; tests inject one. */
+  readonly suggester?: LogSuggester;
+}
+
+/** The configured suggester (Q-41): keywords only, or Gemini with keyword fallback. Logs only fallback reason codes. */
+export function createLogSuggester(config: Config, onFallback?: (reason: FallbackReason, status?: number) => void): LogSuggester {
+  if (config.suggest.mode === 'off') return keywordLogSuggester();
+  const { apiKey, model, timeoutMs } = config.suggest;
+  return new GeminiSuggester({ apiKey, model, timeoutMs }, onFallback === undefined ? {} : { onFallback });
 }
 
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,128}$/;
@@ -58,7 +69,10 @@ export async function buildApp(appDeps: AppDeps): Promise<FastifyInstance> {
   const { config } = appDeps;
   // Dev-only demo clock: a forward-only day offset over the injected clock, used by every route (config.demoClock).
   const demoClock = config.demoClock ? createDemoClock(appDeps.clock) : null;
-  const deps: AppDeps = demoClock === null ? appDeps : { ...appDeps, clock: demoClock.now };
+  const suggester =
+    appDeps.suggester ??
+    createLogSuggester(config, (reason, status) => app.log.warn({ suggestFallback: reason, ...(status === undefined ? {} : { status }) }, 'gemini suggestions unavailable; used keywords'));
+  const deps: AppDeps = { ...appDeps, suggester, ...(demoClock === null ? {} : { clock: demoClock.now }) };
   const app = Fastify({
     trustProxy: trustProxyOption(config.trustProxy),
     bodyLimit: 64 * 1024,

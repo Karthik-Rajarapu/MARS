@@ -15,7 +15,8 @@
     "dev": "node --watch src/server.ts",
     "demo:server": "node scripts/demo-server.ts",
     "demo:seed": "node scripts/demo-seed.ts",
-    "demo:run": "node scripts/demo-run.ts"
+    "demo:run": "node scripts/demo-run.ts",
+    "suggest:eval": "node scripts/suggest-eval.ts"
   },
   "dependencies": {
     "@fastify/helmet": "13.1.1",

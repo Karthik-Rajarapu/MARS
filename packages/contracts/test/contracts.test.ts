@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Check } from 'typebox/value';
-import { LogLearningBody, LogSuggestBody, SubmitQuizBody, StartJourneyBody } from '../src/index.ts';
+import { LogLearningBody, LogSuggestBody, LogSuggestResponse, SubmitQuizBody, StartJourneyBody } from '../src/index.ts';
 
 describe('HTTP contracts', () => {
   it('Q-41: LogSuggestBody takes 1 to 500 characters of text and nothing else', () => {
@@ -10,6 +10,13 @@ describe('HTTP contracts', () => {
     assert.equal(Check(LogSuggestBody, { text: '' }), false);
     assert.equal(Check(LogSuggestBody, { text: 'x'.repeat(501) }), false);
     assert.equal(Check(LogSuggestBody, { text: 'ok', extra: 1 }), false);
+  });
+
+  it('Q-41: LogSuggestResponse requires a known source', () => {
+    assert.ok(Check(LogSuggestResponse, { source: 'keywords', suggestions: [] }));
+    assert.ok(Check(LogSuggestResponse, { source: 'gemini', suggestions: [] }));
+    assert.equal(Check(LogSuggestResponse, { suggestions: [] }), false);
+    assert.equal(Check(LogSuggestResponse, { source: 'other', suggestions: [] }), false);
   });
 
   it('SubmitQuizBody accepts answers and unanswered questions', () => {

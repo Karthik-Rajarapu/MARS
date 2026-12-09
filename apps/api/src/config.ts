@@ -30,7 +30,19 @@ export interface Config {
   readonly trustProxy: number;
   /** Dev-only demo clock (DEMO_CLOCK=enabled): true only outside production with AUTH_MODE=dev. */
   readonly demoClock: boolean;
+  /** Q-41 log suggestions: keyword matcher only, or Gemini with the keyword matcher as fallback. */
+  readonly suggest: SuggestConfig;
 }
+
+export type SuggestConfig =
+  | { readonly mode: 'off' }
+  | {
+      readonly mode: 'gemini';
+      /** A secret: never logged, never put in an error message or a URL. */
+      readonly apiKey: string;
+      readonly model: string;
+      readonly timeoutMs: number;
+    };
 
 export class ConfigError extends Error {
   override readonly name = 'ConfigError';
@@ -74,6 +86,20 @@ function hopCount(env: Env, environment: Environment): number {
     throw new ConfigError('TRUST_PROXY must be a hop count: an integer from 0 to 10 (the number of proxies in front of MARS), not true/false');
   }
   return Number(raw);
+}
+
+/**
+ * Q-41 Gemini layer. Off unless SUGGEST_LLM=gemini, which needs a key and an explicit model (no default model name).
+ * Refused in production: sending student text to Google waits on the D-18 privacy decision.
+ */
+function suggestConfig(env: Env, environment: Environment): SuggestConfig {
+  const mode = optional(env, 'SUGGEST_LLM') ?? 'off';
+  if (mode !== 'off' && mode !== 'gemini') throw new ConfigError('SUGGEST_LLM must be off or gemini');
+  if (mode === 'off') return { mode: 'off' };
+  if (environment === 'production') throw new ConfigError('SUGGEST_LLM=gemini is not allowed when NODE_ENV=production: D-18 privacy is undecided');
+  const model = required(env, 'GEMINI_MODEL');
+  if (!/^[A-Za-z0-9._-]+$/.test(model)) throw new ConfigError('GEMINI_MODEL must be a model id such as the one in Google\'s model list (letters, digits, ".", "_", "-")');
+  return { mode: 'gemini', apiKey: required(env, 'GEMINI_API_KEY'), model, timeoutMs: integer(env, 'SUGGEST_LLM_TIMEOUT_MS', 3000, 100, 30_000) };
 }
 
 export function loadConfig(env: Env): Config {
@@ -124,5 +150,6 @@ export function loadConfig(env: Env): Config {
     release: optional(env, 'RELEASE') ?? 'local',
     trustProxy: hopCount(env, environment),
     demoClock,
+    suggest: suggestConfig(env, environment),
   };
 }

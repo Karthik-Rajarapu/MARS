@@ -4,7 +4,7 @@ import type { LogLearningResponse, LogSuggestResponse, SyllabusView } from '@mar
 import { ApiError } from '../api.ts';
 import { useAuth } from '../auth.tsx';
 import { shortDate } from '../format.ts';
-import { COMING_SOON, pickerUnits, submittableUnitIds, suggestionSubmission, toggleSuggestion, toggleUnit } from '../log-picker.ts';
+import { COMING_SOON, pickerUnits, submittableUnitIds, suggestionNotice, suggestionSubmission, toggleSuggestion, toggleUnit } from '../log-picker.ts';
 
 /** LOG-01: the student types what they studied and picks from suggested units (Q-41), or browses the official syllabus (D-25). */
 export function LogLearningPage() {
@@ -15,6 +15,7 @@ export function LogLearningPage() {
   const [unitIds, setUnitIds] = useState<string[]>([]);
   const [text, setText] = useState('');
   const [suggestions, setSuggestions] = useState<LogSuggestResponse['suggestions'] | null>(null);
+  const [suggestSource, setSuggestSource] = useState<LogSuggestResponse['source'] | null>(null);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [browsing, setBrowsing] = useState(false);
   const [whatLearned, setWhatLearned] = useState('');
@@ -42,6 +43,7 @@ export function LogLearningPage() {
     try {
       const res = await api.post<LogSuggestResponse>('/journey/log/suggest', { text: text.trim() });
       setSuggestions(res.suggestions);
+      setSuggestSource(res.source);
       setPickedIds([]);
       if (whatLearned.trim() === '') setWhatLearned(text.trim());
     } catch (e) {
@@ -104,6 +106,7 @@ export function LogLearningPage() {
                 Suggest
               </button>
             </div>
+            {suggestions !== null && suggestionNotice(suggestSource) !== null && <p className="muted">{suggestionNotice(suggestSource)}</p>}
             {suggestions !== null && suggestions.length === 0 && <p className="muted">No matches. Try other words, or browse the syllabus instead.</p>}
             {suggestions?.map((s) => (
               <label key={s.unitId} className={s.loggable ? undefined : 'muted'}>
