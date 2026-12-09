@@ -15,7 +15,14 @@ export const GATE_CSE_DEV_FIXTURE = fileURLToPath(new URL('../../reference/gate-
 export interface ReferenceFixture {
   readonly formatVersion: 1;
   readonly exam: { readonly id: string; readonly name: string; readonly authority: string };
-  readonly syllabusVersion: { readonly id: string; readonly label: string; readonly effectiveOn: string; readonly sourceNote: string };
+  readonly syllabusVersion: {
+    readonly id: string;
+    readonly label: string;
+    readonly effectiveOn: string;
+    readonly sourceNote: string;
+    /** Q-49: when declared, every question's duration is set by its level. Required for a version with official PYQs. */
+    readonly questionDurationRule?: 'Q-49';
+  };
   readonly chapters: readonly { readonly id: string; readonly title: string; readonly topics: readonly { readonly id: string; readonly title: string }[] }[];
   readonly learningUnits: readonly { readonly id: string; readonly title: string; readonly description: string; readonly topicIds: readonly string[] }[];
   readonly questionSources: readonly {
@@ -60,22 +67,31 @@ function unique(ids: readonly string[], what: string): Set<string> {
   return set;
 }
 
-/** Q-38: an official PYQ's marks decide its level, points and duration. */
+/** Q-38: an official PYQ's marks decide its level and points (its duration follows Q-49). */
 const PYQ_LEVEL_BY_MARKS: Readonly<Record<number, 3 | 4>> = { 1: 3, 2: 4 };
-const PYQ_SECONDS_PER_MARK = 120;
 
 function checkPyqMarks(q: ReferenceFixture['questions'][number]): void {
   const level = PYQ_LEVEL_BY_MARKS[q.points];
   if (level === undefined) fail(`Question ${q.id}: an official PYQ is worth 1 or 2 marks, so its points must be 1 or 2, not ${q.points} (Q-38)`);
   if (q.level !== level) fail(`Question ${q.id}: a ${q.points}-mark official PYQ is L${level}, not L${q.level} (Q-38, D-03 §4)`);
-  const seconds = PYQ_SECONDS_PER_MARK * q.points;
-  if (q.durationSeconds !== seconds) fail(`Question ${q.id}: a ${q.points}-mark official PYQ lasts ${seconds} s (120 s per mark), not ${q.durationSeconds} s (Q-38)`);
+}
+
+/** Q-49: a question's duration is set by its level (planning estimates for the D-26 budget, TIME-01). */
+export const Q49_SECONDS_BY_LEVEL: Readonly<Record<number, number>> = { 1: 20, 2: 40, 3: 120, 4: 180 };
+
+function checkQ49Duration(q: ReferenceFixture['questions'][number]): void {
+  const seconds = Q49_SECONDS_BY_LEVEL[q.level];
+  if (seconds === undefined) return; // an invalid level is reported by its own check
+  if (q.durationSeconds !== seconds) fail(`Question ${q.id}: an L${q.level} question lasts ${seconds} s, not ${q.durationSeconds} s (Q-49)`);
 }
 
 /** Every rule the database and the core rely on, checked before anything is written. */
 export function validateFixture(f: ReferenceFixture): void {
   if (f.formatVersion !== 1) fail('Unsupported fixture formatVersion');
   parseLocalDate(f.syllabusVersion.effectiveOn);
+  const durationRule = f.syllabusVersion.questionDurationRule;
+  if (durationRule !== undefined && durationRule !== 'Q-49') fail(`Syllabus version ${f.syllabusVersion.id}: unknown questionDurationRule ${JSON.stringify(durationRule)} (Q-49 is the only rule)`);
+  const q49 = durationRule === 'Q-49';
   if (f.chapters.length === 0) fail('A syllabus needs at least one chapter');
   unique(f.chapters.map((c) => c.id), 'Chapter');
   for (const c of f.chapters) if (c.topics.length === 0) fail(`Chapter ${c.id} has no topics (SYL-01)`);
@@ -93,7 +109,11 @@ export function validateFixture(f: ReferenceFixture): void {
     if (source.aiGenerated) fail(`Question ${q.id}: AI-generated questions are excluded from Exam Prep (QS-05)`);
     if (q.officialPyq === true && source.type !== 'official_pyq') fail(`Question ${q.id} is labelled PYQ without an official PYQ source (QS-02, QS-03)`);
     if (source.type === 'official_pyq' && q.officialPyq !== true) fail(`Question ${q.id} comes from an official PYQ source but is not labelled as one`);
-    if (q.officialPyq === true) checkPyqMarks(q);
+    if (q.officialPyq === true) {
+      checkPyqMarks(q);
+      // Q-38's 120 s per mark is retired, so a version holding PYQs must time them by Q-49.
+      if (!q49) fail(`Question ${q.id}: a version with official PYQs must declare questionDurationRule "Q-49" (Q-49)`);
+    }
     if (q.examEquivalent === true && source.type !== 'trusted_database') fail(`Question ${q.id}: only trusted questions can be exam-equivalent (C-06)`);
     if (![1, 2, 3, 4].includes(q.level)) fail(`Question ${q.id} has invalid level ${q.level}`);
     if (q.learningUnitIds.length === 0) fail(`Question ${q.id} maps to no learning unit`);
@@ -102,6 +122,7 @@ export function validateFixture(f: ReferenceFixture): void {
     if (q.options.length < 2 || q.options.length > 10) fail(`Question ${q.id} needs 2-10 options`);
     if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) fail(`Question ${q.id} has an invalid answer index`);
     if (!Number.isInteger(q.durationSeconds) || q.durationSeconds <= 0) fail(`Question ${q.id} needs a positive duration`);
+    if (q49) checkQ49Duration(q);
     if (!(q.points > 0)) fail(`Question ${q.id} needs positive points`);
     if (q.difficulty !== undefined && !(q.difficulty >= 0 && q.difficulty <= 1)) fail(`Question ${q.id} difficulty must be in [0, 1]`);
   }

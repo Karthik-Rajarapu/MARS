@@ -123,7 +123,7 @@ describe('GATE CSE 2027.1 syllabus version', () => {
     assert.deepEqual(ids.filter((id) => !id.startsWith(PREFIX)), []);
   });
 
-  it('carries over every development unit and question with identical content and source; every other question is a PYQ (QS-02, QS-03)', () => {
+  it('carries over every development unit and question with identical content and source (durations retimed by Q-49); every other question is a PYQ (QS-02, QS-03)', () => {
     for (const u of DEV.learningUnits) {
       const copy = F.learningUnits.find((x) => x.id === carried(u.id));
       assert.ok(copy, `${u.id} is carried over`);
@@ -132,7 +132,8 @@ describe('GATE CSE 2027.1 syllabus version', () => {
     for (const q of DEV.questions) {
       const copy = F.questions.find((x) => x.id === carried(q.id));
       assert.ok(copy, `${q.id} is carried over`);
-      assert.deepEqual(copy, { ...q, id: carried(q.id), learningUnitIds: q.learningUnitIds.map(carried) });
+      const q49 = ({ 1: 20, 2: 40, 3: 120, 4: 180 } as const)[q.level];
+      assert.deepEqual(copy, { ...q, id: carried(q.id), learningUnitIds: q.learningUnitIds.map(carried), durationSeconds: q49 });
     }
     const practice = F.questions.filter((q) => q.officialPyq !== true);
     assert.equal(practice.length, DEV.questions.length, 'the only practice questions are the carried development ones');
@@ -144,12 +145,17 @@ describe('GATE CSE 2027.1 syllabus version', () => {
     assert.equal(PYQS.length, 43);
   });
 
-  it('Q-38: every PYQ is 1 or 2 marks, L3 for 1 mark and L4 for 2, lasting 120 s per mark', () => {
+  it('Q-38: every PYQ is 1 or 2 marks, L3 for 1 mark and L4 for 2', () => {
     for (const q of PYQS) {
       assert.ok(q.points === 1 || q.points === 2, `${q.id} is worth 1 or 2 marks`);
       assert.equal(q.level, q.points === 1 ? 3 : 4, `${q.id} level`);
-      assert.equal(q.durationSeconds, 120 * q.points, `${q.id} duration`);
     }
+  });
+
+  it('Q-49: the version declares the rule and every question lasts L1 20 s, L2 40 s, L3 120 s, L4 180 s', () => {
+    assert.equal(F.syllabusVersion.questionDurationRule, 'Q-49');
+    const seconds = { 1: 20, 2: 40, 3: 120, 4: 180 } as const;
+    for (const q of F.questions) assert.equal(q.durationSeconds, seconds[q.level], `${q.id} (L${q.level}) duration`);
   });
 
   it('Q-40: PYQs per unit, Algorithms and Computer Networks only, with the asymptotics exit unit at 3+ L3 and 3+ L4', () => {

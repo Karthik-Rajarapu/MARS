@@ -1,7 +1,8 @@
 # D-26 — Interim Deterministic Quiz Selection
 
-> Status: **Decided** (2026-10-13, approved by the product owner) as the interim selection policy for the first release. It implements a subset of QZ-01…04 and is replaced when the full selection model is designed. Selection policy version: `qs-1`.
+> Status: **Decided** (2026-10-13, approved by the product owner) as the interim selection policy for the first release. It implements a subset of QZ-01…04 and is replaced when the full selection model is designed. Selection policy version: `qs-2` (was `qs-1` until 2026-12-09).
 > **Amended 2026-12-03** (audit Q-34, approved by the product owner): a primary quiz belongs to the day it was built (§2). Selection itself is unchanged.
+> **Amended 2026-12-09** (audit Q-49, Q-50, approved by the product owner): question durations are set by level (§3 step 4); a quiz holds at most 16 questions (§3 step 3). Policy `qs-1` → `qs-2`.
 
 ## 1. Context
 
@@ -20,8 +21,8 @@ Today's required LUs stay eligible even when a debt-clearing quiz already review
 
 1. **Order the eligible LUs** by next due date (earliest, i.e. most overdue, first), then by LU id.
 2. **Rank each LU's candidate questions.** Candidates are active questions mapped to the LU whose source is not AI-generated (QS-05). The target level is `t = min(current mastery level + 1, 4)` (MAS-02: the next level). Candidates above `t` are excluded. Rank by: level closest to `t` first (so the highest available level ≤ `t`), then questions the student has never answered before questions already answered (A-13), then question id.
-3. **Fill in rounds.** In each round, every LU in order offers its next-ranked question not already selected. A question is added only if the quiz's estimated duration stays within `TARGET_DURATION_MIN` (15 minutes, TIME-01); otherwise that LU stops offering. Rounds repeat until a round adds nothing. The result never exceeds `MAX_PRIMARY_DURATION_MIN` (20 minutes, TIME-02).
-4. **Duration** is the sum of the questions' stored `estimated duration` metadata (DOMAIN_MODEL Question). This stands in for the D-15 model.
+3. **Fill in rounds.** In each round, every LU in order offers its next-ranked question not already selected. A question is added only if the quiz's estimated duration stays within `TARGET_DURATION_MIN` (15 minutes, TIME-01); otherwise that LU stops offering. Selection stops as soon as the quiz holds **16 questions** (`MAX_QUIZ_QUESTIONS`, audit Q-50), even mid-round; whichever of the two limits is reached first ends it. Because rounds keep their order, every LU gets its first question before any LU gets a second. Rounds repeat until a round adds nothing or the cap is reached. The result never exceeds `MAX_PRIMARY_DURATION_MIN` (20 minutes, TIME-02).
+4. **Duration** is the sum of the questions' stored `estimated duration` metadata (DOMAIN_MODEL Question). This stands in for the D-15 model. In a syllabus version that declares it (audit Q-49), a question's duration is set by its level at ingestion: **L1 20 s, L2 40 s, L3 120 s, L4 180 s**. These are planning estimates for the budget, not time limits; no per-question timer is shown.
 5. **Scarcity** (QS-04): if fewer questions exist, the quiz is smaller. If no question exists for any eligible LU, no quiz is built and the student is told the content is missing. Nothing is padded or generated.
 6. **Reasons** (QZ-04): every selected question records why: the LU it reviews, that LU's due date and the target level, or the debt item it clears.
 
