@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { masteryName, minutes, percent, shortDate } from './format.ts';
+import { isOfficialPyqLabel, masteryName, minutes, percent, shortDate } from './format.ts';
 
 describe('display helpers', () => {
   it('percent rounds and shows a dash when there is no value (never a guessed 0%)', () => {
@@ -12,6 +12,13 @@ describe('display helpers', () => {
   it('shortDate never shifts the local date', () => {
     assert.equal(shortDate('2026-10-14'), 'Wed 14 Oct');
     assert.equal(shortDate(null), '—');
+  });
+
+  it('QS-02: only an official PYQ source label is recognised as a PYQ', () => {
+    assert.equal(isOfficialPyqLabel('Official PYQ (GATE 2021)'), true);
+    assert.equal(isOfficialPyqLabel('Exam-level practice question (not a PYQ)'), false);
+    assert.equal(isOfficialPyqLabel('Trusted question bank (not a PYQ)'), false);
+    assert.equal(isOfficialPyqLabel('Practice question (not a PYQ)'), false);
   });
 
   it('minutes and mastery names', () => {
