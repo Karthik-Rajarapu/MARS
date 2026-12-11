@@ -24,7 +24,7 @@ import type { AppDeps } from '../app.ts';
 import type { Database } from '../db/schema.ts';
 import { AppError, badRequest, conflict, notFound } from '../http/errors.ts';
 import type { Student } from '../routes/identity.ts';
-import { localDateOf } from '../time.ts';
+import { ATTEMPT_HORIZON_YEARS, latestAttemptOn, localDateOf } from '../time.ts';
 import { loadCatalog, type Catalog } from './catalog.ts';
 import { applyLog, applySubmission, catchUp, PARAMS, type JourneyState, type PresentedResponse, type QuizKindName } from './engine.ts';
 import { findActiveJourney, toJourneySummary, type JourneyRow } from './journeys.ts';
@@ -110,6 +110,10 @@ export async function startJourney(deps: AppDeps, student: Student, body: StartJ
     throw badRequest('invalid_date', 'attemptOn must be a valid date');
   }
   if (daysBetween(today, attemptOn) <= 0) throw badRequest('attempt_date_not_in_future', 'The exam attempt date must be after today');
+  // Q-53: an exam date more than ATTEMPT_HORIZON_YEARS away is almost certainly a mistyped year.
+  if (daysBetween(latestAttemptOn(today), attemptOn) > 0) {
+    throw badRequest('attempt_date_too_far', `The exam attempt date must be within ${ATTEMPT_HORIZON_YEARS} years of today (on or before ${latestAttemptOn(today)})`);
+  }
   try {
     await db
       .insertInto('journey')

@@ -39,6 +39,21 @@ export function isValidTimeZone(timeZone: string): boolean {
   }
 }
 
+/** Q-53: the latest exam attempt date a journey may start with, in calendar years after today. */
+export const ATTEMPT_HORIZON_YEARS = 3;
+
+/**
+ * Q-53: the same calendar date ATTEMPT_HORIZON_YEARS after `today`; 29 February maps to 28 February when the target
+ * year has no leap day. Pure: `today` comes from the caller's local-day handling.
+ */
+export function latestAttemptOn(today: LocalDate): LocalDate {
+  const [year, month, day] = today.split('-').map(Number) as [number, number, number];
+  const targetYear = year + ATTEMPT_HORIZON_YEARS;
+  const leap = (targetYear % 4 === 0 && targetYear % 100 !== 0) || targetYear % 400 === 0;
+  const clampedDay = month === 2 && day === 29 && !leap ? 28 : day;
+  return parseLocalDate(`${targetYear}-${String(month).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`);
+}
+
 export function localDateOf(instant: Date, timeZone: string): LocalDate {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(instant);
   const get = (type: string): string => parts.find((p) => p.type === type)?.value ?? '';
