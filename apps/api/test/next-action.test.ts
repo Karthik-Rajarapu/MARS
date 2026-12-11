@@ -10,7 +10,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLocalDate } from '@mars/core';
-import { deriveNextAction, firstReviewAfter, type NextActionInput } from '../src/services/next-action.ts';
+import { deriveNextAction, firstReviewAfter, reviewOutlook, type NextActionInput } from '../src/services/next-action.ts';
 
 const LOCK = 3;
 const NEXT = parseLocalDate('2026-10-05');
@@ -31,19 +31,19 @@ const REMEDY = 'Clearing one today keeps you below that.';
 
 const rows: readonly Row[] = [
   // required, submitted, debt, locked, units
-  { row: 1, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 0, locked: false, hasUnits: false, nextReviewOn: null }, kind: 'log_learning', includes: ['Log what you learned today.'], excludes: [NOT_CLEARED] },
-  { row: 2, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'log_learning', includes: [UP_TO_DATE], excludes: [NOT_CLEARED] },
-  { row: 3, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 2, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'clear_debt', includes: ['2 backlog quizzes are waiting.'], excludes: [NOT_CLEARED, PAUSE_WARNING, UP_TO_DATE] },
-  { row: 4, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 3, locked: true, hasUnits: true, nextReviewOn: NEXT }, kind: 'clear_debt', includes: ['New learning logs are paused: 3 quizzes are waiting.', PROTECTS], excludes: [NOT_CLEARED, UP_TO_DATE] },
-  { row: 5, input: { requiredToday: 'open', primarySubmitted: false, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'take_primary_quiz', includes: ["Today's review quiz is ready."], excludes: [NOT_CLEARED, UP_TO_DATE] },
-  { row: 6, input: { requiredToday: 'open', primarySubmitted: false, debtOutstanding: 1, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'take_primary_quiz', includes: ["Today's review quiz is ready."], excludes: [NOT_CLEARED, UP_TO_DATE] },
-  { row: 7, input: { requiredToday: 'open', primarySubmitted: false, debtOutstanding: 3, locked: true, hasUnits: true, nextReviewOn: NEXT }, kind: 'take_primary_quiz', includes: ['A qualifying score (35%) also unlocks logging.'], excludes: [NOT_CLEARED, UP_TO_DATE] },
+  { row: 1, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 0, locked: false, hasUnits: false, nextReviewOn: null, carriedForward: 0 }, kind: 'log_learning', includes: ['Log what you learned today.'], excludes: [NOT_CLEARED] },
+  { row: 2, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'log_learning', includes: [UP_TO_DATE], excludes: [NOT_CLEARED] },
+  { row: 3, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 2, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'clear_debt', includes: ['2 backlog quizzes are waiting.'], excludes: [NOT_CLEARED, PAUSE_WARNING, UP_TO_DATE] },
+  { row: 4, input: { requiredToday: 'none', primarySubmitted: false, debtOutstanding: 3, locked: true, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'clear_debt', includes: ['New learning logs are paused: 3 quizzes are waiting.', PROTECTS], excludes: [NOT_CLEARED, UP_TO_DATE] },
+  { row: 5, input: { requiredToday: 'open', primarySubmitted: false, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'take_primary_quiz', includes: ["Today's review quiz is ready."], excludes: [NOT_CLEARED, UP_TO_DATE] },
+  { row: 6, input: { requiredToday: 'open', primarySubmitted: false, debtOutstanding: 1, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'take_primary_quiz', includes: ["Today's review quiz is ready."], excludes: [NOT_CLEARED, UP_TO_DATE] },
+  { row: 7, input: { requiredToday: 'open', primarySubmitted: false, debtOutstanding: 3, locked: true, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'take_primary_quiz', includes: ['A qualifying score (35%) also unlocks logging.'], excludes: [NOT_CLEARED, UP_TO_DATE] },
   // Rows 8–10: today's primary quiz scored below 35% (DEBT-01: it becomes a debt item at midnight).
-  { row: 8, input: { requiredToday: 'open', primarySubmitted: true, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'required_not_cleared', includes: [NOT_CLEARED, 'joins your backlog at midnight'], excludes: [UP_TO_DATE, PAUSE_WARNING] },
-  { row: 9, input: { requiredToday: 'open', primarySubmitted: true, debtOutstanding: 2, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'clear_debt', includes: [NOT_CLEARED, 'At midnight, if 3 or more quizzes are waiting, new learning logs pause.', REMEDY, '2 backlog quizzes are waiting.'], excludes: [UP_TO_DATE] },
-  { row: 10, input: { requiredToday: 'open', primarySubmitted: true, debtOutstanding: 3, locked: true, hasUnits: true, nextReviewOn: NEXT }, kind: 'clear_debt', includes: [NOT_CLEARED, 'New learning logs are paused: 3 quizzes are waiting.', PROTECTS], excludes: [UP_TO_DATE, PAUSE_WARNING] },
-  { row: 11, input: { requiredToday: 'resolved', primarySubmitted: true, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'log_learning', includes: [UP_TO_DATE], excludes: [NOT_CLEARED] },
-  { row: 12, input: { requiredToday: 'resolved', primarySubmitted: true, debtOutstanding: 1, locked: false, hasUnits: true, nextReviewOn: NEXT }, kind: 'clear_debt', includes: ['1 backlog quiz is waiting.'], excludes: [NOT_CLEARED, PAUSE_WARNING, UP_TO_DATE] },
+  { row: 8, input: { requiredToday: 'open', primarySubmitted: true, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'required_not_cleared', includes: [NOT_CLEARED, 'joins your backlog at midnight'], excludes: [UP_TO_DATE, PAUSE_WARNING] },
+  { row: 9, input: { requiredToday: 'open', primarySubmitted: true, debtOutstanding: 2, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'clear_debt', includes: [NOT_CLEARED, 'At midnight, if 3 or more quizzes are waiting, new learning logs pause.', REMEDY, '2 backlog quizzes are waiting.'], excludes: [UP_TO_DATE] },
+  { row: 10, input: { requiredToday: 'open', primarySubmitted: true, debtOutstanding: 3, locked: true, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'clear_debt', includes: [NOT_CLEARED, 'New learning logs are paused: 3 quizzes are waiting.', PROTECTS], excludes: [UP_TO_DATE, PAUSE_WARNING] },
+  { row: 11, input: { requiredToday: 'resolved', primarySubmitted: true, debtOutstanding: 0, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'log_learning', includes: [UP_TO_DATE], excludes: [NOT_CLEARED] },
+  { row: 12, input: { requiredToday: 'resolved', primarySubmitted: true, debtOutstanding: 1, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0 }, kind: 'clear_debt', includes: ['1 backlog quiz is waiting.'], excludes: [NOT_CLEARED, PAUSE_WARNING, UP_TO_DATE] },
 ];
 
 describe('dashboard next action: one row per reachable state (DASH-01, DEBT-01, DESIGN §4/§5)', () => {
@@ -63,7 +63,7 @@ describe('dashboard next action: one row per reachable state (DASH-01, DEBT-01, 
 
 describe('row 9: the midnight lock rule follows DEBT_LOCK_THRESHOLD and never predicts (DEBT-04, DEBT-05)', () => {
   const row9 = (debtOutstanding: number, lockThreshold: number) =>
-    deriveNextAction({ requiredToday: 'open', primarySubmitted: true, debtOutstanding, locked: false, hasUnits: true, nextReviewOn: NEXT, lockThreshold }).message;
+    deriveNextAction({ requiredToday: 'open', primarySubmitted: true, debtOutstanding, locked: false, hasUnits: true, nextReviewOn: NEXT, carriedForward: 0, lockThreshold }).message;
   const rule = (threshold: number) => `At midnight, if ${threshold} or more quizzes are waiting, new learning logs pause.`;
 
   it('states no rule while the item added at midnight stays below the threshold', () => {
@@ -109,5 +109,31 @@ describe('firstReviewAfter: the first review strictly after today (DEBT-02, SCH-
   it('excludes exactly today', () => {
     assert.equal(firstReviewAfter(dates('2026-10-10'), today), null);
     assert.equal(firstReviewAfter(dates('2026-10-10', '2026-10-11'), today), '2026-10-11');
+  });
+});
+
+describe('Q-51 DEBT-02: units carried forward after a resolved review make tomorrow the next review', () => {
+  const today = parseLocalDate('2026-10-10');
+  const dates = (...xs: string[]) => xs.map(parseLocalDate);
+  const resolved = (outlook: ReturnType<typeof reviewOutlook>) =>
+    deriveNextAction({ requiredToday: 'resolved', primarySubmitted: true, debtOutstanding: 0, locked: false, hasUnits: true, ...outlook, lockThreshold: LOCK });
+
+  it('Q-51 carried: the next review is tomorrow and the message counts the carried units, never "up to date"', () => {
+    const outlook = reviewOutlook(dates('2026-10-09', '2026-10-10', '2026-10-10', '2026-10-13'), today, true);
+    assert.deepEqual(outlook, { carriedForward: 3, nextReviewOn: '2026-10-11' });
+    const action = resolved(outlook);
+    assert.equal(action.kind, 'log_learning');
+    assert.equal(action.message, "Today's review is done. 3 topics didn't fit and are first in line tomorrow.");
+    assert.equal(resolved(reviewOutlook(dates('2026-10-10', '2026-10-13'), today, true)).message, "Today's review is done. 1 topic didn't fit and is first in line tomorrow.");
+  });
+
+  it('Q-51 not carried: the first future review and the existing "up to date" message', () => {
+    const outlook = reviewOutlook(dates('2026-10-13', '2026-10-12'), today, true);
+    assert.deepEqual(outlook, { carriedForward: 0, nextReviewOn: '2026-10-12' });
+    assert.equal(resolved(outlook).message, "You're up to date until your next review.");
+  });
+
+  it('Q-51: before the review is resolved nothing counts as carried (the due units are today\'s quiz)', () => {
+    assert.deepEqual(reviewOutlook(dates('2026-10-10', '2026-10-13'), today, false), { carriedForward: 0, nextReviewOn: '2026-10-13' });
   });
 });

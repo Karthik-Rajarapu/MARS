@@ -28,7 +28,7 @@ import { localDateOf } from '../time.ts';
 import { loadCatalog, type Catalog } from './catalog.ts';
 import { applyLog, applySubmission, catchUp, PARAMS, type JourneyState, type PresentedResponse, type QuizKindName } from './engine.ts';
 import { findActiveJourney, toJourneySummary, type JourneyRow } from './journeys.ts';
-import { deriveNextAction, firstReviewAfter } from './next-action.ts';
+import { deriveNextAction, reviewOutlook } from './next-action.ts';
 import { answeredTopics, chapterComponentsView, visibleReasonCodes } from './readiness-view.ts';
 import { countsFor, lacksUnitCounts, unitAnswerCounts, withUnitCounts } from './result-counts.ts';
 import { keywordLogSuggester, loadKeywords, suggestUnits } from './suggest.ts';
@@ -321,9 +321,13 @@ export async function buildQuiz(ctx: JourneyContext, kind: QuizKindName): Promis
   if (eligible.length === 0) throw conflict('nothing_eligible', 'None of these learning units is in the active review cycle');
 
   const selection = selectQuestions(
-    eligible.map((luId) => ({ luId, nextDueOn: state.lus.get(luId)!.schedule.nextDueOn, masteryLevel: state.lus.get(luId)!.mastery.level })),
+    eligible.map((luId) => {
+      const s = state.lus.get(luId)!;
+      return { luId, nextDueOn: s.schedule.nextDueOn, masteryLevel: s.mastery.level, anchorOn: s.schedule.anchorOn };
+    }),
     ctx.catalog.questionsByUnit,
     state.answered,
+    ctx.today,
   );
   // QS-04: never padded; with no questions there is no quiz.
   if (selection.questions.length === 0) throw conflict('no_questions', 'There are no questions for these learning units yet');
@@ -563,9 +567,11 @@ export async function dashboard(ctx: JourneyContext): Promise<Dashboard> {
       demonstratedRetention: s.retention.demonstratedRetention,
     }))
     .sort((a, b) => (a.nextDueOn ?? '9999').localeCompare(b.nextDueOn ?? '9999') || a.learningUnitId.localeCompare(b.learningUnitId));
-  const nextReviewOn = firstReviewAfter(
-    units.map((u) => u.nextDueOn).filter((d): d is LocalDate => d !== null),
+  // Q-51: units carried forward after today's review is resolved make tomorrow the next review.
+  const { nextReviewOn, carriedForward } = reviewOutlook(
+    units.filter((u) => u.status === 'active').map((u) => u.nextDueOn).filter((d): d is LocalDate => d !== null),
     today,
+    required !== null && resolved,
   );
 
   const nextAction: NextAction = deriveNextAction({
@@ -575,6 +581,7 @@ export async function dashboard(ctx: JourneyContext): Promise<Dashboard> {
     locked: state.debt.locked,
     hasUnits: units.length > 0,
     nextReviewOn,
+    carriedForward,
     lockThreshold: PARAMS.debt.lockThreshold,
   });
 

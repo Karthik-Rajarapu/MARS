@@ -4,7 +4,7 @@
  * Messages never contain a date: the web renders `nextReviewOn` itself.
  */
 import type { NextAction } from '@mars/contracts';
-import { daysBetween, type LocalDate } from '@mars/core';
+import { addDays, daysBetween, type LocalDate } from '@mars/core';
 
 export interface NextActionInput {
   /** Today's required assessment (DEBT-01): none due, open, or resolved by a qualifying primary quiz. */
@@ -14,8 +14,10 @@ export interface NextActionInput {
   readonly debtOutstanding: number;
   readonly locked: boolean;
   readonly hasUnits: boolean;
-  /** The first review date strictly after today, or null. */
+  /** The next review date (reviewOutlook), or null. */
   readonly nextReviewOn: LocalDate | null;
+  /** Active units still due after today's review was resolved: carried forward to tomorrow (Q-51, DEBT-02). */
+  readonly carriedForward: number;
   /** DEBT_LOCK_THRESHOLD (DEBT-04), from the parameter set. */
   readonly lockThreshold: number;
 }
@@ -32,10 +34,24 @@ export function firstReviewAfter(dueDates: readonly LocalDate[], today: LocalDat
   return first;
 }
 
+/**
+ * Q-51: once today's required review is resolved, an active unit still due or overdue was carried forward. It makes
+ * tomorrow's required review (DEBT-01) and is first in line then, so the next review is tomorrow. With nothing
+ * carried, the next review is the first due date strictly after today, as before. Counted from stored state only.
+ */
+export function reviewOutlook(
+  dueDates: readonly LocalDate[],
+  today: LocalDate,
+  requiredResolved: boolean,
+): { readonly nextReviewOn: LocalDate | null; readonly carriedForward: number } {
+  const carriedForward = requiredResolved ? dueDates.filter((date) => daysBetween(date, today) >= 0).length : 0;
+  return { carriedForward, nextReviewOn: carriedForward > 0 ? addDays(today, 1) : firstReviewAfter(dueDates, today) };
+}
+
 const quizzes = (n: number): string => `${n} backlog ${n === 1 ? 'quiz is' : 'quizzes are'}`;
 
 export function deriveNextAction(input: NextActionInput): NextAction {
-  const { requiredToday, primarySubmitted, debtOutstanding, locked, hasUnits, nextReviewOn, lockThreshold } = input;
+  const { requiredToday, primarySubmitted, debtOutstanding, locked, hasUnits, nextReviewOn, carriedForward, lockThreshold } = input;
   // Open and submitted means today's primary quiz scored below 35%: no retry is offered (D-27 §2), and the required
   // assessment becomes a debt item when the day closes (DEBT-01). The dashboard must not call that "up to date".
   const notCleared = requiredToday === 'open' && primarySubmitted;
@@ -77,5 +93,10 @@ export function deriveNextAction(input: NextActionInput): NextAction {
   }
 
   if (!hasUnits) return { kind: 'log_learning', message: 'Log what you learned today. Your first review is the next day.' };
+  if (requiredToday === 'resolved' && carriedForward > 0) {
+    // Q-51: never "up to date" while carried units wait for tomorrow.
+    const waiting = carriedForward === 1 ? "1 topic didn't fit and is" : `${carriedForward} topics didn't fit and are`;
+    return { kind: 'log_learning', message: `Today's review is done. ${waiting} first in line tomorrow.` };
+  }
   return { kind: 'log_learning', message: nextReviewOn === null ? "You're up to date." : "You're up to date until your next review." };
 }
