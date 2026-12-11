@@ -1,23 +1,20 @@
 import type { ReactNode } from 'react';
+import { MarsPlanet } from './MarsPlanet.tsx';
 
-const STEPS = ['Sign in', 'Time zone', 'Exam'] as const;
+/** F1 steps. The timezone is captured automatically at registration (D-27 §2), so it has no step of its own. */
+const STEPS = ['Sign in', 'Exam'] as const;
 /** F1 step 4: the model in four lines. */
 const MODEL = ['Learn anywhere', 'Log what you studied', 'Prove it in short quizzes', 'Readiness grows from evidence, never from time'] as const;
 
 /**
- * Shared frame for sign-in, registration and journey start (F1). Presentation only: each screen keeps its own logic.
+ * Shared frame for sign-in and journey start (F1). Presentation only: each screen keeps its own logic.
  * Mars appears only on the planet and the screens' primary buttons.
  */
-export function OnboardingLayout({ step, children }: { step: 1 | 2 | 3; children: ReactNode }) {
+export function OnboardingLayout({ step, children }: { step: 1 | 2; children: ReactNode }) {
   return (
     <div className="onb">
       <aside className="onb-intro">
-        <svg className="onb-planet" width="160" height="160" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
-          <circle cx="80" cy="80" r="79" />
-          <circle cx="80" cy="80" r="60" />
-          <circle cx="80" cy="80" r="41" />
-          <circle className="onb-planet-body" cx="80" cy="80" r="26" />
-        </svg>
+        <MarsPlanet />
         <p className="onb-brand">MARS</p>
         <p className="onb-tagline">Learn anywhere. Prove it. Retain it.</p>
         <ol className="onb-model">

@@ -329,6 +329,14 @@ Q-51 is `selectQuestions` in `apps/api/src/services/selection.ts` (N_MIN and the
 |---|---|---|
 | Q-52 | Q-35 approved a Mars-inspired "red, orange and cosmic" direction but left it undesigned. A literal red and orange, dark and cosmic interface conflicts with DESIGN §5: red reads as failure and risks red walls on a product whose screens often say "not cleared yet". | **Refines Q-35: warm daylight Mars.** The interface is light-first and near-monochrome on warm neutrals (paper, sand, stone, ink). **Mars red #C1440E is the single identity accent**: it marks the primary action and the brand. Muted green (#3F7A4F) is reserved for demonstrated correctness. Errors, incorrect answers and "not cleared yet" are shown in ink, never red (§5). Every text and background pair meets 4.5:1. **Dark mode is deferred.** It will be added later as a swap of the same role-named tokens. Fonts are self-hosted (Inter for body and UI, Space Grotesk for headings and big numbers, JetBrains Mono for small labels only). No product behavior, rule or state changes ([DESIGN_PRINCIPLES](DESIGN_PRINCIPLES.md) §11 amended; tokens in `apps/web/src/styles.css`). |
 
+### Resolved (2026-12-12; exam attempt date bounds, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-53 | JRN-01 lets the student pick an attempt date. The server required only that it be after today, and the date input had no bounds, so a mistyped year (for example 2029 for 2026) started a journey years away. The dashboard showed it as "Wed 12 Dec" with no year, so it looked like a date in the past. | **The attempt date must be after today and on or before the same calendar date `ATTEMPT_HORIZON_YEARS` = 3 years after today** (29 February maps to 28 February). The server rejects later dates with `attempt_date_too_far`. The date input uses tomorrow as its minimum and today + 3 years as its maximum. The dashboard header shows the exam date's year when it is not the current year. Existing journeys are not changed. |
+
+Q-53 is `latestAttemptOn` in `apps/api/src/time.ts` and the check in `startJourney` (`apps/api/src/services/commands.ts`). Tests: `apps/api/test/attempt-date.test.ts`. The client mirrors the bounds in `attemptDateBounds` (`apps/web/src/format.ts`); the server stays the authority.
+
 ### Open
 
 | ID | Type | Question | Current core behavior |

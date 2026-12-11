@@ -2,10 +2,18 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Dashboard, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
-import { masteryName, percent, shortDate } from '../format.ts';
+import { examDate, percent, shortDate } from '../format.ts';
 import { chapterDisplay } from '../readiness.ts';
-import { unitsEmptyText, unitsInReview } from '../units.ts';
+import { nextReviewPoint, retentionSegmentOf, retentionSegments, unitsEmptyText, unitsInReview, type RetentionSegment } from '../units.ts';
 import { DemoClockButton } from './DemoClockButton.tsx';
+import { ForgettingCurveGraphic } from './ForgettingCurveGraphic.tsx';
+import { RingGauge } from './RingGauge.tsx';
+import { SegmentedRing } from './SegmentedRing.tsx';
+
+const SEGMENT_NAMES: Record<RetentionSegment, string> = { retained: 'Retained', due: 'Due for review', notQuizzed: 'Not yet quizzed' };
+const SEGMENT_CLASSES: Record<RetentionSegment, string> = { retained: 'seg-retained', due: 'seg-due', notQuizzed: 'seg-not-quizzed' };
+const SEGMENT_ORDER: readonly RetentionSegment[] = ['retained', 'due', 'notQuizzed'];
+const topics = (n: number) => `${n} ${n === 1 ? 'topic' : 'topics'}`;
 
 /** DASH-01: the next action first, then readiness, then retention and mastery, then revision state. */
 export function DashboardPage() {
@@ -34,19 +42,21 @@ export function DashboardPage() {
 
   if (data === null) return error !== null ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
   const { nextAction, debt, readiness } = data;
+  const next = nextReviewPoint(data.units, data.today, data.nextReviewOn);
+  const segments = retentionSegments(data.units, data.today);
+  const inReview = unitsInReview(data.units);
+  // Up to three topics for the chips: due ones first (they need attention), then the server's order.
+  const chips = [...inReview.filter((u) => retentionSegmentOf(u, data.today) === 'due'), ...inReview.filter((u) => retentionSegmentOf(u, data.today) !== 'due')].slice(0, 3);
 
   return (
     <>
       <section className="card primary hero">
-        <svg className="hero-planet" width="192" height="192" viewBox="0 0 192 192" aria-hidden="true" focusable="false">
-          <circle cx="96" cy="96" r="95" />
-          <circle cx="96" cy="96" r="72.5" />
-          <circle cx="96" cy="96" r="50" />
-          <circle className="hero-planet-body" cx="96" cy="96" r="32" />
-        </svg>
+        <div className="hero-visual">
+          <ForgettingCurveGraphic {...(next === null ? {} : { highlightDay: next.day, highlightLabel: next.label })} />
+        </div>
         {/* The contracts carry only the full exam name, so there is no short-name tag. */}
         <p className="hero-meta">
-          {data.journey.examName} · Exam on {shortDate(data.journey.attemptOn)} · Today is {shortDate(data.today)}
+          {data.journey.examName} · Exam on {examDate(data.journey.attemptOn, data.today)} · Today is {shortDate(data.today)}
         </p>
         <h1 className="hero-title">{nextAction.message}</h1>
         {data.nextReviewOn !== null && <p className="hero-review">Next review: {shortDate(data.nextReviewOn)}</p>}
@@ -85,14 +95,18 @@ export function DashboardPage() {
       <div className="dash-grid">
         <section className="card dash-readiness">
           <h2>Exam readiness</h2>
-          {readiness.status === 'not_yet_assessed' ? (
-            <p className="muted">Not yet assessed. Readiness grows only from quiz evidence, never from logging alone.</p>
-          ) : (
+          <div className="ring-row">
+            <RingGauge
+              value={readiness.status === 'assessed' ? readiness.overall : null}
+              label="readiness"
+              ariaLabel={readiness.status === 'assessed' ? `Exam readiness ${Math.round(readiness.overall * 100)} percent` : 'Exam readiness not yet assessed'}
+            />
+            <p className="ring-row-text muted">
+              {readiness.status === 'not_yet_assessed' ? 'Not yet assessed. ' : ''}Readiness grows only from quiz evidence, never from logging alone.
+            </p>
+          </div>
+          {readiness.status === 'assessed' && (
             <>
-              <p className="readiness-number">{percent(readiness.overall)}</p>
-              <div className="readiness-bar" aria-hidden="true">
-                <span style={{ width: `${Math.min(100, Math.max(0, readiness.overall * 100))}%` }} />
-              </div>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -141,22 +155,59 @@ export function DashboardPage() {
         <div className="dash-side">
           <section className="card">
             <h2>What you are retaining</h2>
-            {unitsEmptyText(data.units) !== null ? (
-              <p className="muted">{unitsEmptyText(data.units)}</p>
-            ) : (
-              <ul className="unit-list">
-                {unitsInReview(data.units).map((u) => (
-                  <li key={u.learningUnitId}>
-                    <div className="unit-head">
-                      <span className="unit-title">{u.title}</span>
-                      <span className="unit-next">Next review {shortDate(u.nextDueOn)}</span>
-                    </div>
-                    <div className="unit-tags">
-                      <span className="tag">{u.demonstratedRetention === null ? 'Retention: not yet assessed' : `Retention ${percent(u.demonstratedRetention)}`}</span>
-                      <span className="tag">{masteryName(u.masteryLevel)}</span>
-                    </div>
-                  </li>
-                ))}
+            {/* Segments come from server facts only (units.ts retentionSegments); exited units stay out (EXIT-02). */}
+            <div className="ring-row">
+              <SegmentedRing
+                centreLabel="topics"
+                ariaLabel={`What you are retaining: ${topics(segments.total)} in review, ${segments.retained} retained, ${segments.due} due for review, ${segments.notQuizzed} not yet quizzed`}
+                segments={SEGMENT_ORDER.map((key) => ({
+                  key,
+                  count: segments[key],
+                  className: SEGMENT_CLASSES[key],
+                  title: `${SEGMENT_NAMES[key]}: ${topics(segments[key])}`,
+                }))}
+              />
+              {segments.total === 0 ? (
+                <div>
+                  <p className="ring-row-text muted">{unitsEmptyText(data.units)}</p>
+                  {segments.mastered > 0 && <p className="ring-mastered">{topics(segments.mastered)} mastered</p>}
+                </div>
+              ) : (
+                <div>
+                  <ul className="ring-legend">
+                    {SEGMENT_ORDER.map((key) => (
+                      <li key={key}>
+                        <span className={`ring-legend-swatch ${SEGMENT_CLASSES[key]}`} aria-hidden="true" />
+                        {SEGMENT_NAMES[key]}
+                        <span className="ring-legend-count">{segments[key]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {segments.mastered > 0 && <p className="ring-mastered">{topics(segments.mastered)} mastered</p>}
+                </div>
+              )}
+            </div>
+            {chips.length > 0 && (
+              <ul className="topic-chips">
+                {chips.map((u) => {
+                  const retention = u.demonstratedRetention === null ? 'not yet assessed' : percent(u.demonstratedRetention);
+                  const segment = SEGMENT_NAMES[retentionSegmentOf(u, data.today)];
+                  return (
+                    <li key={u.learningUnitId} className="topic-chip" title={`${u.title}: retention ${retention} · ${segment} · next review ${shortDate(u.nextDueOn)}`}>
+                      <div className="topic-chip-head">
+                        <span className="topic-chip-title">{u.title}</span>
+                        <span className="topic-chip-value">{u.demonstratedRetention === null ? 'Not yet assessed' : retention}</span>
+                      </div>
+                      {u.demonstratedRetention === null ? (
+                        <div className="topic-chip-bar empty" aria-hidden="true" />
+                      ) : (
+                        <div className="topic-chip-bar" aria-hidden="true">
+                          <span style={{ width: `${Math.min(100, Math.max(0, u.demonstratedRetention * 100))}%` }} />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

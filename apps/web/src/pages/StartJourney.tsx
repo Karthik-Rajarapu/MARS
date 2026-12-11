@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { ExamList } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
+import { attemptDateBounds, localToday } from '../format.ts';
 import { ArrowIcon, OnboardingLayout, OnbNotice, TickIcon } from './OnboardingLayout.tsx';
 
 /** JRN-01: choose an exam and an attempt date. */
@@ -10,6 +11,8 @@ export function StartJourney({ onStarted }: { onStarted: () => Promise<void> }) 
   const [examId, setExamId] = useState('');
   const [attemptOn, setAttemptOn] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Q-53: this page has no server date, so the bounds use the browser's local date; the server check is the authority.
+  const bounds = attemptDateBounds(localToday());
 
   useEffect(() => {
     api
@@ -33,7 +36,7 @@ export function StartJourney({ onStarted }: { onStarted: () => Promise<void> }) 
   };
 
   return (
-    <OnboardingLayout step={3}>
+    <OnboardingLayout step={2}>
       <h1 className="onb-title">Start your exam journey</h1>
       <p className="onb-text">
         MARS works like this: learn anywhere, log it, prove it in short quizzes, and your readiness grows from what you demonstrate.
@@ -60,7 +63,7 @@ export function StartJourney({ onStarted }: { onStarted: () => Promise<void> }) 
         </div>
         <label className="onb-field">
           <span className="onb-field-label">Exam attempt date</span>
-          <input type="date" value={attemptOn} onChange={(e) => setAttemptOn(e.target.value)} required />
+          <input type="date" min={bounds.min} max={bounds.max} value={attemptOn} onChange={(e) => setAttemptOn(e.target.value)} required />
         </label>
         <button type="submit" className="onb-primary" disabled={examId === ''}>
           Start
