@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ChapterReadinessView, ProgressChapter, ProgressUnit } from '@mars/contracts';
-import { attemptText, levelLabel, overallText, startedText, subjectSummary, unitStatusLabel } from './progress.ts';
+import { attemptText, componentBars, isDueNow, levelLabel, overallText, splitByStarted, startedText, subjectSummary, topicCountText, topicCounts, unitStatusLabel } from './progress.ts';
 
 const unit = (over: Partial<ProgressUnit>): ProgressUnit => ({ learningUnitId: 'u', title: 'U', status: 'in_review', masteryLevel: 2, nextDueOn: '2026-10-10', ...over });
 const TODAY = '2026-10-05';
@@ -68,5 +68,50 @@ describe('DASH-01 header', () => {
   it('overall readiness or "Not yet assessed"', () => {
     assert.equal(overallText({ status: 'not_yet_assessed' }), 'Not yet assessed');
     assert.equal(overallText({ status: 'assessed', overall: 0.456 }), '46%');
+  });
+});
+
+describe('RDY-03 drill-down counts and bars', () => {
+  const topic = (...statuses: ProgressUnit['status'][]) => ({ units: statuses.map((status) => unit({ status })) });
+
+  it('RDY-03: counts a topic’s units by the server status', () => {
+    assert.deepEqual(topicCounts(topic('locked_in', 'locked_in', 'in_review', 'not_started', 'coming_soon')), { total: 5, lockedIn: 2, inReview: 1, notStarted: 1, comingSoon: 1 });
+  });
+
+  it('RDY-03: the count line names locked-in and in-review units, or says not started', () => {
+    assert.equal(topicCountText(topic('locked_in', 'locked_in', 'locked_in', 'in_review')), '4 units · 3 locked in · 1 in review');
+    assert.equal(topicCountText(topic('in_review')), '1 unit · 1 in review');
+    assert.equal(topicCountText(topic('not_started', 'coming_soon', 'not_started', 'not_started', 'not_started')), '5 units · not started');
+  });
+
+  it('RDY-03: started and not-started chapters follow the server flag only', () => {
+    const a = chapter({ chapterId: 'a' });
+    const b = chapter({ chapterId: 'b', started: false, readiness: null });
+    const c = chapter({ chapterId: 'c', started: true, readiness: null });
+    const split = splitByStarted([a, b, c]);
+    assert.deepEqual(split.started.map((x) => x.chapterId), ['a', 'c']);
+    assert.deepEqual(split.notStarted.map((x) => x.chapterId), ['b']);
+  });
+
+  it('RDY-03, Q-36, Q-46: a bar only for numeric components; text values have none, never 0%', () => {
+    const bars = componentBars(chapter({}));
+    assert.deepEqual(
+      bars.map((b) => [b.label, b.value, b.fraction]),
+      [
+        ['Retention', '50%', 0.5],
+        ['Mastery', '25%', 0.25],
+        ['Quiz accuracy', '80%', 0.8],
+        ['PYQ Performance', 'No PYQs yet', null],
+        ['Exam-level performance', 'No exam-level questions answered yet', null],
+      ],
+    );
+    assert.deepEqual(componentBars(chapter({ readiness: null })), []);
+    assert.deepEqual(componentBars(chapter({ readiness: { ...assessed, assessed: false, components: null } })), []);
+  });
+
+  it('a review is due now only when in review and dated today or earlier', () => {
+    assert.equal(isDueNow(unit({ nextDueOn: TODAY }), TODAY), true);
+    assert.equal(isDueNow(unit({ nextDueOn: '2026-10-06' }), TODAY), false);
+    assert.equal(isDueNow(unit({ status: 'locked_in', nextDueOn: TODAY }), TODAY), false);
   });
 });
