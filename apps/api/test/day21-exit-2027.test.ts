@@ -23,6 +23,7 @@ interface Review {
   readonly on: string;
   readonly day: number;
   readonly questions: readonly { id: string; level: number; officialPyq: boolean }[];
+  readonly estimatedSeconds: number;
   readonly masteryAfter: number;
   readonly exited: boolean;
   readonly nextDueOn: string | null;
@@ -75,6 +76,7 @@ describe('EXIT-01 on GATE CSE 2027.1: asymptotics logged alone, every answer cor
         on: due.today,
         day: daysBetween(startedOn, due.today),
         questions: quiz.questions.map((q) => ({ id: q.questionId, level: QUESTIONS.get(q.questionId)!.level, officialPyq: QUESTIONS.get(q.questionId)!.officialPyq === true })),
+        estimatedSeconds: quiz.estimatedSeconds,
         masteryAfter: unit.masteryAfter,
         exited: unit.exited,
         nextDueOn: unit.nextDueOn,
@@ -84,11 +86,23 @@ describe('EXIT-01 on GATE CSE 2027.1: asymptotics logged alone, every answer cor
     // The actual path, for the report.
     for (const r of reviews) {
       const levels = r.questions.map((q) => `L${q.level}${q.officialPyq ? ' PYQ' : ''} ${q.id.slice('gate-cse-2027.1.'.length)}`).join('; ');
-      console.log(`# Day ${r.day} (${r.on}): ${r.questions.length} questions [${levels}] -> L${r.masteryAfter}${r.exited ? ', EXITED' : `, next review ${r.nextDueOn}`}`);
+      const byLevel = [4, 3, 2, 1].map((l) => [l, r.questions.filter((q) => q.level === l).length]).filter(([, n]) => n! > 0).map(([l, n]) => `${n} × L${l}`).join(', ');
+      console.log(`# Day ${r.day} (${r.on}): ${r.questions.length} questions (${byLevel}), ${r.estimatedSeconds} s [${levels}] -> L${r.masteryAfter}${r.exited ? ', EXITED' : `, next review ${r.nextDueOn}`}`);
     }
   });
   after(async () => {
     await t.close();
+  });
+
+  it('Q-49, Q-50: each quiz fits the 900 s budget and the 16-question cap; the Day-21 quiz is the 5 L4 PYQs, 900 s', () => {
+    for (const r of reviews) {
+      assert.ok(r.estimatedSeconds <= 900 && r.questions.length <= 16, JSON.stringify(r));
+      const seconds = r.questions.reduce((sum, q) => sum + QUESTIONS.get(q.id)!.durationSeconds, 0);
+      assert.equal(seconds, r.estimatedSeconds);
+    }
+    const last = reviews.at(-1)!;
+    assert.deepEqual(last.questions.map((q) => q.level), [4, 4, 4, 4, 4]);
+    assert.equal(last.estimatedSeconds, 900);
   });
 
   it('climbs L1, L2, L3, L4 on four reviews, one level per review (Q-45)', () => {

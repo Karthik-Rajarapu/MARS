@@ -106,6 +106,7 @@ A planned assessment produced by the selection engine.
 - **Key attributes:** id, user, kind (`baseline` | `primary_recommended` | `primary_topic_focus` | `extension` | `retry` | `debt_clearing` | `post_log` | `manual_revision` | `gdl`), date, ordered questions with a **selection reason each** (QZ-04), estimated duration, selection engine version and parameter version, focus target (Topic Focus only).
 - **Invariants:**
   - a primary quiz's estimated duration is ≤ `MAX_PRIMARY_DURATION_MIN` (TIME-02),
+  - a quiz built by interim selection holds at most `MAX_QUIZ_QUESTIONS` (16) questions (D-26, audit Q-50),
   - an extension never repeats the same (concept, difficulty, type) as the same day's primary quiz (EXT-03),
   - never includes exited LUs, except `manual_revision`,
   - never includes AI-generated questions in Exam Prep (QS-05).

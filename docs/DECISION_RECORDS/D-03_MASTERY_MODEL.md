@@ -189,7 +189,7 @@ M = level / max(1, ℓ_avail)        (capped at 1)
 
 - `v ∈ (0, 1]`. `acc_ℓ, D, θ ∈ [0,1]`. `M ∈ [0,1]`.
 - Question levels are assigned at ingestion by deterministic rules (source metadata: official PYQ → L3, or L4 if its normalized difficulty ≥ `L4_DIFFICULTY_CUTOFF`). AI can only propose level refinements for review.
-- **Interim rule (Q-38), until `L4_DIFFICULTY_CUTOFF` is decided:** an official PYQ worth 1 mark is L3 and one worth 2 marks is L4. Its points equal its marks, and its duration is 120 s per mark.
+- **Interim rule (Q-38), until `L4_DIFFICULTY_CUTOFF` is decided:** an official PYQ worth 1 mark is L3 and one worth 2 marks is L4. Its points equal its marks. Its duration follows the level (audit Q-49: L3 120 s, L4 180 s), which replaced Q-38's 120 s per mark.
 
 ## 5. Boundary conditions
 
