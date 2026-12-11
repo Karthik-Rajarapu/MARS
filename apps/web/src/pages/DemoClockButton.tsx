@@ -27,12 +27,12 @@ export function DemoClockButton({ onAdvanced }: { onAdvanced: () => void }) {
   };
 
   return (
-    <p className="muted">
-      <button className="secondary" disabled={busy} onClick={() => void advance()}>
-        Next day
-      </button>{' '}
-      Demo clock: moves the server's date forward one day.
+    <div className="demo-chip" title="Demo clock: moves the server's date forward one day.">
+      <span className="label">Demo</span>
+      <button className="link demo-next" disabled={busy} onClick={() => void advance()}>
+        Next day →
+      </button>
       {error !== null && <span className="error"> {error}</span>}
-    </p>
+    </div>
   );
 }

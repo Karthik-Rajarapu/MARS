@@ -43,6 +43,10 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font-sans); }
+/* Links: ink text, sand underline that turns ink on hover. No browser purple. Nav links keep their own styles. */
+a, a:visited { color: var(--ink); text-decoration: underline; text-decoration-color: var(--sand-300); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--ink); }
+a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* Desktop shell: content and top bar share one 1120px column (laptop 1280–1440px). */
 .shell { max-width: 1120px; margin: 0 auto; padding: 32px 32px 48px; }
 .topbar { background: var(--surface); border-bottom: 1px solid var(--sand-300); }
@@ -56,6 +60,8 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 va
 .brand:focus-visible, .nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .topbar .signout { margin-left: auto; }
 .nav + .signout { margin-left: 0; }
+.topbar .signout { color: var(--stone-700); text-decoration: none; }
+.topbar .signout:hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; }
 h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: 1.4rem; margin: 0 0 8px; }
 h2 { font-size: 1.1rem; margin: 20px 0 8px; }
@@ -104,15 +110,22 @@ th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--sand
 .correct { color: var(--correct); }
 /* §5: an incorrect answer is not a failure signal. Ink, never red. */
 .incorrect { color: var(--ink); }
-/* Dashboard (DASH-01 order: next action, readiness, retention, backlog). Mars red only on the hero mark, the readiness bar and primary buttons. */
-.hero { position: relative; overflow: hidden; padding: 32px 180px 28px 32px; margin-bottom: 24px; }
-.hero-mark { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: var(--mars); right: -36px; top: 50%; transform: translateY(-50%); }
-.hero .label { margin: 0 0 10px; }
-.hero-title { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 8px; }
-.hero-review { margin: 0 0 20px; color: var(--stone-700); }
+/* Dashboard (DASH-01 order: next action, readiness, retention, backlog). Mars red only on the hero planet, the readiness bar and primary buttons. */
+.hero { position: relative; min-height: 208px; padding: 24px 256px 24px 32px; margin-bottom: 24px; }
+/* A small full planet in three orbit rings; decorative, never cropped (min-height holds the 192px drawing). */
+.hero-planet { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); fill: none; stroke: var(--sand-300); stroke-width: 1; }
+.hero-planet .hero-planet-body { fill: var(--mars); stroke: none; }
+.hero-meta { margin: 0 0 8px; font-size: 14px; color: var(--stone-700); }
+.hero-title { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0; }
+.hero-review { margin: 8px 0 0; color: var(--stone-700); }
 .hero-actions { margin-top: 20px; }
-.hero-demo p { margin: 20px 0 0; font-size: 14px; }
-.hero-demo button { min-height: 32px; padding: 4px 12px; font-size: 14px; font-weight: 500; }
+/* Demo clock (A-01): a testing tool, so a quiet dashed chip under the buttons, not part of the next action. */
+.hero-demo { display: flex; }
+.hero-demo .demo-chip { margin-top: 16px; }
+.demo-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px dashed var(--sand-300); border-radius: 999px; background: var(--surface); font-size: 14px; }
+.demo-chip .label { font-size: 11px; }
+.demo-chip .demo-next { font-size: 14px; font-weight: 500; text-decoration: none; }
+.demo-chip .demo-next:hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; }
 .notice { display: inline-flex; align-items: center; gap: 8px; background: var(--sand-100); color: var(--ink); border-radius: 12px; padding: 10px 14px; }
 .notice svg { flex: none; color: var(--ink); }
 .dash-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: start; }
@@ -123,6 +136,15 @@ th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--sand
 .readiness-bar { height: 6px; border-radius: 999px; background: var(--sand-100); overflow: hidden; margin-bottom: 20px; }
 .readiness-bar span { display: block; height: 100%; background: var(--mars); border-radius: inherit; }
 .card-footer { margin: 16px 0 0; }
+/* Retention list: one unit per row, title and next review, then its retention and mastery chips. */
+.unit-list { list-style: none; margin: 0; padding: 0; }
+.unit-list li { padding: 12px 0; border-bottom: 1px solid var(--sand-300); }
+.unit-list li:first-child { padding-top: 0; }
+.unit-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.unit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.unit-title { font-size: 16px; font-weight: 500; color: var(--ink); }
+.unit-next { flex: none; font-size: 14px; color: var(--stone-700); }
+.unit-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .data-table th, .data-table td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--sand-300); vertical-align: top; }
 .data-table th:last-child, .data-table td:last-child { padding-right: 0; }
 .data-table th { font-family: var(--font-mono); font-size: 12px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; color: var(--stone-700); padding-top: 0; }
@@ -132,4 +154,6 @@ th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--sand
 .data-table .components-row td { padding-top: 0; font-size: 14px; color: var(--stone-700); }
 @media (max-width: 900px) {
   .dash-grid { grid-template-columns: 1fr; }
+  .hero { min-height: 0; padding-right: 32px; }
+  .hero-planet { display: none; }
 }

@@ -38,9 +38,15 @@ export function DashboardPage() {
   return (
     <>
       <section className="card primary hero">
-        <span className="hero-mark" aria-hidden="true" />
-        <p className="label">
-          {data.journey.examName} · exam on {shortDate(data.journey.attemptOn)} · today is {shortDate(data.today)}
+        <svg className="hero-planet" width="192" height="192" viewBox="0 0 192 192" aria-hidden="true" focusable="false">
+          <circle cx="96" cy="96" r="95" />
+          <circle cx="96" cy="96" r="72.5" />
+          <circle cx="96" cy="96" r="50" />
+          <circle className="hero-planet-body" cx="96" cy="96" r="32" />
+        </svg>
+        {/* The contracts carry only the full exam name, so there is no short-name tag. */}
+        <p className="hero-meta">
+          {data.journey.examName} · Exam on {shortDate(data.journey.attemptOn)} · Today is {shortDate(data.today)}
         </p>
         <h1 className="hero-title">{nextAction.message}</h1>
         {data.nextReviewOn !== null && <p className="hero-review">Next review: {shortDate(data.nextReviewOn)}</p>}
@@ -138,26 +144,20 @@ export function DashboardPage() {
             {unitsEmptyText(data.units) !== null ? (
               <p className="muted">{unitsEmptyText(data.units)}</p>
             ) : (
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Learning unit</th>
-                    <th>Retention</th>
-                    <th>Mastery</th>
-                    <th>Next review</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {unitsInReview(data.units).map((u) => (
-                    <tr key={u.learningUnitId}>
-                      <td>{u.title}</td>
-                      <td>{u.demonstratedRetention === null ? <span className="muted">Not yet assessed</span> : percent(u.demonstratedRetention)}</td>
-                      <td>{masteryName(u.masteryLevel)}</td>
-                      <td>{shortDate(u.nextDueOn)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ul className="unit-list">
+                {unitsInReview(data.units).map((u) => (
+                  <li key={u.learningUnitId}>
+                    <div className="unit-head">
+                      <span className="unit-title">{u.title}</span>
+                      <span className="unit-next">Next review {shortDate(u.nextDueOn)}</span>
+                    </div>
+                    <div className="unit-tags">
+                      <span className="tag">{u.demonstratedRetention === null ? 'Retention: not yet assessed' : `Retention ${percent(u.demonstratedRetention)}`}</span>
+                      <span className="tag">{masteryName(u.masteryLevel)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
 
