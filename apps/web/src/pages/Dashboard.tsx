@@ -1,12 +1,14 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { Dashboard, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { examDate, percent, shortDate } from '../format.ts';
 import { chapterDisplay } from '../readiness.ts';
 import { nextReviewPoint, retentionSegmentOf, retentionSegments, unitsEmptyText, unitsInReview, type RetentionSegment } from '../units.ts';
+import { useHeroNav } from '../hero-nav.tsx';
 import { DemoClockButton } from './DemoClockButton.tsx';
 import { ForgettingCurveGraphic } from './ForgettingCurveGraphic.tsx';
+import { Hero } from './Hero.tsx';
 import { RingGauge } from './RingGauge.tsx';
 import { SegmentedRing } from './SegmentedRing.tsx';
 
@@ -14,6 +16,8 @@ const SEGMENT_NAMES: Record<RetentionSegment, string> = { retained: 'Retained', 
 const SEGMENT_CLASSES: Record<RetentionSegment, string> = { retained: 'seg-retained', due: 'seg-due', notQuizzed: 'seg-not-quizzed' };
 const SEGMENT_ORDER: readonly RetentionSegment[] = ['retained', 'due', 'notQuizzed'];
 const topics = (n: number) => `${n} ${n === 1 ? 'topic' : 'topics'}`;
+/** The emphasis rule is unchanged: the button for the next action is primary, the others secondary. */
+const heroButton = (primary: boolean) => (primary ? 'hero-btn hero-btn-primary' : 'hero-btn hero-btn-secondary');
 
 /** DASH-01: the next action first, then readiness, then retention and mastery, then revision state. */
 export function DashboardPage() {
@@ -40,6 +44,20 @@ export function DashboardPage() {
     }
   };
 
+  // Q-54: the top bar repeats the hero's quiz button, on / only and only when a primary quiz is the next action.
+  const { setCta } = useHeroNav();
+  const onHome = useLocation().pathname === '/';
+  const quizAvailable = data?.nextAction.kind === 'take_primary_quiz';
+  const startQuizRef = useRef(startQuiz);
+  useEffect(() => {
+    startQuizRef.current = startQuiz;
+  });
+  useEffect(() => {
+    if (!onHome || !quizAvailable) return;
+    setCta({ label: "Start today's quiz", disabled: busy, onClick: () => void startQuizRef.current('primary') });
+    return () => setCta(null);
+  }, [onHome, quizAvailable, busy, setCta]);
+
   if (data === null) return error !== null ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
   const { nextAction, debt, readiness } = data;
   const next = nextReviewPoint(data.units, data.today, data.nextReviewOn);
@@ -50,29 +68,22 @@ export function DashboardPage() {
 
   return (
     <>
-      <section className="card primary hero">
-        <div className="hero-visual">
-          <ForgettingCurveGraphic {...(next === null ? {} : { highlightDay: next.day, highlightLabel: next.label })} />
-        </div>
-        {/* The contracts carry only the full exam name, so there is no short-name tag. */}
-        <p className="hero-meta">
-          {data.journey.examName} · Exam on {examDate(data.journey.attemptOn, data.today)} · Today is {shortDate(data.today)}
-        </p>
-        <h1 className="hero-title">{nextAction.message}</h1>
-        {data.nextReviewOn !== null && <p className="hero-review">Next review: {shortDate(data.nextReviewOn)}</p>}
-        <div className="row hero-actions">
+      {/* Q-54: dark hero with the next action and its buttons, decided exactly as before (DASH-01). */}
+      <Hero message={nextAction.message}>
+        <div className="hero-dark-actions">
           {nextAction.kind === 'take_primary_quiz' && (
-            <button disabled={busy} onClick={() => void startQuiz('primary')}>
-              Start today's quiz
+            <button className="hero-btn hero-btn-primary" disabled={busy} onClick={() => void startQuiz('primary')}>
+              Start today's quiz <span aria-hidden="true">→</span>
             </button>
           )}
           {debt.outstanding > 0 && (
-            <button className={nextAction.kind === 'clear_debt' ? '' : 'secondary'} disabled={busy} onClick={() => void startQuiz('debt_clearing')}>
+            <button className={heroButton(nextAction.kind === 'clear_debt')} disabled={busy} onClick={() => void startQuiz('debt_clearing')}>
               Clear a backlog quiz
             </button>
           )}
           {debt.locked ? (
-            <span className="notice">
+            // DEBT-04/05: logging is paused at the lock, so the log button gives way to the notice.
+            <span className="notice hero-notice">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                 <rect x="4" y="3" width="2.5" height="10" rx="1" fill="currentColor" />
                 <rect x="9.5" y="3" width="2.5" height="10" rx="1" fill="currentColor" />
@@ -80,14 +91,26 @@ export function DashboardPage() {
               New learning logs are paused until a qualifying quiz.
             </span>
           ) : (
-            <Link to="/log">
-              {/* required_not_cleared: no retry is offered today (D-27 §2), so logging stays the primary action. */}
-              <button className={nextAction.kind === 'log_learning' || nextAction.kind === 'required_not_cleared' ? '' : 'secondary'}>Log learning</button>
+            // required_not_cleared: no retry is offered today (D-27 §2), so logging stays the primary action.
+            <Link to="/log" className={heroButton(nextAction.kind === 'log_learning' || nextAction.kind === 'required_not_cleared')}>
+              Log what you learned
             </Link>
           )}
         </div>
-        {error !== null && <p className="error">{error}</p>}
-        <div className="hero-demo">
+        {error !== null && <p className="error hero-error">{error}</p>}
+      </Hero>
+
+      <section className="card today-card">
+        <div className="today-visual">
+          <ForgettingCurveGraphic {...(next === null ? {} : { highlightDay: next.day, highlightLabel: next.label })} />
+        </div>
+        <h2>Revision schedule</h2>
+        {/* The contracts carry only the full exam name, so there is no short-name tag. */}
+        <p className="today-meta">
+          {data.journey.examName} · Exam on {examDate(data.journey.attemptOn, data.today)} · Today is {shortDate(data.today)}
+        </p>
+        {data.nextReviewOn !== null && <p className="today-review">Next review: {shortDate(data.nextReviewOn)}</p>}
+        <div className="today-demo">
           <DemoClockButton onAdvanced={reload} />
         </div>
       </section>

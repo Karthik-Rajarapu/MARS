@@ -21,7 +21,14 @@
   --mars: #C1440E;
   --mars-hover: #A63A0C;
   --correct: #3F7A4F;
+  /* Night: the dashboard hero only, and the top bar while it is over the hero (audit Q-54). Not a dark mode. */
+  --night: #070504;
+  --night-text: #F5EDE6;
+  --night-muted: #B8A99E;
+  --night-nav: #D9CCC2;
+  --night-tag: #E8A27A;
 
+  --topbar-height: 65px; /* .topbar-inner's 64px plus the 1px border */
   --radius-card: 16px;
   --radius-button: 12px;
 
@@ -42,6 +49,8 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
+/* The top bar is sticky: keep in-page jumps and focused elements clear of it. */
+html { scroll-padding-top: calc(var(--topbar-height) + 8px); }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font-sans); }
 /* Links: ink text, sand underline that turns ink on hover. No browser purple. Nav links keep their own styles. */
 a, a:visited { color: var(--ink); text-decoration: underline; text-decoration-color: var(--sand-300); text-underline-offset: 3px; }
@@ -49,7 +58,7 @@ a:hover { text-decoration-color: var(--ink); }
 a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* Desktop shell: content and top bar share one 1120px column (laptop 1280–1440px). */
 .shell { max-width: 1120px; margin: 0 auto; padding: 32px 32px 48px; }
-.topbar { background: var(--surface); border-bottom: 1px solid var(--sand-300); }
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--sand-300); transition: background-color 200ms ease, border-color 200ms ease; }
 .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 0 32px; min-height: 64px; display: flex; align-items: center; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 600; font-size: 18px; color: var(--ink); text-decoration: none; }
 .brand-mark { width: 16px; height: 16px; border-radius: 50%; background: var(--mars); }
@@ -62,6 +71,20 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .nav + .signout { margin-left: 0; }
 .topbar .signout { color: var(--stone-700); text-decoration: none; }
 .topbar .signout:hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; }
+/* Wide enough for both brand styles, so the centred nav does not shift when the bar changes style. */
+.brand { min-width: 112px; }
+/* Q-54: the dashboard's quiz button, repeated in the bar on / when a primary quiz is the next action. */
+.nav-cta { min-height: 40px; padding: 8px 18px; font-size: 15px; }
+.nav + .nav-cta + .signout, .nav-cta + .signout { margin-left: 0; }
+/* Q-54: while the bar is over the dashboard's dark hero. Past the hero it is the light bar above. */
+.topbar.on-dark { background: transparent; border-bottom-color: transparent; }
+.topbar.on-dark .brand { color: var(--night-text); font-weight: 700; letter-spacing: 3px; }
+.topbar.on-dark .brand-mark { background: radial-gradient(circle at 35% 35%, #FF9A5C, var(--mars) 55%, #5A1A05); box-shadow: 0 0 18px rgb(255 120 60 / 0.6); }
+.topbar.on-dark .nav a, .topbar.on-dark .signout { color: var(--night-nav); }
+.topbar.on-dark .nav a:hover, .topbar.on-dark .nav a.active { color: var(--night-text); }
+.topbar.on-dark .nav a.active { border-bottom-color: var(--night-text); }
+.topbar.on-dark .nav-cta { box-shadow: 0 0 24px rgb(193 68 14 / 0.45); }
+.topbar.on-dark :focus-visible { outline-color: var(--night-text); }
 h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: 1.4rem; margin: 0 0 8px; }
 h2 { font-size: 1.1rem; margin: 20px 0 8px; }
@@ -261,17 +284,16 @@ button.quiz-dot:hover:not(:disabled) { background: transparent; }
 /* §5: an incorrect answer is not a failure signal. Ink, never red. */
 .incorrect { color: var(--ink); }
 /* Dashboard (DASH-01 order: next action, readiness, retention, backlog). Mars orange only on the curve dots, ring arcs and primary buttons. */
-.hero { position: relative; min-height: 232px; padding: 24px 344px 24px 32px; margin-bottom: 24px; }
-/* A small full planet in three orbit rings; decorative, never cropped (min-height holds the 192px drawing). */
-/* The forgetting curve (280 px) sits in the 344 px right padding, so it never overlaps the headline. */
-.hero-visual { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); }
-.hero-meta { margin: 0 0 8px; font-size: 14px; color: var(--stone-700); }
-.hero-title { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0; }
-.hero-review { margin: 8px 0 0; color: var(--stone-700); }
-.hero-actions { margin-top: 20px; }
-/* Demo clock (A-01): a testing tool, so a quiet dashed chip under the buttons, not part of the next action. */
-.hero-demo { display: flex; }
-.hero-demo .demo-chip { margin-top: 16px; }
+/* The next action and its buttons are in the dark hero (pages/Hero.css, Q-54). The first light section under it holds
+   the revision schedule: the forgetting curve (280 px) sits in the 344 px right padding, so it never overlaps the text. */
+.today-card { position: relative; min-height: 232px; padding: 24px 344px 24px 32px; margin-bottom: 24px; }
+.today-card h2 { margin: 0 0 8px; }
+.today-visual { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); }
+.today-meta { margin: 0; color: var(--stone-700); }
+.today-review { margin: 8px 0 0; color: var(--stone-700); }
+/* Demo clock (A-01): a testing tool, so a quiet dashed chip, not part of the next action. */
+.today-demo { display: flex; }
+.today-demo .demo-chip { margin-top: 16px; }
 .demo-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px dashed var(--sand-300); border-radius: 999px; background: var(--surface); font-size: 14px; }
 .demo-chip .label { font-size: 11px; }
 .demo-chip .demo-next { font-size: 14px; font-weight: 500; text-decoration: none; }
@@ -432,6 +454,6 @@ button.result-pill { flex: none; display: inline-flex; align-items: center; gap:
 }
 @media (max-width: 900px) {
   .dash-grid { grid-template-columns: 1fr; }
-  .hero { min-height: 0; padding-right: 32px; }
-  .hero-visual { display: none; }
+  .today-card { min-height: 0; padding-right: 32px; }
+  .today-visual { display: none; }
 }

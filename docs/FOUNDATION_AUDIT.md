@@ -337,6 +337,14 @@ Q-51 is `selectQuestions` in `apps/api/src/services/selection.ts` (N_MIN and the
 
 Q-53 is `latestAttemptOn` in `apps/api/src/time.ts` and the check in `startJourney` (`apps/api/src/services/commands.ts`). Tests: `apps/api/test/attempt-date.test.ts`. The client mirrors the bounds in `attemptDateBounds` (`apps/web/src/format.ts`); the server stays the authority.
 
+### Resolved (2026-12-12; dark dashboard hero, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-54 | The product owner asked for a dark hero with a fixed headline ("Study Once. Remember It on Exam Day.") at the top of the dashboard. That conflicts with two documented rules: **DASH-01** makes the next recommended action the most prominent element, and **Q-52 / DESIGN §11** make the interface light-first with dark mode deferred. | **Approved as a scoped exception, visual only.** (1) **DASH-01:** the hero shows `nextAction.message` directly under the subtitle, with the same buttons decided by the same rules as before: the primary quiz button only for `take_primary_quiz`, "Clear a backlog quiz" when debt is outstanding, "Log what you learned" hidden at the debt lock and replaced by the pause notice (DEBT-04/05). The headline outranks the next action visually; the product owner accepted that. To limit it, the hero is **not** full height: `min-height: min(78vh, 680px)` and a headline sized with `clamp()`, so that at 1366×768 the next action and its primary button are above the fold. The top bar repeats the quiz button on `/` only, and only when a primary quiz is the next action. No new requests. (2) **Q-52 / §11:** the dark surface is limited to this hero and to the top bar while it is over the hero. Every other section and page stays light. It is not dark mode, which stays deferred. Its colours are the `--night-*` tokens in `styles.css`; Mars orange stays an identity colour, never a failure signal (§5). Text pairs meet 4.5:1 (the subtitle is 8.9:1 on the hero background, 4.7:1 on the brightest decorative area). (3) **Copy:** the subtitle says MARS "measures readiness from your quiz results", not that it proves readiness with PYQs: PYQs exist only for part of GATE CSE 2027.1 (D-27 §1). The tag is static, "SPACED REVISION · DAY 1 · 3 · 7 · 21", so it needs no exam short name (the contracts carry none). The Day 1 · 3 · 7 · 21 ladder is the D-02 baseline. No product behavior, rule, state or API change ([DESIGN_PRINCIPLES](DESIGN_PRINCIPLES.md) §11 amended). |
+
+Q-54 is `apps/web/src/pages/Hero.tsx` and `Hero.css`, the `HeroNavContext` in `apps/web/src/hero-nav.tsx`, and the `.topbar.on-dark` rules in `apps/web/src/styles.css`. The readiness ring, retention ring and forgetting curve stay, in the light sections under the hero.
+
 ### Open
 
 | ID | Type | Question | Current core behavior |
