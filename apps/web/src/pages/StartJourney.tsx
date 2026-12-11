@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { ExamList } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
+import { ArrowIcon, OnboardingLayout, OnbNotice, TickIcon } from './OnboardingLayout.tsx';
 
 /** JRN-01: choose an exam and an attempt date. */
 export function StartJourney({ onStarted }: { onStarted: () => Promise<void> }) {
@@ -32,31 +33,41 @@ export function StartJourney({ onStarted }: { onStarted: () => Promise<void> }) 
   };
 
   return (
-    <section className="card">
-      <h1>Start your exam journey</h1>
-      <p>
+    <OnboardingLayout step={3}>
+      <h1 className="onb-title">Start your exam journey</h1>
+      <p className="onb-text">
         MARS works like this: learn anywhere, log it, prove it in short quizzes, and your readiness grows from what you demonstrate.
       </p>
-      <form onSubmit={(e) => void submit(e)}>
-        <label>
-          Exam
-          <select value={examId} onChange={(e) => setExamId(e.target.value)} required>
+      <form className="onb-form" onSubmit={(e) => void submit(e)}>
+        <div className="onb-field">
+          <span className="onb-field-label" id="onb-exam-label">
+            Exam
+          </span>
+          <div className="onb-exams" role="radiogroup" aria-labelledby="onb-exam-label">
             {exams.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name} ({x.syllabusLabel})
-              </option>
+              <label className="onb-exam" key={x.id}>
+                <input type="radio" className="visually-hidden" name="exam" value={x.id} checked={examId === x.id} onChange={() => setExamId(x.id)} required />
+                <span className="onb-exam-text">
+                  <span className="onb-exam-name">{x.name}</span>
+                  <span className="onb-exam-syllabus">{x.syllabusLabel}</span>
+                </span>
+                <span className="onb-exam-tick" aria-hidden="true">
+                  <TickIcon size={14} />
+                </span>
+              </label>
             ))}
-          </select>
-        </label>
-        <label>
-          Exam attempt date
+          </div>
+        </div>
+        <label className="onb-field">
+          <span className="onb-field-label">Exam attempt date</span>
           <input type="date" value={attemptOn} onChange={(e) => setAttemptOn(e.target.value)} required />
         </label>
-        <button type="submit" disabled={examId === ''}>
+        <button type="submit" className="onb-primary" disabled={examId === ''}>
           Start
+          <ArrowIcon />
         </button>
       </form>
-      {error !== null && <p className="error">{error}</p>}
-    </section>
+      {error !== null && <OnbNotice alert>{error}</OnbNotice>}
+    </OnboardingLayout>
   );
 }

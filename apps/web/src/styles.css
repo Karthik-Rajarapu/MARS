@@ -93,6 +93,54 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--sand-300); font-size: 0.95rem; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .big { font-family: var(--font-display); font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; }
+/* Onboarding (F1): sign in, time zone, exam. Mars only on the planet and the primary buttons. */
+.onb { display: grid; grid-template-columns: 5fr 7fr; gap: 32px; min-height: 560px; }
+:where(.onb) p { margin: 0; }
+.onb-intro { display: flex; flex-direction: column; padding: 48px; border-radius: 24px; background: var(--sand-100); }
+.onb-planet { fill: none; stroke: var(--sand-300); stroke-width: 1; margin-bottom: 28px; }
+.onb-planet .onb-planet-body { fill: var(--mars); stroke: none; }
+.onb-brand { font-family: var(--font-display); font-weight: 600; font-size: 36px; line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
+.onb-tagline { margin-top: 8px; color: var(--stone-700); }
+.onb-model { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 14px; }
+.onb-model li { display: flex; align-items: center; gap: 12px; color: var(--ink); }
+.onb-model-number { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--surface); font-family: var(--font-display); font-size: 13px; font-weight: 600; }
+.onb-panel { display: flex; align-items: center; }
+.card.onb-card { width: 100%; margin: 0; padding: 40px; }
+.onb-steps { display: flex; flex-wrap: wrap; gap: 24px; list-style: none; margin: 0 0 28px; padding: 0; }
+.onb-step { display: inline-flex; align-items: center; gap: 6px; padding-bottom: 6px; border-bottom: 2px solid transparent; }
+.onb-step.current { color: var(--ink); border-bottom-color: var(--ink); }
+.onb-step.done { color: var(--ink); }
+.onb-step.upcoming { color: var(--stone-500); }
+.onb-title { font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 12px; }
+.onb-text { color: var(--stone-700); margin-bottom: 24px; }
+form.onb-form { display: grid; gap: 20px; }
+label.onb-field, div.onb-field { display: grid; gap: 8px; font-weight: 400; }
+.onb-field-label { font-weight: 600; color: var(--ink); }
+.onb-field input { min-height: 48px; border-radius: 12px; }
+.onb-hint { font-size: 14px; color: var(--stone-700); }
+button.onb-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.onb-notice { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; padding: 10px 14px; border-radius: 12px; background: var(--sand-100); color: var(--ink); }
+.onb-notice svg { flex: none; margin-top: 4px; }
+.onb-timezone { display: flex; align-items: center; gap: 16px; margin: 8px 0 20px; padding: 20px; border-radius: 16px; background: var(--sand-100); color: var(--ink); }
+.onb-timezone svg { flex: none; }
+.onb-timezone-value { margin-top: 2px; font-size: 20px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.onb-exams { display: grid; gap: 8px; }
+label.onb-exam { display: flex; align-items: center; gap: 12px; padding: 15px 17px; border: 1px solid var(--sand-300); border-radius: 12px; background: var(--surface); font-weight: 400; cursor: pointer; }
+.onb-exam:hover { background: var(--sand-100); }
+.onb-exam:has(input:checked) { padding: 14px 16px; border: 2px solid var(--ink); background: var(--sand-100); }
+.onb-exam:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.onb-exam-text { flex: 1; display: grid; gap: 2px; }
+.onb-exam-name { font-weight: 600; color: var(--ink); }
+.onb-exam-syllabus { font-size: 14px; color: var(--stone-700); }
+.onb-exam-tick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--surface); visibility: hidden; }
+.onb-exam:has(input:checked) .onb-exam-tick { visibility: visible; }
+@media (max-width: 900px) {
+  .onb { grid-template-columns: 1fr; min-height: 0; gap: 20px; }
+  .onb-intro { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 16px; padding: 24px; }
+  .onb-planet { width: 64px; height: 64px; margin: 0; }
+  .onb-tagline, .onb-model { display: none; }
+  .card.onb-card { padding: 28px; }
+}
 /* Progress (RDY-03, DASH-01). Mars only on the overall readiness bar; the rest is ink, stone and sand.
    Not yet assessed is never 0% (DESIGN §4). */
 .prog { max-width: 1040px; margin: 0 auto; }
