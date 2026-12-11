@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth.tsx';
+import { ArrowIcon, OnboardingLayout, OnbNotice } from './OnboardingLayout.tsx';
 
 export function SignIn() {
   const auth = useAuth();
@@ -16,29 +17,46 @@ export function SignIn() {
     }
   };
 
+  const expired = auth.sessionExpired && <OnbNotice>Your session expired. Sign in again to continue where you left off.</OnbNotice>;
+
   if (auth.config.authMode === 'oidc') {
     return (
-      <section className="card">
-        <h1>Sign in</h1>
-        {auth.sessionExpired && <p className="muted">Your session expired. Sign in again to continue where you left off.</p>}
-        <p>MARS turns what you study into proven, lasting knowledge.</p>
-        <button onClick={() => void auth.signIn()}>Sign in</button>
-      </section>
+      <OnboardingLayout step={1}>
+        <h1 className="onb-title">Sign in</h1>
+        {expired}
+        <p className="onb-text">MARS turns what you study into proven, lasting knowledge.</p>
+        <button className="onb-primary" onClick={() => void auth.signIn()}>
+          Sign in
+          <ArrowIcon />
+        </button>
+      </OnboardingLayout>
     );
   }
   return (
-    <section className="card">
-      <h1>Sign in (development)</h1>
-      {auth.sessionExpired && <p className="muted">Your session expired. Sign in again to continue where you left off.</p>}
-      <p className="muted">This server runs in development mode. Pick any test name; each name is a separate student.</p>
-      <form onSubmit={(e) => void submit(e)}>
-        <label>
-          Test student name
-          <input value={subject} onChange={(e) => setSubject(e.target.value.toLowerCase())} pattern="[a-z0-9_\-]{3,40}" required />
+    <OnboardingLayout step={1}>
+      <h1 className="onb-title">Demo sign-in</h1>
+      {expired}
+      <p className="onb-text">This server runs in development mode. Pick any test name; each name is a separate student.</p>
+      <form className="onb-form" onSubmit={(e) => void submit(e)}>
+        <label className="onb-field">
+          <span className="onb-field-label">Student name</span>
+          <input
+            value={subject}
+            onChange={(e) => setSubject(e.target.value.toLowerCase())}
+            pattern="[a-z0-9_\-]{3,40}"
+            required
+            aria-describedby="onb-name-hint"
+          />
+          <span className="onb-hint" id="onb-name-hint">
+            3–40 characters: a–z, 0–9, - or _
+          </span>
         </label>
-        <button type="submit">Sign in</button>
+        <button type="submit" className="onb-primary">
+          Sign in
+          <ArrowIcon />
+        </button>
       </form>
-      {error !== null && <p className="error">{error}</p>}
-    </section>
+      {error !== null && <OnbNotice alert>{error}</OnbNotice>}
+    </OnboardingLayout>
   );
 }
