@@ -192,6 +192,88 @@ button.quiz-dot:hover:not(:disabled) { background: transparent; }
 /* A chapter and its components line read as one row (DESIGN §2). */
 .data-table tr:has(+ .components-row) td { border-bottom: 0; padding-bottom: 2px; }
 .data-table .components-row td { padding-top: 0; font-size: 14px; color: var(--stone-700); }
+/* Log learning (LOG-01, F3). Mars only on Suggest, Log learning and the confirmation's button; the rest is ink, stone and sand. */
+.log { max-width: 960px; margin: 0 auto; }
+:where(.log) p { margin: 0; }
+.log-header { margin-bottom: 24px; }
+.log-header h1 { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 6px; }
+.log-intro { font-size: 16px; color: var(--stone-700); }
+.log-source { margin-top: 6px; font-size: 14px; color: var(--stone-700); }
+form.log-form { display: grid; gap: 20px; }
+.log-form .card { margin-bottom: 0; }
+.log-step { padding: 24px 28px; }
+.log-step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.log-step-head h2 { margin: 0; font-size: 20px; font-weight: 600; flex: 1; }
+.log-step-number { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--ink); border-radius: 50%; font-family: var(--font-display); font-weight: 600; font-size: 14px; color: var(--ink); }
+.log-suggest-row { display: flex; gap: 12px; }
+.log-suggest-row input { flex: 1; min-height: 48px; border-radius: 12px; }
+button.log-suggest { display: inline-flex; align-items: center; gap: 8px; }
+.log-hint { margin-top: 10px; font-size: 14px; color: var(--stone-700); }
+.log-empty { font-size: 14px; color: var(--stone-700); }
+/* Browse switch (role="switch"): a quiet text-and-track control, not a filled button. */
+button.log-switch { display: inline-flex; align-items: center; gap: 10px; flex: none; min-height: 32px; padding: 4px 0; background: transparent; color: var(--ink); font-weight: 400; font-size: 14px; border: 0; }
+button.log-switch:hover:not(:disabled) { background: transparent; }
+.log-switch-track { position: relative; width: 40px; height: 22px; border-radius: 999px; background: var(--sand-300); transition: background 0.15s; }
+.log-switch-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform 0.15s; }
+.log-switch[aria-checked='true'] .log-switch-track { background: var(--ink); }
+.log-switch[aria-checked='true'] .log-switch-thumb { transform: translateX(18px); }
+/* Checkbox rows. A real, visually hidden checkbox keeps keyboard and screen-reader use. */
+.log-options { display: grid; gap: 4px; }
+.log-option { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid transparent; border-radius: 12px; font-weight: 400; color: var(--ink); cursor: pointer; }
+.log-option:hover { background: var(--sand-100); }
+.log-option:has(input:checked) { background: var(--sand-100); border-color: var(--ink); }
+.log-option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+.log-option.is-disabled { color: var(--stone-500); cursor: default; }
+.log-option.is-disabled:hover { background: transparent; }
+.log-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 2px solid var(--stone-500); border-radius: 6px; background: var(--surface); color: var(--surface); }
+.log-check svg { visibility: hidden; }
+.log-option:has(input:checked) .log-check { background: var(--ink); border-color: var(--ink); }
+.log-option:has(input:checked) .log-check svg { visibility: visible; }
+.log-option.is-disabled .log-check { border-color: var(--sand-300); }
+.log-sep { color: var(--stone-500); }
+.log-option.is-disabled .log-sep { color: inherit; }
+/* Q-39: "Questions coming soon" (the page shows the server's flag, never decides it). */
+.log-soon { flex: none; margin-left: auto; padding: 2px 10px; border: 1px solid var(--sand-300); border-radius: 999px; font-size: 13px; color: var(--stone-700); }
+.log-chapter + .log-chapter { margin-top: 16px; }
+.log-chapter .label { margin-bottom: 6px; }
+.log-units { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--sand-300); }
+.log-subhead { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+.log-unit { display: grid; gap: 2px; }
+.log-unit-desc { font-size: 14px; color: var(--stone-700); }
+.log-option.is-disabled .log-unit-desc { color: inherit; }
+/* Details: two columns with a sand divider. */
+.log-details { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.log-details > .log-field { padding-right: 16px; border-right: 1px solid var(--sand-300); margin-right: -16px; }
+.log-details-side { display: grid; gap: 18px; align-content: start; }
+label.log-field, div.log-field { display: grid; gap: 8px; font-weight: 400; }
+.log-field-label { font-weight: 600; font-size: 15px; color: var(--ink); }
+.log-optional { font-weight: 400; color: var(--stone-700); }
+.log-field textarea { border-radius: 12px; resize: vertical; }
+.log-segments { display: flex; flex-wrap: wrap; gap: 8px; }
+label.log-segment { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border: 1px solid var(--sand-300); border-radius: 999px; background: var(--surface); font-weight: 500; color: var(--ink); cursor: pointer; }
+.log-segment:hover { background: var(--sand-100); }
+.log-segment:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.log-segment:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.log-submit { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 4px; }
+button.log-pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 28px; }
+.log-error { justify-self: center; max-width: 640px; }
+.log-suggest-error { margin-top: 10px; }
+/* Confirmation (replaces the form). */
+.log-done { max-width: 640px; margin: 0 auto; padding: 40px; text-align: center; }
+.log-done-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--correct); color: var(--surface); margin-bottom: 12px; }
+.log-done h1 { font-size: 28px; margin-bottom: 20px; }
+.log-done-units { list-style: none; margin: 0; padding: 0; text-align: left; }
+.log-done-units li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--sand-300); }
+.log-done-units li:last-child { border-bottom: 1px solid var(--sand-300); }
+.log-done-title { font-weight: 500; color: var(--ink); }
+.log-done-when { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--stone-700); }
+.log-done-note { display: flex; justify-content: center; align-items: flex-start; gap: 8px; margin: 20px 0 24px; font-size: 14px; color: var(--stone-700); text-align: left; }
+.log-done-note svg { flex: none; margin-top: 3px; }
+@media (max-width: 900px) {
+  .log-details { grid-template-columns: 1fr; }
+  .log-details > .log-field { padding-right: 0; margin-right: 0; border-right: 0; }
+  .log-step-head { flex-wrap: wrap; }
+}
 /* Result (POST-01). Mars only on the score, the planet in the exit band and the primary button.
    The exit band is the only celebratory element (EXIT-02, F11). §5: incorrect answers are ink, never red. */
 .result { max-width: 880px; margin: 0 auto; }
