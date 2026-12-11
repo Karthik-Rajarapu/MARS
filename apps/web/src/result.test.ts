@@ -2,7 +2,23 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { QuizResult, QuizView } from '@mars/contracts';
-import { answeredCorrectlyLine, backlogLine, correctLine, exitedLines, NO_EFFECT_COPY, NOTHING_CLEARED, pointsLine, QUALIFYING_NOTE, statusCopy, unitCountCell } from './result.ts';
+import {
+  answeredCorrectlyLine,
+  backlogLine,
+  correctLine,
+  exitedLines,
+  nextReviewOn,
+  NO_EFFECT_COPY,
+  NOTHING_CLEARED,
+  pointsLine,
+  QUALIFYING_NOTE,
+  quizLabel,
+  readinessTile,
+  resultHeadline,
+  scoreHint,
+  statusCopy,
+  unitCountCell,
+} from './result.ts';
 
 const status = (cleared: QuizResult['cleared'], debtNoEffect: string | null, lockReleased = false) => statusCopy({ cleared, debtNoEffect, lockReleased });
 const question = (correct: boolean) => ({ questionId: 'q', answered: true, correct, correctOption: 0 });
@@ -84,5 +100,47 @@ describe('exit celebration (EXIT-02, USER_FLOWS F11)', () => {
     ];
     assert.deepEqual(exitedLines(units), ["Retention locked in for Asymptotic analysis: you've proven it at exam level. MARS won't quiz you on it again."]);
     assert.deepEqual(exitedLines([{ title: 'Hashing', exited: false }]), []);
+  });
+});
+
+describe('result headline, label and tiles (POST-01, POST-02, EXIT-02)', () => {
+  type U = QuizResult['units'][number];
+  const u = (exited: boolean, nextDueOn: string | null = null) => ({ title: 'T', exited, nextDueOn }) as U;
+  const head = (cleared: QuizResult['cleared'], debtNoEffect: string | null, units: U[] = []) => resultHeadline({ cleared, debtNoEffect, units });
+
+  it('EXIT-02: an exit leads the headline, whatever else happened', () => {
+    assert.equal(head('required_assessment', null, [u(false), u(true)]), 'Retention locked in.');
+    assert.equal(head(null, 'not_qualifying', [u(true)]), 'Retention locked in.');
+  });
+
+  it('POST-02: celebrates only what was cleared; a low score is "Not cleared yet", never failed', () => {
+    assert.equal(head('required_assessment', null, [u(false)]), "Today's review is done.");
+    assert.equal(head('debt_item', null), 'Backlog quiz cleared.');
+    assert.equal(head(null, 'not_qualifying'), 'Not cleared yet.');
+    for (const reason of ['already_resolved', 'target_not_outstanding', 'no_target', 'not_unlock_capable', 'gdl', null]) assert.equal(head(null, reason), 'Quiz submitted.');
+    for (const h of [head(null, 'not_qualifying'), head(null, null)]) assert.doesNotMatch(h, /fail|congrat/i);
+  });
+
+  it('the quiz label names the kind and the submission day', () => {
+    assert.equal(quizLabel({ kind: 'primary', submittedOn: '2026-12-11' }), "Today's review quiz · Fri 11 Dec");
+    assert.equal(quizLabel({ kind: 'debt_clearing', submittedOn: '2026-12-11' }), 'Backlog quiz · Fri 11 Dec');
+  });
+
+  it("POST-01: the score hint follows the server's qualifying flag and names no threshold", () => {
+    assert.equal(scoreHint({ qualifying: true }), 'Qualifying · not a mastery score');
+    assert.equal(scoreHint({ qualifying: false }), 'Not qualifying yet · not a mastery score');
+    for (const q of [true, false]) assert.doesNotMatch(scoreHint({ qualifying: q }), /\d/);
+  });
+
+  it('DESIGN §4: readiness is never a guessed 0%; no evidence leaves it unchanged', () => {
+    assert.deepEqual(readinessTile({ readiness: { overall: 0.78, changedChapterIds: [], reasons: [] } }), { value: '78%', assessed: true, hint: "From this quiz's evidence" });
+    assert.equal(readinessTile({ readiness: { overall: null, changedChapterIds: [], reasons: [] } }).value, 'Not yet assessed');
+    assert.equal(readinessTile({ readiness: null }).value, 'Unchanged');
+  });
+
+  it('EXIT-02: the next review is the earliest among units that did not exit', () => {
+    assert.equal(nextReviewOn([u(false, '2026-12-14'), u(true, '2026-12-12'), u(false, '2026-12-13')]), '2026-12-13');
+    assert.equal(nextReviewOn([u(true, '2026-12-12'), u(false, null)]), null);
+    assert.equal(nextReviewOn([]), null);
   });
 });
