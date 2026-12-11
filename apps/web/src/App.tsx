@@ -22,8 +22,8 @@ export function App() {
       setMe(await auth.api.get<Me>('/me'));
     } catch (e) {
       if (e instanceof ApiError && e.code === 'not_registered') setMe('unregistered');
-      else if (e instanceof ApiError && e.status === 401) await auth.signOut();
-      else setError((e as Error).message);
+      // P1-4: a 401 has already sent the student to sign in (auth.tsx); it is not an error to show here.
+      else if (!(e instanceof ApiError && e.status === 401)) setError((e as Error).message);
     }
   }, [auth]);
 
@@ -60,7 +60,7 @@ export function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/progress" element={<ProgressPage />} />
             <Route path="/log" element={<LogLearningPage />} />
-            <Route path="/quiz/:quizId" element={<QuizPage />} />
+            <Route path="/quiz/:quizId" element={<QuizPage userId={me.userId} />} />
             <Route path="/result/:quizId" element={<ResultPage />} />
             <Route path="*" element={<DashboardPage />} />
           </Routes>

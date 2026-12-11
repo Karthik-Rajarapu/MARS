@@ -207,8 +207,8 @@ export async function logLearning(ctx: JourneyContext, body: LogLearningBody, id
       logged_at: ctx.now,
       topic_ids: [...body.topicIds],
       learning_unit_ids: [...body.learningUnitIds],
-      what_learned: body.whatLearned,
-      source: body.source,
+      what_learned: body.whatLearned ?? null, // Q-48: optional
+      source: body.source ?? null, // Q-48: optional
       perceived_difficulty: body.perceivedDifficulty,
       depth: body.depth,
       notes: body.notes ?? null,

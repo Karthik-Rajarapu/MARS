@@ -11,7 +11,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { GATE_CSE_DEV_FIXTURE } from '../src/reference/ingest.ts';
-import { suggestBanner, suggestEnv } from './demo-lib.ts';
+import { npmInvocation, pasteCommand, suggestBanner, suggestEnv } from './demo-lib.ts';
 import { startEmbeddedPostgres, type EmbeddedServer } from './embedded-pg.ts';
 
 export const GATE_CSE_2027_FIXTURE = fileURLToPath(new URL('../reference/gate-cse/gate-cse-2027.1.json', import.meta.url));
@@ -47,8 +47,9 @@ process.on('SIGTERM', () => void shutdown(0));
 
 function run(step: string, command: string, args: readonly string[], cwd: string, env: NodeJS.ProcessEnv): Promise<void> | void {
   console.log(`[demo:server] ${step}`);
-  // npm is a .cmd script on Windows, which needs a shell.
-  const r = spawnSync(command, args, { cwd, env, stdio: 'inherit', shell: command === 'npm' && process.platform === 'win32' });
+  // npm is a .cmd script on Windows; npmInvocation avoids shell: true with an args array (DEP0190).
+  const how = command === 'npm' ? npmInvocation(process.platform, process.execPath, process.env['npm_execpath'], args) : { command, args: [...args], shell: false };
+  const r = spawnSync(how.command, how.args, { cwd, env, stdio: 'inherit', shell: how.shell });
   if (r.status !== 0) {
     console.error(`[demo:server] ${step} failed (exit ${r.status ?? r.signal})`);
     return shutdown(1);
@@ -84,13 +85,16 @@ try {
     }
   });
   const url = `http://localhost:${port}`;
-  const vars = `NODE_ENV=development DEMO_CLOCK=enabled DATABASE_URL=${databaseUrl} MARS_URL=${url}`;
+  // Paste-ready in the shell this runs in: PowerShell on Windows, POSIX elsewhere.
+  const vars = [['NODE_ENV', 'development'], ['DEMO_CLOCK', 'enabled'], ['DATABASE_URL', databaseUrl], ['MARS_URL', url]] as const;
+  const shellName = process.platform === 'win32' ? 'PowerShell' : 'a POSIX shell';
   console.log('');
   console.log(`[demo:server] open ${url} (NODE_ENV=development, AUTH_MODE=dev, DEMO_CLOCK=enabled). Ctrl+C stops everything.`);
   console.log(`[demo:server] ${suggestBanner(env)}`);
-  console.log('[demo:server] in another terminal, from the repository root:');
-  console.log(`  ${vars} npm run demo:seed -w apps/api`);
-  console.log(`  ${vars} npm run demo:run -w apps/api    # rehearsal: use its own fresh demo:server`);
+  console.log(`[demo:server] in another terminal (${shellName}), from the repository root, seed the stage demo:`);
+  console.log(`  ${pasteCommand(process.platform, vars, 'npm run demo:seed -w apps/api')}`);
+  console.log('[demo:server] or rehearse (on its own fresh demo:server, not the one you seed for the stage):');
+  console.log(`  ${pasteCommand(process.platform, vars, 'npm run demo:run -w apps/api')}`);
 } catch (error) {
   console.error(`[demo:server] failed: ${(error as Error).stack ?? String(error)}`);
   await shutdown(1);

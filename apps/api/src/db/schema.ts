@@ -129,8 +129,8 @@ export interface LearningSessionTable {
   logged_at: Date;
   topic_ids: string[];
   learning_unit_ids: string[];
-  what_learned: string;
-  source: string;
+  what_learned: string | null;
+  source: string | null;
   perceived_difficulty: string;
   depth: string;
   notes: string | null;

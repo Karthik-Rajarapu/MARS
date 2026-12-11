@@ -36,7 +36,7 @@
 
 1. The student opens **Log learning** (Exam Prep).
    - If **locked** (debt ≥ 3) → F8.
-2. Fill the form: topic(s), what was learned, source, perceived difficulty, learning depth, optional confidence and notes/tags (LOG-01).
+2. Fill the form: topic(s), perceived difficulty, learning depth, and optionally what was learned, confidence and notes/tags (LOG-01, Q-48).
 3. Submit. The AI proposes a structuring (LOG-02):
    - **Clear mapping** → accepted. The LU(s) are created or reinforced.
    - **Ambiguous** → the student picks from a short list of AI-identified topics (LOG-03).

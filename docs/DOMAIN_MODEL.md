@@ -76,7 +76,7 @@ MARS's internal unit of knowledge the student has learned. **It is not a chapter
 
 ### LearningSession *(fact)*
 One logged learning event.
-- **Key attributes:** user, timestamp, domain, selected SyllabusTopics, what was learned (text), source, perceived difficulty, learning depth, optional confidence, notes/tags, optional time spent, resulting LU links (after structuring), structuring status (`pending` | `structured` | `needs_student_choice` | `rejected`).
+- **Key attributes:** user, timestamp, domain, selected SyllabusTopics, optional what was learned (text) and source (Q-48), perceived difficulty, learning depth, optional confidence, notes/tags, optional time spent, resulting LU links (after structuring), structuring status (`pending` | `structured` | `needs_student_choice` | `rejected`).
 - **Invariants:**
   - cannot be created for `exam_prep` while the debt lock is active (LOG-05),
   - never changes displayed readiness (LOG-04),

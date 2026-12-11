@@ -287,6 +287,14 @@ Q-46 is enforced in `apps/api/src/services/readiness-view.ts` (`answeredTopics`,
 |---|---|---|
 | Q-47 | RDY-03 and DASH-01 describe chapter readiness but give no whole-syllabus view, and "subject" is not a defined term. | `GET /api/journey/progress` (read-only: no journey lock, no day catch-up, nothing written) and a `/progress` page. A **subject is a chapter** (the 10 chapters of GATE CSE 2027.1, Q-42). Readiness, coverage, main weakness and the Q-36/Q-46 labels are the dashboard's own view (one shared function). A unit's status comes from stored state only: **coming soon** (not loggable, Q-39), **not started** (loggable, never logged), **in review** (level and next review date), **locked in** (EXIT-01). A chapter is **started** when at least one of its units has stored state. A unit that belongs to several topics (C-15) is listed under each. Because stored state is read without catch-up, a review due today or earlier shows "due now" instead of a date. When the attempt date has passed the page shows only "Attempt date has passed" in place of the countdown; what happens next is undecided (D-11). No formula, threshold or core change. Tests: `apps/api/test/progress.test.ts`, `apps/web/src/progress.test.ts`. |
 
+### Resolved (2026-12-11; log form, from the stage-demo walkthrough, approved by the product owner)
+
+| ID | Question | Decision |
+|---|---|---|
+| Q-48 | LOG-01 requires "What was learned" and "Source". In the first release no AI structures the text: units and topics are chosen in the form (Q-41 suggestions or the syllabus picker), so neither field affects any state, and both slow down logging. | **Both are optional.** "What was learned" is extra context only; "Source" is removed from the web form. When sent, neither may be empty. A log needs only its topics, units, perceived difficulty and depth (the last two are still required, and the form pre-fills them). The log command stores a missing field as null (migration `004_learning_session_optional_text.sql`). Nothing in the core or the evidence reads either field, so no state, score or date changes (LOG-01 amended; `LogLearningBody` in `packages/contracts`). |
+
+Q-48 is enforced by `LogLearningBody` (`packages/contracts/src/index.ts`) and the log command (`apps/api/src/services/commands.ts`). Tests are named "Q-48" in `packages/contracts/test/contracts.test.ts` and `apps/api/test/workflow.test.ts` (real PostgreSQL: a log with no text stores nulls, an empty string is refused, replay unaffected).
+
 ### Resolved (2026-12-09; question durations and quiz length, approved by the product owner)
 
 | ID | Question | Decision |

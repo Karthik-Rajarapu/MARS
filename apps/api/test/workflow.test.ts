@@ -5,6 +5,7 @@
  */
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import {
   addDays,
   applyLuEvidence,
@@ -18,7 +19,7 @@ import {
 import type { QuizResult, QuizView, SyllabusView } from '@mars/contracts';
 import { verifyJourney } from '../src/services/replay.ts';
 import { call, type TestApp } from './support/harness.ts';
-import { buildQuiz, dashboard, DAY0, enrol, EXAM_ON, FIXTURE, journeyIdOf, logUnits, middayOf, QUESTION_UNITS, setup, submit } from './support/workflow.ts';
+import { buildQuiz, dashboard, DAY0, enrol, EXAM_ON, FIXTURE, journeyIdOf, logBody, logUnits, middayOf, QUESTION_UNITS, setup, submit } from './support/workflow.ts';
 
 const SEARCH = 'lu.alg.binary-search-sorting';
 const TCP = 'lu.cn.tcp';
@@ -209,5 +210,34 @@ describe('student workflow (end to end)', () => {
     await db.updateTable('lu_state').set({ state: JSON.stringify(tampered) }).where('journey_id', '=', journeyId).where('learning_unit_id', '=', SEARCH).execute();
     const report = await verifyJourney(db, journeyId);
     assert.deepEqual(report.mismatches, [`LU state ${SEARCH}`]);
+  });
+});
+
+describe('Q-48: a log needs only topics, units, perceived difficulty and depth (LOG-01)', () => {
+  let t: TestApp;
+  let token: string;
+
+  before(async () => {
+    t = await setup();
+    token = await enrol(t, 'q48');
+  });
+  after(async () => t.close());
+
+  it('Q-48: logs without description or source and stores both as null', async () => {
+    const { whatLearned: _w, source: _s, ...minimal } = logBody([SEARCH]);
+    assert.deepEqual(Object.keys(minimal).sort(), ['depth', 'learningUnitIds', 'perceivedDifficulty', 'topicIds']);
+    const logged = await call(t.app, 'POST', '/api/journey/learning-sessions', token, minimal, { 'idempotency-key': randomUUID() });
+    assert.equal(logged.status, 200, JSON.stringify(logged.body));
+    assert.equal(logged.body.units[0].outcome, 'cycle_started');
+    const row = await t.database.handle.db.selectFrom('learning_session').select(['what_learned', 'source']).where('id', '=', logged.body.sessionId).executeTakeFirstOrThrow();
+    assert.deepEqual(row, { what_learned: null, source: null });
+    assert.deepEqual((await verifyJourney(t.database.handle.db, await journeyIdOf(t, token))).mismatches, [], 'replay is unaffected');
+  });
+
+  it('Q-48: an empty description or source is refused, not stored as empty', async () => {
+    for (const field of ['whatLearned', 'source'] as const) {
+      const r = await call(t.app, 'POST', '/api/journey/learning-sessions', token, { ...logBody([TCP]), [field]: '' }, { 'idempotency-key': randomUUID() });
+      assert.equal(r.status, 400, field);
+    }
   });
 });
