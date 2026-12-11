@@ -78,6 +78,15 @@ Exam Readiness            ← one number, one sentence of meaning
 
 Use the same words everywhere, taken from the Functional Spec terminology: *readiness, retention, mastery level, cleared, revision, backlog (debt), exited / locked in, PYQ*. Student-facing copy may say "backlog" for revision debt, and it must be consistent.
 
-## 11. Visual direction (approved, not yet designed)
+## 11. Visual direction: warm daylight Mars
 
-The approved long-term visual identity is **Mars-inspired: red, orange and cosmic** (product owner, 2026-12-03, audit Q-35). It has not been designed yet, and the current interface is deliberately functional ([D-09](DECISION_RECORDS/D-09_TECH_STACK.md)). When it is designed, the principles above still apply, in particular §5: brand red and orange are identity colours, not failure signals, and the design must avoid red walls.
+The visual identity is Mars-inspired (product owner, 2026-12-03, audit Q-35). It is now designed as **warm daylight Mars** (product owner, 2026-12-11, audit Q-52):
+
+- **Light-first.** Calm, readable daylight surfaces. Dark mode is **deferred**. When it is added, it is a swap of the same role-named tokens, not a separate design.
+- **Near-monochrome on warm neutrals.** Paper, sand and stone tones carry the interface, and ink carries the text. Hierarchy comes from type, weight and spacing, not from colour.
+- **Mars red (#C1440E) is the single identity accent.** It marks the primary action and the brand. No other hue competes with it. A muted green is the only other colour, and it is reserved for demonstrated correctness.
+- **Every text and background pair meets WCAG AA** (at least 4.5:1).
+
+The principles above still apply, in particular §5: **red and orange are identity colours, never failure signals**, and there are **no red walls**. An incorrect answer, an error or a "not cleared yet" is shown in ink, never in red.
+
+The tokens are defined once, by role, in the web app's stylesheet (`apps/web/src/styles.css`). Pages use the tokens, never raw colour values.
