@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import type { Me } from '@mars/contracts';
 import { ApiError } from './api.ts';
 import { useAuth } from './auth.tsx';
@@ -31,41 +31,60 @@ export function App() {
     if (auth.signedIn) void refresh();
   }, [auth.signedIn, refresh]);
 
+  const hasJourney = auth.signedIn && me !== null && me !== 'unregistered' && me.journey !== null;
+  const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'active' : undefined);
+
   return (
-    <div className="shell">
-      <header className="top">
-        <Link to="/">
-          <strong>MARS</strong>
-        </Link>
-        <span className="muted">Learn anywhere. Prove it. Retain it.</span>
-        {auth.signedIn && me !== null && me !== 'unregistered' && me.journey !== null && <Link to="/progress">Progress</Link>}
-        {auth.signedIn && (
-          <button className="link" onClick={() => void auth.signOut()}>
-            Sign out
-          </button>
-        )}
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link to="/" className="brand">
+            <span className="brand-mark" aria-hidden="true" />
+            MARS
+          </Link>
+          {hasJourney && (
+            <nav className="nav" aria-label="Main">
+              <NavLink to="/" end className={navClass}>
+                Dashboard
+              </NavLink>
+              <NavLink to="/log" className={navClass}>
+                Log learning
+              </NavLink>
+              <NavLink to="/progress" className={navClass}>
+                Progress
+              </NavLink>
+            </nav>
+          )}
+          {auth.signedIn && (
+            <button className="link signout" onClick={() => void auth.signOut()}>
+              Sign out
+            </button>
+          )}
+        </div>
       </header>
-      <main>
-        {error !== null && <p className="error">{error}</p>}
-        {!auth.signedIn ? (
-          <SignIn />
-        ) : me === null ? (
-          <p className="muted">Loading…</p>
-        ) : me === 'unregistered' ? (
-          <Register onDone={refresh} />
-        ) : me.journey === null ? (
-          <StartJourney onStarted={refresh} />
-        ) : (
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/progress" element={<ProgressPage />} />
-            <Route path="/log" element={<LogLearningPage />} />
-            <Route path="/quiz/:quizId" element={<QuizPage userId={me.userId} />} />
-            <Route path="/result/:quizId" element={<ResultPage />} />
-            <Route path="*" element={<DashboardPage />} />
-          </Routes>
-        )}
-      </main>
-    </div>
+      <div className="shell">
+        <main>
+          {error !== null && <p className="error">{error}</p>}
+          {!auth.signedIn ? (
+            <SignIn />
+          ) : me === null ? (
+            <p className="muted">Loading…</p>
+          ) : me === 'unregistered' ? (
+            <Register onDone={refresh} />
+          ) : me.journey === null ? (
+            <StartJourney onStarted={refresh} />
+          ) : (
+            <Routes>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/progress" element={<ProgressPage />} />
+              <Route path="/log" element={<LogLearningPage />} />
+              <Route path="/quiz/:quizId" element={<QuizPage userId={me.userId} />} />
+              <Route path="/result/:quizId" element={<ResultPage />} />
+              <Route path="*" element={<DashboardPage />} />
+            </Routes>
+          )}
+        </main>
+      </div>
+    </>
   );
 }

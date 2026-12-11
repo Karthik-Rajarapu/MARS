@@ -43,9 +43,19 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font-sans); }
-.shell { max-width: 820px; margin: 0 auto; padding: 0 16px 48px; }
-.top { display: flex; gap: 12px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--sand-300); margin-bottom: 20px; flex-wrap: wrap; }
-.top .link { margin-left: auto; }
+/* Desktop shell: content and top bar share one 1120px column (laptop 1280–1440px). */
+.shell { max-width: 1120px; margin: 0 auto; padding: 32px 32px 48px; }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--sand-300); }
+.topbar-inner { max-width: 1120px; margin: 0 auto; padding: 0 32px; min-height: 64px; display: flex; align-items: center; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 600; font-size: 18px; color: var(--ink); text-decoration: none; }
+.brand-mark { width: 16px; height: 16px; border-radius: 50%; background: var(--mars); }
+.nav { display: flex; gap: 28px; align-self: stretch; margin: 0 auto; }
+.nav a { display: flex; align-items: center; color: var(--stone-700); text-decoration: none; border-bottom: 2px solid transparent; padding-top: 2px; }
+.nav a:hover { color: var(--ink); }
+.nav a.active { color: var(--ink); border-bottom-color: var(--ink); }
+.brand:focus-visible, .nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.topbar .signout { margin-left: auto; }
+.nav + .signout { margin-left: 0; }
 h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
 h1 { font-size: 1.4rem; margin: 0 0 8px; }
 h2 { font-size: 1.1rem; margin: 20px 0 8px; }
@@ -94,3 +104,32 @@ th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--sand
 .correct { color: var(--correct); }
 /* §5: an incorrect answer is not a failure signal. Ink, never red. */
 .incorrect { color: var(--ink); }
+/* Dashboard (DASH-01 order: next action, readiness, retention, backlog). Mars red only on the hero mark, the readiness bar and primary buttons. */
+.hero { position: relative; overflow: hidden; padding: 32px 180px 28px 32px; margin-bottom: 24px; }
+.hero-mark { position: absolute; width: 120px; height: 120px; border-radius: 50%; background: var(--mars); right: -36px; top: 50%; transform: translateY(-50%); }
+.hero .label { margin: 0 0 10px; }
+.hero-title { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 8px; }
+.hero-review { margin: 0 0 20px; color: var(--stone-700); }
+.hero-actions { margin-top: 20px; }
+.hero-demo p { margin: 20px 0 0; font-size: 14px; }
+.hero-demo button { min-height: 32px; padding: 4px 12px; font-size: 14px; font-weight: 500; }
+.notice { display: inline-flex; align-items: center; gap: 8px; background: var(--sand-100); color: var(--ink); border-radius: 12px; padding: 10px 14px; }
+.notice svg { flex: none; color: var(--ink); }
+.dash-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: start; }
+.dash-grid .card { margin-bottom: 0; }
+.dash-side { display: grid; gap: 24px; }
+.dash-grid h2 { margin-top: 0; }
+.readiness-number { font-family: var(--font-display); font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; margin: 8px 0 12px; }
+.readiness-bar { height: 6px; border-radius: 999px; background: var(--sand-100); overflow: hidden; margin-bottom: 20px; }
+.readiness-bar span { display: block; height: 100%; background: var(--mars); border-radius: inherit; }
+.card-footer { margin: 16px 0 0; }
+.data-table th, .data-table td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--sand-300); vertical-align: top; }
+.data-table th:last-child, .data-table td:last-child { padding-right: 0; }
+.data-table th { font-family: var(--font-mono); font-size: 12px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; color: var(--stone-700); padding-top: 0; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+/* A chapter and its components line read as one row (DESIGN §2). */
+.data-table tr:has(+ .components-row) td { border-bottom: 0; padding-bottom: 2px; }
+.data-table .components-row td { padding-top: 0; font-size: 14px; color: var(--stone-700); }
+@media (max-width: 900px) {
+  .dash-grid { grid-template-columns: 1fr; }
+}
