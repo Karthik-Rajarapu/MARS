@@ -3,7 +3,8 @@
  * Q-39: a unit the server marks not loggable is shown greyed out with "questions coming soon" and can't be selected.
  * The page only reads the server's `loggable` flag; it never decides loggability itself.
  */
-import type { LogSuggestResponse, SyllabusView } from '@mars/contracts';
+import type { LogLearningResponse, LogSuggestResponse, SyllabusView } from '@mars/contracts';
+import { shortDate } from './format.ts';
 
 export const COMING_SOON = 'questions coming soon';
 
@@ -66,4 +67,17 @@ export function suggestionNotice(source: LogSuggestResponse['source'] | null): s
 export function suggestionSubmission(suggestions: readonly Suggestion[], selected: readonly string[]): { topicIds: string[]; learningUnitIds: string[] } {
   const chosen = suggestions.filter((s) => s.loggable && selected.includes(s.unitId));
   return { topicIds: [...new Set(chosen.flatMap((s) => s.topicIds))], learningUnitIds: chosen.map((s) => s.unitId) };
+}
+
+// ── Confirmation (F3 step 5) ───────────────────────────────────────────────────────────────────────
+type LoggedUnit = LogLearningResponse['units'][number];
+
+/**
+ * What the log did to one unit, in words. The outcome and date are the server's. SCH-01: a new unit's first review;
+ * a relearned unit's next review; EXIT-02: re-logging an exited unit records it but never restarts its reviews.
+ */
+export function loggedOutcomeLine(unit: Pick<LoggedUnit, 'outcome' | 'nextDueOn'>): string {
+  if (unit.outcome === 'cycle_started') return `First review on ${shortDate(unit.nextDueOn)}`;
+  if (unit.outcome === 'relearn_logged') return `Next review on ${shortDate(unit.nextDueOn)}`;
+  return "Already locked in; reviews don't restart";
 }
