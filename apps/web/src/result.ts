@@ -4,6 +4,7 @@
  * server. No threshold is applied here.
  */
 import type { QuizResult, QuizView } from '@mars/contracts';
+import { percent, shortDate } from './format.ts';
 
 export type Tone = 'ok' | 'warn' | 'info';
 
@@ -83,4 +84,52 @@ export function backlogLine(result: Pick<QuizResult, 'debtOutstanding' | 'locked
  */
 export function exitedLines(units: readonly Pick<QuizResult['units'][number], 'title' | 'exited'>[]): string[] {
   return units.filter((u) => u.exited).map((u) => `Retention locked in for ${u.title}: you've proven it at exam level. MARS won't quiz you on it again.`);
+}
+
+/** The small label over the result: which quiz it was and the local day it was submitted. */
+export function quizLabel(result: Pick<QuizResult, 'kind' | 'submittedOn'>): string {
+  return `${result.kind === 'primary' ? "Today's review quiz" : 'Backlog quiz'} · ${shortDate(result.submittedOn)}`;
+}
+
+/**
+ * The result headline (POST-02: celebrate only what the server says happened). An exit (EXIT-02, F11) comes first,
+ * then what the quiz cleared, then "Not cleared yet." for a non-qualifying score (§5, never "failed"), and otherwise a
+ * neutral "Quiz submitted." for the other no-effect causes. It never celebrates more than that.
+ */
+export function resultHeadline(result: Pick<QuizResult, 'cleared' | 'debtNoEffect' | 'units'>): string {
+  if (result.units.some((u) => u.exited)) return 'Retention locked in.';
+  if (result.cleared === 'required_assessment') return "Today's review is done.";
+  if (result.cleared === 'debt_item') return 'Backlog quiz cleared.';
+  if (result.debtNoEffect === 'not_qualifying') return 'Not cleared yet.';
+  return 'Quiz submitted.';
+}
+
+/**
+ * The short hint under the score (POST-01 qualifying status). Whether the quiz qualified is the server's; no threshold is
+ * named here, so the copy cannot drift from the parameter set. The full meaning is QUALIFYING_NOTE.
+ */
+export function scoreHint(result: Pick<QuizResult, 'qualifying'>): string {
+  return `${result.qualifying ? 'Qualifying' : 'Not qualifying yet'} · not a mastery score`;
+}
+
+export interface ReadinessTile {
+  readonly value: string;
+  readonly assessed: boolean;
+  readonly hint: string;
+}
+
+/**
+ * The readiness tile (POST-01, DESIGN §4). The server sends no readiness when no question was answered (no evidence), so
+ * readiness did not move: "Unchanged", never "Not yet assessed" or 0%. A null overall is "Not yet assessed", never 0%.
+ */
+export function readinessTile(result: Pick<QuizResult, 'readiness'>): ReadinessTile {
+  if (result.readiness === null) return { value: 'Unchanged', assessed: false, hint: 'No answers to add as evidence' };
+  if (result.readiness.overall === null) return { value: 'Not yet assessed', assessed: false, hint: "From this quiz's evidence" };
+  return { value: percent(result.readiness.overall), assessed: true, hint: "From this quiz's evidence" };
+}
+
+/** POST-01 next revision date: the earliest next review among the quiz's units that did not exit (EXIT-02: an exited unit has none). */
+export function nextReviewOn(units: readonly Pick<QuizResult['units'][number], 'nextDueOn' | 'exited'>[]): string | null {
+  const dates = units.filter((u) => !u.exited && u.nextDueOn !== null).map((u) => u.nextDueOn as string);
+  return dates.length === 0 ? null : dates.sort()[0]!;
 }
