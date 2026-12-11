@@ -19,7 +19,6 @@ export function LogLearningPage() {
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [browsing, setBrowsing] = useState(false);
   const [whatLearned, setWhatLearned] = useState('');
-  const [source, setSource] = useState('');
   const [difficulty, setDifficulty] = useState('medium');
   const [depth, setDepth] = useState('working');
   const [notes, setNotes] = useState('');
@@ -58,8 +57,8 @@ export function LogLearningPage() {
       const body = {
         topicIds: fromSuggestions?.topicIds ?? topicIds,
         learningUnitIds: chosenUnitIds,
-        whatLearned,
-        source,
+        // Q-48: the description is optional extra context; source is not asked.
+        ...(whatLearned.trim() === '' ? {} : { whatLearned }),
         perceivedDifficulty: difficulty,
         depth,
         ...(notes.trim() === '' ? {} : { notes }),
@@ -158,12 +157,8 @@ export function LogLearningPage() {
           </>
         )}
         <label>
-          What did you learn?
-          <textarea value={whatLearned} onChange={(e) => setWhatLearned(e.target.value)} maxLength={4000} rows={3} required />
-        </label>
-        <label>
-          Source
-          <input value={source} onChange={(e) => setSource(e.target.value)} maxLength={200} placeholder="Book, video, class…" required />
+          What did you learn? (optional)
+          <textarea value={whatLearned} onChange={(e) => setWhatLearned(e.target.value)} maxLength={4000} rows={3} />
         </label>
         <div className="row">
           <label>

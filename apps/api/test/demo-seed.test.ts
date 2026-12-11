@@ -5,7 +5,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
-import { DemoStepError, EXIT_SUBJECT, GATE_CSE_2027_FIXTURE, rehearseDemo, SEED_SUBJECT, seedDemo, studentCount } from '../scripts/demo-lib.ts';
+import { DemoStepError, EXIT_SUBJECT, GATE_CSE_2027_FIXTURE, npmInvocation, pasteCommand, rehearseDemo, SEED_SUBJECT, seedDemo, studentCount } from '../scripts/demo-lib.ts';
 import { ingestFixture, readFixture } from '../src/reference/ingest.ts';
 import { verifyJourney } from '../src/services/replay.ts';
 import { call, type TestApp } from './support/harness.ts';
@@ -75,7 +75,8 @@ describe('demo:seed (DEBT-01, A-01)', () => {
         /Mastery 1 → 2\./,
         /today is 2026-10-08, Day 7 of the journey/,
         /Review quiz: 10 questions \(5 × L3, 2 × L2, 3 × L1\), every answer correct\. 10 of 10 correct\. Mastery 2 → 3\./,
-        /Demo clock moved forward 13 days \(to the day before the Day-21 review\): today is 2026-10-21, Day 20 of the journey\./,
+        // A blank line separates the two students' sections.
+        /Demo clock moved forward 13 days \(to the day before the Day-21 review\): today is 2026-10-21, Day 20 of the journey\.\n\n"demo": the main student\./,
         /Signed in as "demo"/,
         /Nothing logged\./,
         /Seeded\. Students: "exit-demo" and "demo"\. The demo clock is on 2026-10-21\./,
@@ -198,5 +199,37 @@ describe('demo:run (DEBT-01, A-01, RDY-03, EXIT-01, EXIT-02)', () => {
     } finally {
       await t.close();
     }
+  });
+});
+
+describe('demo:server output', () => {
+  const vars = [['NODE_ENV', 'development'], ['DEMO_CLOCK', 'enabled'], ['DATABASE_URL', 'postgres://postgres:pw@127.0.0.1:5433/mars_demo'], ['MARS_URL', 'http://localhost:8080']] as const;
+
+  it('prints the commands in PowerShell syntax on Windows', () => {
+    assert.equal(
+      pasteCommand('win32', vars, 'npm run demo:seed -w apps/api'),
+      "$env:NODE_ENV='development'; $env:DEMO_CLOCK='enabled'; $env:DATABASE_URL='postgres://postgres:pw@127.0.0.1:5433/mars_demo'; $env:MARS_URL='http://localhost:8080'; npm run demo:seed -w apps/api",
+    );
+    assert.equal(pasteCommand('win32', [['X', "it's"]], 'cmd'), "$env:X='it''s'; cmd");
+  });
+
+  it('prints the commands in POSIX syntax elsewhere', () => {
+    for (const platform of ['linux', 'darwin'] as const) {
+      assert.equal(
+        pasteCommand(platform, vars, 'npm run demo:run -w apps/api'),
+        'NODE_ENV=development DEMO_CLOCK=enabled DATABASE_URL=postgres://postgres:pw@127.0.0.1:5433/mars_demo MARS_URL=http://localhost:8080 npm run demo:run -w apps/api',
+      );
+    }
+    assert.equal(pasteCommand('linux', [['X', "a b'c"]], 'cmd'), "X='a b'\\''c' cmd");
+  });
+
+  it('starts npm without shell: true plus an args array (DEP0190)', () => {
+    assert.deepEqual(npmInvocation('win32', 'C:/node/node.exe', 'C:/node/node_modules/npm/bin/npm-cli.js', ['run', 'build']), {
+      command: 'C:/node/node.exe',
+      args: ['C:/node/node_modules/npm/bin/npm-cli.js', 'run', 'build'],
+      shell: false,
+    });
+    assert.deepEqual(npmInvocation('win32', 'node', undefined, ['run', 'build']), { command: 'npm run build', args: [], shell: true });
+    assert.deepEqual(npmInvocation('linux', 'node', undefined, ['run', 'build']), { command: 'npm', args: ['run', 'build'], shell: false });
   });
 });

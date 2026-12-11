@@ -5,11 +5,11 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
-import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
+import { decodeJwt, exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose';
 import Fastify from 'fastify';
 import { trustProxyOption } from '../src/app.ts';
 import { ConfigError, loadConfig } from '../src/config.ts';
-import { AuthError, createOidcVerifier } from '../src/auth/verifier.ts';
+import { AuthError, createOidcVerifier, DEV_TOKEN_TTL_SECONDS } from '../src/auth/verifier.ts';
 import { migrate, pendingMigrations } from '../src/db/migrate.ts';
 import { call, createTestApp, createTestDatabase, type TestApp } from './support/harness.ts';
 
@@ -91,7 +91,7 @@ describe('forward-only migrations (D-09 §2)', () => {
       const pool = database.handle.pool;
       assert.ok((await pendingMigrations(pool)).length >= 2);
       const applied = await migrate(pool);
-      assert.deepEqual(applied, ['001_identity', '002_learning', '003_mastery_last_advanced']);
+      assert.deepEqual(applied, ['001_identity', '002_learning', '003_mastery_last_advanced', '004_learning_session_optional_text']);
       assert.deepEqual(await migrate(pool), [], 'a second run applies nothing');
       assert.deepEqual(await pendingMigrations(pool), []);
 
@@ -204,5 +204,37 @@ describe('OIDC token verification (D-18)', () => {
     await assert.rejects(verifier.verify(await sign(privateKey, { iss: 'https://evil.example.com' })), AuthError);
     await assert.rejects(verifier.verify(await sign(privateKey, { exp: '-10m' })), AuthError);
     await assert.rejects(verifier.verify(await sign(otherKey, {})), AuthError);
+  });
+});
+
+describe('P1-4: dev sign-in lifetime applies only in dev mode', () => {
+  it('P1-4: a dev token from /api/dev/token lasts 12 hours', async () => {
+    const t = await createTestApp();
+    try {
+      const r = await call(t.app, 'POST', '/api/dev/token', null, { subject: 'walkthrough' });
+      assert.equal(r.status, 200);
+      const claims = decodeJwt(r.body.accessToken);
+      assert.equal(DEV_TOKEN_TTL_SECONDS, 43_200);
+      assert.equal(claims.exp! - claims.iat!, 43_200);
+      assert.equal((await call(t.app, 'GET', '/api/me', r.body.accessToken)).body.error, 'not_registered', 'the token is accepted');
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('P1-4: with AUTH_MODE=oidc there is no dev issuer and /api/dev/token does not exist', async () => {
+    const oidc = { mode: 'oidc', issuer: 'https://id.example.com/', audience: 'mars-api', clientId: 'spa', scope: 'openid', jwksUrl: null } as const;
+    const verifier = createOidcVerifier(oidc);
+    assert.equal(verifier.devIssuer, null);
+    const t = await createTestApp({
+      env: { AUTH_MODE: 'oidc', OIDC_ISSUER: oidc.issuer, OIDC_AUDIENCE: oidc.audience, OIDC_CLIENT_ID: oidc.clientId },
+      deps: { verifier },
+    });
+    try {
+      assert.equal(t.config.auth.mode, 'oidc');
+      assert.equal((await call(t.app, 'POST', '/api/dev/token', null, { subject: 'walkthrough' })).status, 404);
+    } finally {
+      await t.close();
+    }
   });
 });

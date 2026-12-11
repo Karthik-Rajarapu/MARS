@@ -37,6 +37,17 @@ describe('HTTP contracts', () => {
     assert.equal(Check(LogLearningBody, { ...body, timeSpentMinutes: 30 }), false);
   });
 
+  it('Q-48: LogLearningBody accepts a log without description or source, but not empty ones', () => {
+    const minimal = { topicIds: ['t'], learningUnitIds: ['lu'], perceivedDifficulty: 'medium', depth: 'working' };
+    assert.ok(Check(LogLearningBody, minimal));
+    assert.ok(Check(LogLearningBody, { ...minimal, whatLearned: 'x' }));
+    assert.ok(Check(LogLearningBody, { ...minimal, source: 'book' }));
+    assert.equal(Check(LogLearningBody, { ...minimal, whatLearned: '' }), false);
+    assert.equal(Check(LogLearningBody, { ...minimal, source: '' }), false);
+    assert.equal(Check(LogLearningBody, { topicIds: ['t'], learningUnitIds: ['lu'], depth: 'working' }), false, 'perceived difficulty stays required');
+    assert.equal(Check(LogLearningBody, { topicIds: ['t'], learningUnitIds: ['lu'], perceivedDifficulty: 'medium' }), false, 'depth stays required');
+  });
+
   it('StartJourneyBody requires a local date', () => {
     assert.ok(Check(StartJourneyBody, { examId: 'gate-cse', attemptOn: '2027-02-07' }));
     assert.equal(Check(StartJourneyBody, { examId: 'gate-cse', attemptOn: '07/02/2027' }), false);

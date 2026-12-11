@@ -59,8 +59,8 @@
 | Field | Required | Notes |
 |---|---|---|
 | Syllabus topic(s) | Yes (Exam Prep) | The student picks from the official syllabus. AI may suggest. |
-| What was learned | Yes | Free text. It is the main input for AI structuring. |
-| Source | Yes | e.g. book, video, class. Free text or a chosen category. |
+| What was learned | No | Free text, extra context only. Never empty when given (Q-48). |
+| Source | No | e.g. book, video, class. Not asked in the first release's form (Q-48). |
 | Perceived difficulty | Yes | Self-report. |
 | Learning depth | Yes | Self-report (e.g. overview / working / deep). Exact scale [D-21]. |
 | Confidence | No | A prediction signal only (§3.1). |

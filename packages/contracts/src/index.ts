@@ -90,8 +90,9 @@ export const LogLearningBody = Type.Object(
   {
     topicIds: Type.Array(Id, { minItems: 1, maxItems: 20, uniqueItems: true }),
     learningUnitIds: Type.Array(Id, { minItems: 1, maxItems: 20, uniqueItems: true }),
-    whatLearned: Type.String({ minLength: 1, maxLength: 4000 }),
-    source: Type.String({ minLength: 1, maxLength: 200 }),
+    // Q-48: both optional (extra context only); when sent they must not be empty.
+    whatLearned: Type.Optional(Type.String({ minLength: 1, maxLength: 4000 })),
+    source: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
     perceivedDifficulty: PerceivedDifficulty,
     depth: LearningDepth,
     notes: Type.Optional(Type.String({ maxLength: 2000 })),

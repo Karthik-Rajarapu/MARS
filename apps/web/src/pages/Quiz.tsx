@@ -3,23 +3,41 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { minutes } from '../format.ts';
+import { clearDraft, loadDraft, saveDraft, submitQuiz, type Answers } from '../quiz-draft.ts';
 
-/** Answers stay in the browser until submission (D-27 §2); the server scores them. */
-export function QuizPage() {
+/**
+ * Answers stay in the browser until submission (D-27 §2); the server scores them. P1-4: they are also kept in
+ * localStorage per student and quiz, so a reload or an expired sign-in does not lose them.
+ */
+export function QuizPage({ userId }: { userId: string }) {
   const { api } = useAuth();
   const { quizId = '' } = useParams();
   const navigate = useNavigate();
   const [quiz, setQuiz] = useState<QuizView | null>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [answers, setAnswers] = useState<Answers>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api
       .get<QuizView>(`/journey/quizzes/${quizId}`)
-      .then((q) => (q.submitted ? navigate(`/result/${quizId}`, { replace: true }) : setQuiz(q)))
+      .then((q) => {
+        if (q.submitted) {
+          clearDraft(localStorage, userId, q.quizId);
+          navigate(`/result/${quizId}`, { replace: true });
+          return;
+        }
+        setAnswers(loadDraft(localStorage, userId, q)); // P1-4: restore
+        setQuiz(q);
+      })
       .catch((e: Error) => setError(e.message));
-  }, [api, quizId, navigate]);
+  }, [api, quizId, navigate, userId]);
+
+  const choose = (questionId: string, option: number) => {
+    const next = { ...answers, [questionId]: option };
+    setAnswers(next);
+    if (quiz !== null) saveDraft(localStorage, userId, quiz.quizId, next); // P1-4: save
+  };
 
   const submit = async () => {
     if (quiz === null) return;
@@ -28,9 +46,7 @@ export function QuizPage() {
     setBusy(true);
     setError(null);
     try {
-      await api.post(`/journey/quizzes/${quiz.quizId}/submission`, {
-        answers: quiz.questions.map((q) => ({ questionId: q.questionId, selectedOption: answers[q.questionId] ?? null })),
-      });
+      await submitQuiz(api, localStorage, userId, quiz, answers); // clears the draft only on success
       navigate(`/result/${quiz.quizId}`);
     } catch (e) {
       setError((e as Error).message);
@@ -55,7 +71,7 @@ export function QuizPage() {
           <p className="stem">{q.stem}</p>
           {q.options.map((option, index) => (
             <label className="option" key={index}>
-              <input type="radio" name={q.questionId} checked={answers[q.questionId] === index} onChange={() => setAnswers({ ...answers, [q.questionId]: index })} />
+              <input type="radio" name={q.questionId} checked={answers[q.questionId] === index} onChange={() => choose(q.questionId, index)} />
               {option}
             </label>
           ))}

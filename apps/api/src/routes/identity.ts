@@ -3,7 +3,7 @@ import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { DevTokenBody, DevTokenResponse, ErrorBody, Me, PublicConfig, RegisterBody } from '@mars/contracts';
 import { authenticate, type AppDeps } from '../app.ts';
-import type { Identity } from '../auth/verifier.ts';
+import { DEV_TOKEN_TTL_SECONDS, type Identity } from '../auth/verifier.ts';
 import type { DatabaseHandle } from '../db/pool.ts';
 import { AppError, badRequest } from '../http/errors.ts';
 import { findActiveJourney, toJourneySummary } from '../services/journeys.ts';
@@ -55,7 +55,8 @@ export function registerIdentityRoutes(api: FastifyInstance, deps: AppDeps): voi
     app.post(
       '/dev/token',
       { config: { rateLimit: { max: 30, timeWindow: '1 minute' } }, schema: { body: DevTokenBody, response: { 200: DevTokenResponse } } },
-      async (request) => ({ accessToken: await devIssuer.mint(`dev|${request.body.subject}`) }),
+      // P1-4: dev sign-in lasts 12 hours (DEV_TOKEN_TTL_SECONDS).
+      async (request) => ({ accessToken: await devIssuer.mint(`dev|${request.body.subject}`, DEV_TOKEN_TTL_SECONDS) }),
     );
   }
 

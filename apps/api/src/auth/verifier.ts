@@ -63,6 +63,13 @@ export function createOidcVerifier(config: Extract<AuthConfig, { mode: 'oidc' }>
 export const DEV_ISSUER = 'urn:mars:dev-issuer';
 export const DEV_AUDIENCE = 'urn:mars:api';
 
+/**
+ * P1-4: dev sign-in tokens last 12 hours, so a stage demo or rehearsal does not expire mid-quiz. Only the dev issuer
+ * uses it, and that issuer exists only with AUTH_MODE=dev, which config refuses in production. OIDC token lifetimes
+ * are the identity provider's and are unchanged.
+ */
+export const DEV_TOKEN_TTL_SECONDS = 12 * 60 * 60;
+
 export interface DevIssuer {
   mint(subject: string, ttlSeconds?: number): Promise<string>;
 }
@@ -72,7 +79,7 @@ export async function createDevVerifier(): Promise<TokenVerifier> {
   const { privateKey, publicKey } = await generateKeyPair('ES256');
   const getKey: JWTVerifyGetKey = async () => publicKey as CryptoKey;
   const devIssuer: DevIssuer = {
-    mint: (subject, ttlSeconds = 3600) =>
+    mint: (subject, ttlSeconds = DEV_TOKEN_TTL_SECONDS) =>
       new SignJWT({})
         .setProtectedHeader({ alg: 'ES256' })
         .setIssuer(DEV_ISSUER)

@@ -71,6 +71,31 @@ export function suggestBanner(env: Readonly<Record<string, string | undefined>>)
     : 'log suggestions: keywords only (set SUGGEST_LLM=gemini, GEMINI_API_KEY and GEMINI_MODEL to try Gemini)';
 }
 
+/**
+ * A command line with environment variables, ready to paste into the shell demo:server runs in: PowerShell on
+ * Windows (`$env:NAME='value'; …`), a POSIX shell elsewhere (`NAME=value … command`). Values are quoted for that shell.
+ * In PowerShell the variables stay set in that terminal afterwards.
+ */
+export function pasteCommand(platform: NodeJS.Platform, vars: readonly (readonly [string, string])[], command: string): string {
+  if (platform === 'win32') {
+    const sets = vars.map(([name, value]) => `$env:${name}='${value.replaceAll("'", "''")}'`);
+    return [...sets, command].join('; ');
+  }
+  const quote = (value: string) => (/^[A-Za-z0-9_./:@%+=,-]+$/.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`);
+  return [...vars.map(([name, value]) => `${name}=${quote(value)}`), command].join(' ');
+}
+
+/**
+ * How to start `npm <args>` without `shell: true` plus an args array, which Node deprecates (DEP0190). Under
+ * `npm run`, npm_execpath names npm's own JavaScript entry point, which runs with this Node on every platform.
+ * Without it, Windows needs a shell for npm.cmd: the command is then one string with no args array.
+ */
+export function npmInvocation(platform: NodeJS.Platform, nodePath: string, npmExecPath: string | undefined, args: readonly string[]): { command: string; args: string[]; shell: boolean } {
+  if (npmExecPath !== undefined && /\.[cm]?js$/.test(npmExecPath)) return { command: nodePath, args: [npmExecPath, ...args], shell: false };
+  if (platform === 'win32') return { command: ['npm', ...args].join(' '), args: [], shell: true };
+  return { command: 'npm', args: [...args], shell: false };
+}
+
 /** Why the scripts must not run in this environment, or null. Mirrors the server's own demo-clock guard. */
 export function demoRefusal(env: Readonly<Record<string, string | undefined>>): string | null {
   if (env['NODE_ENV'] === 'production') return 'Refusing to run: NODE_ENV is production. The demo scripts are for a throwaway development database only.';
@@ -395,6 +420,7 @@ export async function seedDemo(options: DemoOptions): Promise<SeedOutcome> {
   const eve = await dashboard(exitClient, `Seed, ${EXIT_SUBJECT}`);
   check(`Seed, ${EXIT_SUBJECT}`, eve.nextAction.kind === 'log_learning' && eve.debt.outstanding === 0, 'nothing due and no backlog on the eve of the exit review', { nextAction: eve.nextAction, debt: eve.debt });
 
+  print(''); // a blank line between the two students' sections
   print(`"${SEED_SUBJECT}": the main student.`);
   const mainClient = new DemoClient(options.baseUrl);
   const main = await enrol(mainClient, `Seed, ${SEED_SUBJECT}`, SEED_SUBJECT, print);

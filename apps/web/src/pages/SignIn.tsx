@@ -20,6 +20,7 @@ export function SignIn() {
     return (
       <section className="card">
         <h1>Sign in</h1>
+        {auth.sessionExpired && <p className="muted">Your session expired. Sign in again to continue where you left off.</p>}
         <p>MARS turns what you study into proven, lasting knowledge.</p>
         <button onClick={() => void auth.signIn()}>Sign in</button>
       </section>
@@ -28,6 +29,7 @@ export function SignIn() {
   return (
     <section className="card">
       <h1>Sign in (development)</h1>
+      {auth.sessionExpired && <p className="muted">Your session expired. Sign in again to continue where you left off.</p>}
       <p className="muted">This server runs in development mode. Pick any test name; each name is a separate student.</p>
       <form onSubmit={(e) => void submit(e)}>
         <label>
