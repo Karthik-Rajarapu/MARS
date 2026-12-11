@@ -18,6 +18,14 @@ export function minutes(seconds: number): string {
   return `about ${Math.max(1, Math.round(seconds / 60))} min`;
 }
 
+/**
+ * QS-02: only official PYQs carry a server label starting "Official PYQ"; every other source says "(not a PYQ)",
+ * so a plain "contains PYQ" check would be wrong. Used only to style the source tag.
+ */
+export function isOfficialPyqLabel(sourceLabel: string): boolean {
+  return sourceLabel.startsWith('Official PYQ');
+}
+
 export const MASTERY_NAMES = ['Not yet demonstrated', 'L1 Conceptual', 'L2 Problem-based', 'L3 PYQ', 'L4 Exam-level PYQ'] as const;
 
 export function masteryName(level: number): string {
