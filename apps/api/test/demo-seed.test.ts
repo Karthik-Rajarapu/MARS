@@ -125,16 +125,19 @@ describe('demo:run (DEBT-01, A-01, RDY-03, EXIT-01, EXIT-02)', () => {
         /today is 2026-10-02, Day 1 of the journey/,
         /Next action \(take_primary_quiz\)/,
         /Result: 16 of 16 correct\. Score 100%\.\n {2}Qualifying: yes\. Cleared: today's required review\./,
-        /Next action \(log_learning\)/,
-        /Next review: 2026-10-04\./,
-        // Step 3: below 35% on Day 3, then midnight turns the open review into one backlog item (DEBT-01).
-        /today is 2026-10-04, Day 3 of the journey/,
-        /Result: 0 of 16 correct\. Score 0% · 0 of 26 points\. Points weight harder questions: level 1 = 1 point, level 2 = 2 points\.\n {2}Qualifying: no\. Cleared: nothing\./,
+        // Q-51: 8 of the 11 units get their 2 L1 questions; 3 are carried forward, so the next review is tomorrow.
+        /Next action \(log_learning\): "Today's review is done\. 3 topics didn't fit and are first in line tomorrow\."/,
+        /Next review: 2026-10-03\./,
+        // Step 3: below 35% on Day 2 (the 3 carried units' review), then midnight turns the open review into one backlog
+        // item (DEBT-01).
+        /today is 2026-10-03, Day 2 of the journey/,
+        /Built today's review quiz: 9 questions/,
+        /Result: 0 of 9 correct\. Score 0%\.\n {2}Qualifying: no\. Cleared: nothing\./,
         /Next action \(required_not_cleared\)/,
         /Backlog before midnight: 0 items\./,
-        /today is 2026-10-05, Day 4 of the journey/,
-        /Backlog: the review of 2026-10-04 \(\d+ units?\) is waiting\. Logging is still open\./,
-        // Day 3's units carry forward into Day 4's review, which comes first (DEBT-02); the backlog stays visible.
+        /today is 2026-10-04, Day 3 of the journey/,
+        /Backlog: the review of 2026-10-03 \(3 units\) is waiting\. Logging is still open\./,
+        // Day 2's units carry forward into Day 3's review, which comes first (DEBT-02); the backlog stays visible.
         /Next action \(take_primary_quiz\)/,
         // Step 4: components per chapter. Algorithms and CN have PYQs on 2027.1 but the demo student has answered none, so P and X
         // show "answered yet" labels and no number, never 0% (Q-46); chapters without evidence are not assessed.
@@ -151,8 +154,8 @@ describe('demo:run (DEBT-01, A-01, RDY-03, EXIT-01, EXIT-02)', () => {
         /Mastery 0 → 1\./,
         /Mastery 1 → 2\./,
         /Mastery 2 → 3\./,
-        /\(to the day before the Day-21 review\): today is 2026-10-25, Day 20 of the journey\./,
-        /"Next day":\n {2}Demo clock moved forward 1 day \(the stage button\): today is 2026-10-26, Day 21 of the journey\./,
+        /\(to the day before the Day-21 review\): today is 2026-10-24, Day 20 of the journey\./,
+        /"Next day":\n {2}Demo clock moved forward 1 day \(the stage button\): today is 2026-10-25, Day 21 of the journey\./,
         /Review quiz: 5 questions \(5 × L4\), every answer correct\. 5 of 5 correct\. Mastery 3 → 4\./,
         /Result page: "Retention locked in for Asymptotic notation and recurrences: you've proven it at exam level\. MARS won't quiz you on it again\."/,
         /Dashboard: Everything you've logged is locked in\. Log new learning to start its reviews\./,

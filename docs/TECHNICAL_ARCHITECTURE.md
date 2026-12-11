@@ -87,7 +87,7 @@ Core named parameters (registry). Values and rationale for model parameters live
 | `DEBT_LOCK_THRESHOLD` | 3 | DEBT-04 |
 | `MAX_PRIMARY_DURATION_MIN` | 20 | TIME-02 |
 | `TARGET_DURATION_MIN` | 15 | TIME-01 |
-| `MAX_QUIZ_QUESTIONS` | 16 (interim selection `qs-2`; applied by the API's selection, not the core) | D-26 §3, Q-50 |
+| `MAX_QUIZ_QUESTIONS` | 16 (interim selection `qs-3`; applied by the API's selection, not the core) | D-26 §3, Q-50 |
 | `REVISION_LADDER_DAYS` | [1, 3, 7, 21] | SCH-01 |
 | `SCHEDULE_WEIGHT_RAW` / `_ADAPTIVE` | 0.30 / 0.70 | SCH-02 |
 | `MIN_CYCLE_DAYS` | 21 | EXIT-01 |

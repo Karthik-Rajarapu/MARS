@@ -204,7 +204,10 @@ export const Dashboard = Type.Object({
   debt: Type.Object({ outstanding: Type.Integer(), locked: Type.Boolean(), items: Type.Array(Type.Object({ requiredOn: LocalDateString, dueCount: Type.Integer() })) }),
   readiness: ReadinessView,
   units: Type.Array(UnitView),
-  /** The first review strictly after today (overdue or due-today units are carried forward, never shown here). */
+  /**
+   * The next review: tomorrow when today's review is resolved and units were carried forward (Q-51); otherwise the
+   * first review strictly after today (overdue or due-today units are never shown as a review of today or earlier).
+   */
   nextReviewOn: Type.Union([Type.Null(), LocalDateString]),
 });
 export type Dashboard = Static<typeof Dashboard>;
