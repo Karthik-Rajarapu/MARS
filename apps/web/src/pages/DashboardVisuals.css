@@ -1,0 +1,56 @@
+/* Dashboard visuals (DASH-01): forgetting curve, readiness ring, retention ring. Existing tokens and tints of them only;
+   Mars orange is the one accent. Arcs draw in with stroke-dashoffset (≤ 600 ms); reduced motion shows them drawn. */
+:root {
+  --seg-retained: var(--mars);
+  --seg-due: color-mix(in srgb, var(--mars) 45%, var(--sand-300));
+  --seg-not-quizzed: color-mix(in srgb, var(--stone-500) 30%, var(--sand-300));
+}
+
+/* Forgetting curve (hero) */
+.fc-graphic { display: block; overflow: visible; }
+.fc-axis { stroke: var(--sand-300); stroke-width: 1; }
+.fc-tick { stroke: var(--stone-500); stroke-width: 1; }
+.fc-guide { stroke: var(--sand-300); stroke-width: 1; stroke-dasharray: 2 3; }
+.fc-tick-label { font-family: var(--font-mono); font-size: 11px; fill: var(--stone-700); }
+.fc-curve { fill: none; stroke: var(--stone-500); stroke-width: 1.5; stroke-linejoin: round; }
+.fc-dot { fill: var(--mars); }
+.fc-halo { fill: var(--mars); opacity: 0.14; }
+.fc-next { font-size: 12px; font-weight: 600; fill: var(--ink); }
+
+/* Rings */
+.ring { display: block; flex: none; }
+.ring-track { fill: none; stroke: var(--sand-100); stroke-width: 10; }
+.ring-track-empty { stroke: var(--sand-300); stroke-width: 2; stroke-dasharray: 4 5; }
+.ring-arc { fill: none; stroke: var(--mars); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 600ms cubic-bezier(0.33, 1, 0.68, 1); }
+.ring-mask { fill: none; stroke: #fff; stroke-width: 16; transition: stroke-dashoffset 600ms cubic-bezier(0.33, 1, 0.68, 1); }
+.ring-segment { fill: none; stroke-width: 10; }
+.ring-segment.seg-retained { stroke: var(--seg-retained); }
+.ring-segment.seg-due { stroke: var(--seg-due); }
+.ring-segment.seg-not-quizzed { stroke: var(--seg-not-quizzed); }
+.ring-value { font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; fill: var(--ink); }
+.ring-label { font-size: 12px; fill: var(--stone-700); }
+
+/* Card layouts: ring on the left, text or legend on the right */
+.ring-row { display: flex; align-items: center; gap: 24px; }
+.ring-row-text { margin: 0; }
+.ring-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ring-legend li { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+.ring-legend-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.ring-legend-swatch.seg-retained { background: var(--seg-retained); }
+.ring-legend-swatch.seg-due { background: var(--seg-due); }
+.ring-legend-swatch.seg-not-quizzed { background: var(--seg-not-quizzed); }
+.ring-legend-count { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ring-mastered { margin: 10px 0 0; font-size: 14px; color: var(--stone-700); }
+
+.topic-chips { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 8px; }
+.topic-chip { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--sand-300); border-radius: 12px; }
+.topic-chip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.topic-chip-title { color: var(--ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topic-chip-value { flex: none; color: var(--stone-700); font-variant-numeric: tabular-nums; }
+.topic-chip-bar { height: 3px; border-radius: 999px; background: var(--sand-100); overflow: hidden; }
+.topic-chip-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--mars); }
+.topic-chip-bar.empty { background: none; border-top: 1px dashed var(--sand-300); height: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-arc, .ring-mask { transition: none; }
+}

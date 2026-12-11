@@ -260,11 +260,11 @@ button.quiz-dot:hover:not(:disabled) { background: transparent; }
 .correct { color: var(--correct); }
 /* §5: an incorrect answer is not a failure signal. Ink, never red. */
 .incorrect { color: var(--ink); }
-/* Dashboard (DASH-01 order: next action, readiness, retention, backlog). Mars red only on the hero planet, the readiness bar and primary buttons. */
-.hero { position: relative; min-height: 208px; padding: 24px 256px 24px 32px; margin-bottom: 24px; }
+/* Dashboard (DASH-01 order: next action, readiness, retention, backlog). Mars orange only on the curve dots, ring arcs and primary buttons. */
+.hero { position: relative; min-height: 232px; padding: 24px 344px 24px 32px; margin-bottom: 24px; }
 /* A small full planet in three orbit rings; decorative, never cropped (min-height holds the 192px drawing). */
-.hero-planet { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); fill: none; stroke: var(--sand-300); stroke-width: 1; }
-.hero-planet .hero-planet-body { fill: var(--mars); stroke: none; }
+/* The forgetting curve (280 px) sits in the 344 px right padding, so it never overlaps the headline. */
+.hero-visual { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); }
 .hero-meta { margin: 0 0 8px; font-size: 14px; color: var(--stone-700); }
 .hero-title { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0; }
 .hero-review { margin: 8px 0 0; color: var(--stone-700); }
@@ -282,18 +282,8 @@ button.quiz-dot:hover:not(:disabled) { background: transparent; }
 .dash-grid .card { margin-bottom: 0; }
 .dash-side { display: grid; gap: 24px; }
 .dash-grid h2 { margin-top: 0; }
-.readiness-number { font-family: var(--font-display); font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; margin: 8px 0 12px; }
-.readiness-bar { height: 6px; border-radius: 999px; background: var(--sand-100); overflow: hidden; margin-bottom: 20px; }
-.readiness-bar span { display: block; height: 100%; background: var(--mars); border-radius: inherit; }
 .card-footer { margin: 16px 0 0; }
 /* Retention list: one unit per row, title and next review, then its retention and mastery chips. */
-.unit-list { list-style: none; margin: 0; padding: 0; }
-.unit-list li { padding: 12px 0; border-bottom: 1px solid var(--sand-300); }
-.unit-list li:first-child { padding-top: 0; }
-.unit-list li:last-child { border-bottom: 0; padding-bottom: 0; }
-.unit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.unit-title { font-size: 16px; font-weight: 500; color: var(--ink); }
-.unit-next { flex: none; font-size: 14px; color: var(--stone-700); }
 .unit-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .data-table th, .data-table td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--sand-300); vertical-align: top; }
 .data-table th:last-child, .data-table td:last-child { padding-right: 0; }
@@ -443,5 +433,5 @@ button.result-pill { flex: none; display: inline-flex; align-items: center; gap:
 @media (max-width: 900px) {
   .dash-grid { grid-template-columns: 1fr; }
   .hero { min-height: 0; padding-right: 32px; }
-  .hero-planet { display: none; }
+  .hero-visual { display: none; }
 }
