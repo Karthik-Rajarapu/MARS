@@ -33,7 +33,7 @@ export function StartJourney({ onStarted }: { onStarted: () => Promise<void> }) 
   };
 
   return (
-    <OnboardingLayout step={3}>
+    <OnboardingLayout step={2}>
       <h1 className="onb-title">Start your exam journey</h1>
       <p className="onb-text">
         MARS works like this: learn anywhere, log it, prove it in short quizzes, and your readiness grows from what you demonstrate.

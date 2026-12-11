@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isOfficialPyqLabel, masteryName, minutes, percent, shortDate } from './format.ts';
+import { FALLBACK_TIME_ZONE, browserTimeZone, isOfficialPyqLabel, masteryName, minutes, percent, shortDate } from './format.ts';
 
 describe('display helpers', () => {
   it('percent rounds and shows a dash when there is no value (never a guessed 0%)', () => {
@@ -26,5 +26,24 @@ describe('display helpers', () => {
     assert.equal(minutes(10), 'about 1 min');
     assert.equal(masteryName(0), 'Not yet demonstrated');
     assert.equal(masteryName(2), 'L2 Problem-based');
+  });
+});
+
+describe('browserTimeZone (D-27 §2: captured automatically at registration)', () => {
+  it('keeps a valid detected IANA zone', () => {
+    assert.equal(browserTimeZone(() => 'Europe/Berlin'), 'Europe/Berlin');
+  });
+
+  it('falls back to Asia/Kolkata when detection is missing, invalid or throws', () => {
+    assert.equal(FALLBACK_TIME_ZONE, 'Asia/Kolkata');
+    assert.equal(browserTimeZone(() => undefined), 'Asia/Kolkata');
+    assert.equal(browserTimeZone(() => ''), 'Asia/Kolkata');
+    assert.equal(browserTimeZone(() => 'Not/AZone'), 'Asia/Kolkata');
+    assert.equal(
+      browserTimeZone(() => {
+        throw new Error('no Intl');
+      }),
+      'Asia/Kolkata',
+    );
   });
 });

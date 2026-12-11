@@ -32,7 +32,21 @@ export function masteryName(level: number): string {
   return MASTERY_NAMES[level] ?? `L${level}`;
 }
 
-/** The browser's IANA timezone, used at registration (D-27 §2). */
-export function browserTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** Used when the browser cannot report a usable IANA zone. The first release targets GATE CSE students in India. */
+export const FALLBACK_TIME_ZONE = 'Asia/Kolkata';
+
+/**
+ * The browser's IANA timezone, captured automatically at registration (D-27 §2). Falls back to FALLBACK_TIME_ZONE when
+ * detection fails or yields a zone the platform cannot use, so the value passes the server's IANA check (POST /me).
+ * `detect` is injectable for tests.
+ */
+export function browserTimeZone(detect: () => string | undefined = () => Intl.DateTimeFormat().resolvedOptions().timeZone): string {
+  try {
+    const zone = detect();
+    if (typeof zone !== 'string' || zone.length === 0 || zone.length > 64) return FALLBACK_TIME_ZONE;
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return zone;
+  } catch {
+    return FALLBACK_TIME_ZONE;
+  }
 }

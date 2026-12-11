@@ -1,0 +1,53 @@
+/* MarsPlanet (onboarding brand panel). Same 160×160 box and 28px gap as the previous illustration, so the heading
+   below never moves; the 240×200 art overflows into the panel padding. Only transform and opacity animate. */
+.mars-planet { position: relative; flex: none; width: 160px; height: 160px; margin-bottom: 28px; pointer-events: none; }
+.mars-planet .mp-art,
+.mars-planet .mp-bob { position: absolute; left: -40px; top: -20px; width: 240px; height: 200px; }
+.mars-planet .mp-bob .mp-art { left: 0; top: 0; }
+.mars-planet svg { overflow: visible; }
+
+/* Lift: a soft rust shadow on the panel that tightens as the planet rises. */
+.mp-shadow {
+  position: absolute; left: 34px; top: 138px; width: 92px; height: 14px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(126, 44, 13, 0.26), rgba(126, 44, 13, 0));
+  filter: blur(2px);
+  animation: mp-shadow 7s ease-in-out infinite alternate;
+}
+/* Breathing glow behind the sphere. */
+.mp-halo {
+  position: absolute; left: 40px; top: 20px; width: 160px; height: 160px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(245, 154, 82, 0.34) 52%, rgba(193, 68, 14, 0.12) 72%, rgba(193, 68, 14, 0) 100%);
+  animation: mp-breathe 8s ease-in-out infinite alternate;
+}
+.mp-bob { animation: mp-bob 7s ease-in-out infinite alternate; }
+
+/* Satellites: two nested translations on a sine ease trace each tilted ellipse (the tilt is the parent's SVG rotate). */
+.mp-sat-x { animation-name: mp-sat-x; animation-iteration-count: infinite; animation-direction: alternate; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+.mp-sat-y { animation-name: mp-sat-y; animation-iteration-count: infinite; animation-direction: alternate; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+
+.mp-particle {
+  position: absolute; border-radius: 50%; background: rgba(193, 68, 14, 0.85);
+  animation-name: mp-drift; animation-iteration-count: infinite; animation-timing-function: ease-in-out;
+}
+.mp-particle.cream { background: #FFF6EC; box-shadow: 0 0 4px rgba(193, 68, 14, 0.55); }
+
+@keyframes mp-bob { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+@keyframes mp-shadow { from { transform: scale(1); opacity: 1; } to { transform: scale(0.86); opacity: 0.7; } }
+@keyframes mp-breathe { from { transform: scale(0.96); opacity: 0.7; } to { transform: scale(1.04); opacity: 1; } }
+@keyframes mp-sat-x { from { transform: translateX(calc(-1 * var(--mp-rx))); } to { transform: translateX(var(--mp-rx)); } }
+@keyframes mp-sat-y { from { transform: translateY(calc(-1 * var(--mp-ry))); } to { transform: translateY(var(--mp-ry)); } }
+@keyframes mp-drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  50% { opacity: var(--mp-o); }
+  100% { transform: translate(var(--mp-dx), var(--mp-dy)); opacity: 0; }
+}
+
+/* Reduced motion: hold every animation at its (negative-delay) frame, a still composition with satellites spread out. */
+@media (prefers-reduced-motion: reduce) {
+  .mars-planet, .mars-planet * { animation-play-state: paused !important; }
+}
+
+/* Narrow layout (onboarding stacks at 900px): the same art at 40%. */
+@media (max-width: 900px) {
+  .mars-planet { width: 160px; height: 160px; margin: 0; zoom: 0.4; }
+}
