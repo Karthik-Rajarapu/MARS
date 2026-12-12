@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import type { Me } from '@mars/contracts';
 import { ApiError } from './api.ts';
 import { useAuth } from './auth.tsx';
 import { browserTimeZone } from './format.ts';
+import { HeroNavContext, type NavCta } from './hero-nav.tsx';
 import { DashboardPage } from './pages/Dashboard.tsx';
 import { LogLearningPage } from './pages/LogLearning.tsx';
 import { ProgressPage } from './pages/Progress.tsx';
@@ -16,6 +17,11 @@ export function App() {
   const auth = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Q-54: the dashboard hero renders into this slot and sets the top bar's on-dark state and call to action.
+  const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null);
+  const [onDark, setOnDark] = useState(false);
+  const [cta, setCta] = useState<NavCta | null>(null);
+  const heroNav = useMemo(() => ({ slot: heroSlot, setOnDark, setCta }), [heroSlot]);
 
   const refresh = useCallback(async () => {
     try {
@@ -43,8 +49,8 @@ export function App() {
   const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'active' : undefined);
 
   return (
-    <>
-      <header className="topbar">
+    <HeroNavContext.Provider value={heroNav}>
+      <header className={onDark ? 'topbar on-dark' : 'topbar'}>
         <div className="topbar-inner">
           <Link to="/" className="brand">
             <span className="brand-mark" aria-hidden="true" />
@@ -63,6 +69,11 @@ export function App() {
               </NavLink>
             </nav>
           )}
+          {cta !== null && (
+            <button className="nav-cta" disabled={cta.disabled} onClick={cta.onClick}>
+              {cta.label}
+            </button>
+          )}
           {auth.signedIn && (
             <button className="link signout" onClick={() => void auth.signOut()}>
               Sign out
@@ -70,8 +81,10 @@ export function App() {
           )}
         </div>
       </header>
-      <div className="shell">
-        <main>
+      <main>
+        {/* Q-54: full-width slot for the dashboard hero, outside the 1120px column but inside the main landmark. */}
+        <div ref={setHeroSlot} className="hero-slot" />
+        <div className="shell">
           {error !== null && <p className="error">{error}</p>}
           {!auth.signedIn ? (
             <SignIn />
@@ -89,8 +102,8 @@ export function App() {
               <Route path="*" element={<DashboardPage />} />
             </Routes>
           )}
-        </main>
-      </div>
-    </>
+        </div>
+      </main>
+    </HeroNavContext.Provider>
   );
 }

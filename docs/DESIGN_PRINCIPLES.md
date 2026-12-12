@@ -86,6 +86,7 @@ The visual identity is Mars-inspired (product owner, 2026-12-03, audit Q-35). It
 - **Near-monochrome on warm neutrals.** Paper, sand and stone tones carry the interface, and ink carries the text. Hierarchy comes from type, weight and spacing, not from colour.
 - **Mars red (#C1440E) is the single identity accent.** It marks the primary action and the brand. No other hue competes with it. A muted green is the only other colour, and it is reserved for demonstrated correctness.
 - **Every text and background pair meets WCAG AA** (at least 4.5:1).
+- **One dark exception (audit Q-54, 2026-12-12):** the dashboard's hero, and the top bar while it is over it, use a dark "night" surface. It is not dark mode. It holds the next recommended action (DASH-01), and every other section and page stays light.
 
 The principles above still apply, in particular §5: **red and orange are identity colours, never failure signals**, and there are **no red walls**. An incorrect answer, an error or a "not cleared yet" is shown in ink, never in red.
 
