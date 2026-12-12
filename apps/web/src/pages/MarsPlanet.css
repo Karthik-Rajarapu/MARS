@@ -6,10 +6,10 @@
 .mars-planet .mp-bob .mp-art { left: 0; top: 0; }
 .mars-planet svg { overflow: visible; }
 
-/* Lift: a soft rust shadow on the panel that tightens as the planet rises. */
+/* Lift: a soft ember glow on the dark panel (a dark shadow would not show) that tightens as the planet rises. */
 .mp-shadow {
   position: absolute; left: 34px; top: 138px; width: 92px; height: 14px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(126, 44, 13, 0.26), rgba(126, 44, 13, 0));
+  background: radial-gradient(closest-side, rgba(255, 110, 50, 0.30), rgba(255, 110, 50, 0));
   filter: blur(2px);
   animation: mp-shadow 7s ease-in-out infinite alternate;
 }

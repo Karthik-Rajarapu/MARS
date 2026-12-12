@@ -17,12 +17,11 @@ export function App() {
   const auth = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Q-54: the dashboard hero renders into this slot and sets the top bar's on-dark state and call to action.
+  // Q-54: the dashboard hero renders into this slot and hands the top bar its call to action.
   const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null);
-  const [onDark, setOnDark] = useState(false);
   const [cta, setCta] = useState<NavCta | null>(null);
-  // Q-54: over the dark band the bar is transparent only at the very top; once scrolled it gets a dark backdrop, so the
-  // sections under it never show through its text. React skips the render when the flag does not change.
+  // Q-54, Q-55: the bar is on-dark on every page. Transparent only at the very top; once scrolled it gets a dark backdrop,
+  // so content never shows through its text. React skips the render when the flag does not change.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 0);
@@ -30,7 +29,7 @@ export function App() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  const heroNav = useMemo(() => ({ slot: heroSlot, setOnDark, setCta }), [heroSlot]);
+  const heroNav = useMemo(() => ({ slot: heroSlot, setCta }), [heroSlot]);
 
   const refresh = useCallback(async () => {
     try {
@@ -59,7 +58,7 @@ export function App() {
 
   return (
     <HeroNavContext.Provider value={heroNav}>
-      <header className={['topbar', onDark && 'on-dark', onDark && scrolled && 'scrolled'].filter(Boolean).join(' ')}>
+      <header className={scrolled ? 'topbar scrolled' : 'topbar'}>
         <div className="topbar-inner">
           <Link to="/" className="brand">
             <span className="brand-mark" aria-hidden="true" />

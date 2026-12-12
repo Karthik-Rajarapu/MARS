@@ -51,7 +51,7 @@ export function OnboardingLayout({ step, children }: { step: 1 | 2; children: Re
   );
 }
 
-/** Sand notice with an info icon. §5: errors and notices are ink on sand, never red. */
+/** Notice with an info icon. §5: errors and notices are ink on a raised surface, never red. */
 export function OnbNotice({ children, alert = false }: { children: ReactNode; alert?: boolean }) {
   return (
     <p className="onb-notice" role={alert ? 'alert' : undefined}>

@@ -78,16 +78,16 @@ Exam Readiness            ← one number, one sentence of meaning
 
 Use the same words everywhere, taken from the Functional Spec terminology: *readiness, retention, mastery level, cleared, revision, backlog (debt), exited / locked in, PYQ*. Student-facing copy may say "backlog" for revision debt, and it must be consistent.
 
-## 11. Visual direction: warm daylight Mars
+## 11. Visual direction: dark warm Mars
 
-The visual identity is Mars-inspired (product owner, 2026-12-03, audit Q-35). It is now designed as **warm daylight Mars** (product owner, 2026-12-11, audit Q-52):
+The visual identity is Mars-inspired (product owner, 2026-12-03, audit Q-35). It was first designed as warm daylight Mars (2026-12-11, audit Q-52) and is now **dark-first** (product owner, 2026-12-12, audit Q-55), matching the dashboard's hero and "Exam Readiness" section (Q-54):
 
-- **Light-first.** Calm, readable daylight surfaces. Dark mode is **deferred**. When it is added, it is a swap of the same role-named tokens, not a separate design.
-- **Near-monochrome on warm neutrals.** Paper, sand and stone tones carry the interface, and ink carries the text. Hierarchy comes from type, weight and spacing, not from colour.
-- **Mars red (#C1440E) is the single identity accent.** It marks the primary action and the brand. No other hue competes with it. A muted green is the only other colour, and it is reserved for demonstrated correctness.
-- **Every text and background pair meets WCAG AA** (at least 4.5:1).
-- **One dark exception (audit Q-54, 2026-12-12):** the dashboard's hero and the "Exam Readiness" section directly under it, and the top bar while it is over them, use a dark "night" surface. It is not dark mode. It holds the next recommended action and readiness by subject (DASH-01), and every other section and page stays light.
+- **Dark-first, one theme.** Every page uses the same dark, warm surface: near-black background, translucent warm-brown cards with a faint ember border. There is no light theme.
+- **Near-monochrome.** Warm light text on dark surfaces carries the interface. Hierarchy comes from type, weight and spacing, not from colour.
+- **The ember accent (#C1440E, with #FF8A4C for accent text and an ember gradient for bars) is the single identity accent.** It marks the primary action, the brand, progress fills and the selected control. Status colours are reserved for status and never use the accent: a muted green for demonstrated correctness, amber only for "due", and a cool blue for "locked in".
+- **Readable for study.** Every sentence is at least 16px (small mono tags, table headers, badges and counts excepted); quiz questions are 18px at line-height 1.6. A selected option is shown with a border and a check, not colour alone.
+- **Every text and background pair meets WCAG AA** (at least 4.5:1; large text, focus rings and graphics at least 3:1).
 
-The principles above still apply, in particular §5: **red and orange are identity colours, never failure signals**, and there are **no red walls**. An incorrect answer, an error or a "not cleared yet" is shown in ink, never in red.
+The principles above still apply, in particular §5: **red and orange are identity colours, never failure signals**, and there are **no red walls**. An incorrect answer, an error or a "not cleared yet" is shown in ink, with an icon and a word where it helps, never in red.
 
-The tokens are defined once, by role, in the web app's stylesheet (`apps/web/src/styles.css`). Pages use the tokens, never raw colour values.
+The tokens are defined once, by role, in the web app's stylesheet (`apps/web/src/styles.css`). Pages use the tokens, never raw colour values; decorative layers (the hero's pills and glows, the planet illustration) keep their own.

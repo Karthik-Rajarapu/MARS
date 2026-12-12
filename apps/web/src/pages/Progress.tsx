@@ -23,10 +23,15 @@ export function ProgressPage() {
 
   return (
     <div className="prog">
+      {/* Q-55: one faint ember pill behind the page. */}
+      <div className="page-pill" aria-hidden="true" />
       <header className="prog-header">
-        <p className="label">{data.examName}</p>
-        <h1>Progress</h1>
-        <p className="prog-intro">Where you stand across the syllabus. Readiness moves only with quiz evidence, never with time or logging alone.</p>
+        <p className="sec-tag" aria-hidden="true">
+          01 · PROGRESS
+        </p>
+        <h1 className="sec-title">Progress</h1>
+        <p className="prog-intro sec-sub">Where you stand across the syllabus. Readiness moves only with quiz evidence, never with time or logging alone.</p>
+        <p className="label prog-exam">{data.examName}</p>
       </header>
 
       <div className="prog-tiles">
@@ -75,7 +80,10 @@ export function ProgressPage() {
 
       {started.length > 0 && (
         <section className="prog-section">
-          <h2 className="prog-heading">Subjects</h2>
+          <p className="sec-tag" aria-hidden="true">
+            02 · SUBJECTS
+          </p>
+          <h2 className="sec-title">Subjects</h2>
           {started.map((chapter, i) => (
             <ChapterCard key={chapter.chapterId} chapter={chapter} today={data.today} open={i === 0} />
           ))}
@@ -84,6 +92,9 @@ export function ProgressPage() {
 
       {notStarted.length > 0 && (
         <section className="prog-section">
+          <p className="sec-tag" aria-hidden="true">
+            {started.length > 0 ? '03' : '02'} · NOT STARTED
+          </p>
           <h2 className="label prog-label-heading">
             {NOT_YET_ASSESSED} · {notStarted.length} {notStarted.length === 1 ? 'subject' : 'subjects'}
           </h2>
