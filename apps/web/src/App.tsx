@@ -21,6 +21,15 @@ export function App() {
   const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null);
   const [onDark, setOnDark] = useState(false);
   const [cta, setCta] = useState<NavCta | null>(null);
+  // Q-54: over the dark band the bar is transparent only at the very top; once scrolled it gets a dark backdrop, so the
+  // sections under it never show through its text. React skips the render when the flag does not change.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 0);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const heroNav = useMemo(() => ({ slot: heroSlot, setOnDark, setCta }), [heroSlot]);
 
   const refresh = useCallback(async () => {
@@ -50,7 +59,7 @@ export function App() {
 
   return (
     <HeroNavContext.Provider value={heroNav}>
-      <header className={onDark ? 'topbar on-dark' : 'topbar'}>
+      <header className={['topbar', onDark && 'on-dark', onDark && scrolled && 'scrolled'].filter(Boolean).join(' ')}>
         <div className="topbar-inner">
           <Link to="/" className="brand">
             <span className="brand-mark" aria-hidden="true" />

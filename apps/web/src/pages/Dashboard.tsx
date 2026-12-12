@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import type { Dashboard, QuizView } from '@mars/contracts';
+import type { Dashboard, JourneyProgress, QuizView } from '@mars/contracts';
 import { useAuth } from '../auth.tsx';
 import { examDate, percent, shortDate } from '../format.ts';
 import { chapterDisplay } from '../readiness.ts';
@@ -9,6 +9,7 @@ import { useHeroNav } from '../hero-nav.tsx';
 import { DemoClockButton } from './DemoClockButton.tsx';
 import { ForgettingCurveGraphic } from './ForgettingCurveGraphic.tsx';
 import { Hero } from './Hero.tsx';
+import { ReadinessSection } from './ReadinessSection.tsx';
 import { RingGauge } from './RingGauge.tsx';
 import { SegmentedRing } from './SegmentedRing.tsx';
 
@@ -27,8 +28,25 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Q-54: the subjects for the readiness section, from the existing GET /journey/progress. Asked after the dashboard
+  // request, which opens and closes local days (withJourney), so progress reads the same caught-up stored state.
+  const [progress, setProgress] = useState<JourneyProgress | null>(null);
+  const [progressError, setProgressError] = useState<string | null>(null);
+
   const reload = useCallback(() => {
-    api.get<Dashboard>('/journey/dashboard').then(setData).catch((e: Error) => setError(e.message));
+    api
+      .get<Dashboard>('/journey/dashboard')
+      .then((dashboard) => {
+        setData(dashboard);
+        return api.get<JourneyProgress>('/journey/progress').then(
+          (p) => {
+            setProgress(p);
+            setProgressError(null);
+          },
+          (e: Error) => setProgressError(e.message),
+        );
+      })
+      .catch((e: Error) => setError(e.message));
   }, [api]);
   useEffect(reload, [reload]);
 
@@ -69,7 +87,12 @@ export function DashboardPage() {
   return (
     <>
       {/* Q-54: dark hero with the next action and its buttons, decided exactly as before (DASH-01). */}
-      <Hero message={nextAction.message}>
+      <Hero
+        message={nextAction.message}
+        // DASH-01 items 2–3: readiness by subject, right under the next action. Progress cannot yet open a chosen
+        // subject, so a card opens the Progress page.
+        after={<ReadinessSection progress={progress} error={progressError} onOpen={() => navigate('/progress')} />}
+      >
         <div className="hero-dark-actions">
           {nextAction.kind === 'take_primary_quiz' && (
             <button className="hero-btn hero-btn-primary" disabled={busy} onClick={() => void startQuiz('primary')}>

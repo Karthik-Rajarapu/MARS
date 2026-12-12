@@ -78,6 +78,13 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .nav + .nav-cta + .signout, .nav-cta + .signout { margin-left: 0; }
 /* Q-54: while the bar is over the dashboard's dark hero. Past the hero it is the light bar above. */
 .topbar.on-dark { background: transparent; border-bottom-color: transparent; }
+/* Over the dark band once the page is scrolled: a dark, blurred backdrop, so content never shows through the bar's text. */
+.topbar.on-dark.scrolled {
+  background: rgb(7 5 4 / 0.72);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border-bottom-color: rgb(255 170 120 / 0.10);
+}
 .topbar.on-dark .brand { color: var(--night-text); font-weight: 700; letter-spacing: 3px; }
 .topbar.on-dark .brand-mark { background: radial-gradient(circle at 35% 35%, #FF9A5C, var(--mars) 55%, #5A1A05); box-shadow: 0 0 18px rgb(255 120 60 / 0.6); }
 .topbar.on-dark .nav a, .topbar.on-dark .signout { color: var(--night-nav); }

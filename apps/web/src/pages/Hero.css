@@ -12,7 +12,8 @@
   /* Pulled up under the sticky top bar, which is transparent while over the hero. */
   margin-top: calc(-1 * var(--topbar-height));
   /* Top gap under the bar: 24px less than clamp(20px, 5vh, 56px), floored at 0. */
-  padding: calc(var(--topbar-height) + clamp(0px, 5vh - 24px, 32px)) 32px 140px;
+  /* Bottom 72px, not 140px: the fade below is to night now, so the buttons no longer need to clear a light fade. */
+  padding: calc(var(--topbar-height) + clamp(0px, 5vh - 24px, 32px)) 32px 72px;
   background: radial-gradient(ellipse 60% 45% at 50% 0%, rgb(193 68 14 / 0.10), transparent 70%), var(--night);
   color: var(--night-text);
 }
@@ -60,10 +61,12 @@
   opacity: 0.05;
 }
 
-/* The dark part above the fade. Observed (Hero.tsx) to switch the top bar's style; draws nothing. */
-.hero-dark-area { position: absolute; inset: 0 0 160px 0; pointer-events: none; }
+/* The hero and the readiness section below it (Q-54). The area covers the band above its final 160px fade to the light
+   page; Hero.tsx observes it to switch the top bar's style. It draws nothing. */
+.dark-band { position: relative; }
+.dark-band-area { position: absolute; inset: 0 0 160px 0; pointer-events: none; }
 
-/* Bottom 160px: fades into the page background, so the hero flows into the light sections. */
+/* Bottom 160px: fades into night, so the hero flows into the dark readiness section, which fades to the page. */
 .hero-fade {
   position: absolute;
   left: 0;
@@ -72,7 +75,7 @@
   z-index: 1;
   height: 160px;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, var(--paper));
+  background: linear-gradient(180deg, transparent, var(--night));
 }
 
 .hero-dark-content {
