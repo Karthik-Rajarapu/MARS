@@ -1,15 +1,31 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { LogLearningResponse, LogSuggestResponse, SyllabusView } from '@mars/contracts';
 import { ApiError } from '../api.ts';
 import { useAuth } from '../auth.tsx';
 import { COMING_SOON, loggedOutcomeLine, pickerUnits, submittableUnitIds, suggestionNotice, suggestionSubmission, toggleSuggestion, toggleUnit } from '../log-picker.ts';
 
-/** LOG-01: the student types what they studied and picks from suggested units (Q-41), or browses the official syllabus (D-25). */
-export function LogLearningPage() {
+/**
+ * LOG-01: the student types what they studied and picks from suggested units (Q-41), or browses the official syllabus
+ * (D-25). A section of the one-page home (Q-56): the home page loads the syllabus once and passes it in; after a log the
+ * confirmation stays here and the page refreshes its data (onLogged). onReset remounts this form with a new key, which
+ * also gives it a new idempotency key (D-09 §3.4), for "Log more learning" and "Clear".
+ */
+export function LogLearningSection({
+  number,
+  syllabus,
+  syllabusError,
+  onLogged,
+  onReset,
+  onToDashboard,
+}: {
+  number: string;
+  syllabus: SyllabusView | null;
+  syllabusError: string | null;
+  onLogged: () => void;
+  onReset: () => void;
+  onToDashboard: () => void;
+}) {
   const { api } = useAuth();
-  const navigate = useNavigate();
-  const [syllabus, setSyllabus] = useState<SyllabusView | null>(null);
   const [topicIds, setTopicIds] = useState<string[]>([]);
   const [unitIds, setUnitIds] = useState<string[]>([]);
   const [text, setText] = useState('');
@@ -27,10 +43,7 @@ export function LogLearningPage() {
   const [done, setDone] = useState<LogLearningResponse | null>(null);
   // One key per form, reused on retries, so a double submit is recorded once (D-09 §3.4).
   const idempotencyKey = useMemo(() => crypto.randomUUID(), []);
-
-  useEffect(() => {
-    api.get<SyllabusView>('/journey/syllabus').then(setSyllabus).catch((e: Error) => setError(e.message));
-  }, [api]);
+  const shownError = error ?? syllabusError;
 
   const toggle = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const uniqueUnits = pickerUnits(syllabus, topicIds);
@@ -66,19 +79,39 @@ export function LogLearningPage() {
         ...(notes.trim() === '' ? {} : { notes }),
       };
       setDone(await api.post<LogLearningResponse>('/journey/learning-sessions', body, { 'idempotency-key': idempotencyKey }));
+      // Q-56: refresh the dashboard, readiness and progress on the page (LOG-04: logging never changes readiness itself).
+      onLogged();
     } catch (e) {
       setError(e instanceof ApiError && e.status === 423 ? "You've got 3 quizzes waiting. Clear one to keep logging new learning. This protects what you've already learned." : (e as Error).message);
     }
   };
 
+  const header = (
+    <header className="log-header">
+      <p className="sec-tag" aria-hidden="true">
+        {number} · LOG LEARNING
+      </p>
+      <h2 id="log-title" className="sec-title">
+        Log learning
+      </h2>
+      <p className="log-intro sec-sub">Tell MARS what you studied. Your first review is scheduled from it.</p>
+      {syllabus !== null && (
+        <p className="log-source">
+          {syllabus.label}. {syllabus.sourceNote}
+        </p>
+      )}
+    </header>
+  );
+
   if (done !== null) {
     return (
-      <div className="log">
-        <section className="card log-done">
+      <>
+        {header}
+        <div className="card log-done" role="status">
           <span className="log-done-icon">
             <TickIcon size={26} />
           </span>
-          <h1>Learning logged</h1>
+          <h3>Learning logged</h3>
           <ul className="log-done-units">
             {done.units.map((u) => (
               <li key={u.learningUnitId}>
@@ -95,11 +128,16 @@ export function LogLearningPage() {
             <InfoIcon />
             Readiness will update after you prove it in a quiz. Nothing is required today because of this log.
           </p>
-          <button type="button" className="log-pill" onClick={() => navigate('/')}>
-            Back to dashboard
-          </button>
-        </section>
-      </div>
+          <div className="log-done-actions">
+            <button type="button" className="log-pill" onClick={onReset}>
+              Log more learning
+            </button>
+            <button type="button" className="secondary log-pill" onClick={onToDashboard}>
+              Back to dashboard
+            </button>
+          </div>
+        </div>
+      </>
     );
   }
 
@@ -108,21 +146,8 @@ export function LogLearningPage() {
   const notice = suggestions !== null ? suggestionNotice(suggestSource) : null;
 
   return (
-    <div className="log">
-      {/* Q-55: one faint ember pill behind the page. */}
-      <div className="page-pill" aria-hidden="true" />
-      <header className="log-header">
-        <p className="sec-tag" aria-hidden="true">
-          01 · LOG LEARNING
-        </p>
-        <h1 className="sec-title">Log learning</h1>
-        <p className="log-intro sec-sub">Tell MARS what you studied. Your first review is scheduled from it.</p>
-        {syllabus !== null && (
-          <p className="log-source">
-            {syllabus.label}. {syllabus.sourceNote}
-          </p>
-        )}
-      </header>
+    <>
+      {header}
 
       <form className="log-form" onSubmit={(e) => void submit(e)}>
         {!browsing && (
@@ -204,9 +229,9 @@ export function LogLearningPage() {
               ))}
               {uniqueUnits.length > 0 && (
                 <div className="log-units" role="group" aria-labelledby="log-units-head">
-                  <h3 className="log-subhead" id="log-units-head">
+                  <h4 className="log-subhead" id="log-units-head">
                     Which of these did you learn?
-                  </h3>
+                  </h4>
                   <div className="log-options">
                     {uniqueUnits.map((u) => (
                       <OptionRow
@@ -277,19 +302,20 @@ export function LogLearningPage() {
             <SaveIcon />
             Log learning
           </button>
-          <Link to="/" className="log-cancel">
-            Cancel
-          </Link>
+          {/* Q-56: there is no page to go back to, so this resets the form. */}
+          <button type="button" className="link log-cancel" onClick={onReset}>
+            Clear
+          </button>
         </div>
-        {error !== null && (
+        {shownError !== null && (
           // §5: errors, including the debt lock (LOG-05), are ink on a raised surface, never red.
           <p className="notice log-error" role="alert">
             <InfoIcon />
-            {error}
+            {shownError}
           </p>
         )}
       </form>
-    </div>
+    </>
   );
 }
 
@@ -301,7 +327,7 @@ function StepHead({ n, id, title, children }: { n: number; id: string; title: st
       <span className="log-step-number" aria-hidden="true">
         {n}
       </span>
-      <h2 id={id}>{title}</h2>
+      <h3 id={id}>{title}</h3>
       {children}
     </div>
   );

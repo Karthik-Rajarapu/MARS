@@ -6,7 +6,7 @@ import './ReadinessSection.css';
 
 /**
  * Dark "Exam Readiness" section under the hero (DASH-01 items 2–3; audit Q-54). Visual only: the subjects and their
- * numbers come from GET /journey/progress, shown as on the Progress page. Continues the hero's dark surface (Q-55).
+ * numbers come from GET /journey/progress, shown as in the Progress section. Continues the hero's dark surface (Q-55).
  */
 export function ReadinessSection({
   progress,
@@ -18,7 +18,7 @@ export function ReadinessSection({
   onOpen: (card: SubjectCard) => void;
 }) {
   return (
-    <section className="readiness-dark" aria-labelledby="readiness-dark-title">
+    <section id="readiness" className="readiness-dark" aria-labelledby="readiness-dark-title">
       <div className="hero-pill readiness-pill readiness-pill-1" aria-hidden="true" />
       <div className="hero-pill readiness-pill readiness-pill-2" aria-hidden="true" />
       <div className="readiness-fade" aria-hidden="true" />

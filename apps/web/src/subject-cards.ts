@@ -1,6 +1,6 @@
 /**
  * The dashboard's subject cards (audit Q-54, carousel amendment). Pure, tested with node:test.
- * A subject is a chapter (Q-47). Every value comes from GET /journey/progress, as on the Progress page: readiness and
+ * A subject is a chapter (Q-47). Every value comes from GET /journey/progress, as in the Progress section: readiness and
  * the components through chapterDisplay/componentBars, unit statuses as the server sends them. Nothing is computed
  * beyond counting statuses, and a subject that is not assessed never shows a number (RDY-03, D-04 §3.5, DESIGN §4).
  */

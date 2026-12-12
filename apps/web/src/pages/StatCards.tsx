@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom';
 import type { Dashboard, JourneyProgress } from '@mars/contracts';
 import { statCards } from '../dashboard-stats.ts';
+import { SectionLink } from '../section-nav.tsx';
 
 /**
  * The dashboard's stat row, directly under the readiness section (audit Q-55). Values come from the dashboard and
- * progress responses already loaded (dashboard-stats.ts). A card that opens Progress is a link with a ↗ link mark.
+ * progress responses already loaded (dashboard-stats.ts). A card that opens Progress is a link to the Progress section
+ * (Q-56) with a ↗ link mark.
  */
 export function StatCards({ readiness, progress }: { readiness: Dashboard['readiness']; progress: JourneyProgress | null }) {
   return (
@@ -31,9 +32,9 @@ export function StatCards({ readiness, progress }: { readiness: Dashboard['readi
           return (
             <li key={card.key}>
               {card.opensProgress ? (
-                <Link to="/progress" className="stat-card" aria-label={card.ariaLabel}>
+                <SectionLink section="progress" className="stat-card" ariaLabel={card.ariaLabel}>
                   {body}
-                </Link>
+                </SectionLink>
               ) : (
                 <div className="stat-card" role="group" aria-label={card.ariaLabel}>
                   {body}

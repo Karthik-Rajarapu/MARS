@@ -150,4 +150,14 @@ describe('P1-4: expired sign-in', () => {
     session.setItem(RETURN_TO_KEY, 'https://evil.example.com');
     assert.equal(takeReturnPath(session), null);
   });
+
+  it('P1-4, Q-56: a home section ("/#progress") passes the same check and comes back once after sign-in', () => {
+    assert.equal(safeReturnPath('/#progress'), '/#progress');
+    assert.equal(safeReturnPath('/?x=1#log'), '/?x=1#log');
+    assert.equal(safeReturnPath('//#progress'), null, 'still never another origin');
+    const session = memoryStore();
+    rememberReturnPath(session, '/#progress'); // pathname + search + hash, as auth.tsx records it
+    assert.equal(takeReturnPath(session), '/#progress');
+    assert.equal(takeReturnPath(session), null, 'the return path is used once');
+  });
 });

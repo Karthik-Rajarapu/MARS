@@ -24,7 +24,7 @@ export const ATTEMPT_PASSED_LABEL = 'ATTEMPT DATE PASSED';
 const NONE = '—';
 const OPENS = ' Opens Progress.';
 
-/** Units locked in (EXIT-01) across the whole syllabus, counted as on the Progress page. */
+/** Units locked in (EXIT-01) across the whole syllabus, counted as in the Progress section. */
 export function lockedInCount(progress: Pick<JourneyProgress, 'chapters'>): number {
   let n = 0;
   for (const c of progress.chapters) for (const t of c.topics) for (const u of t.units) if (u.status === 'locked_in') n += 1;

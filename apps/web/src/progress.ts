@@ -1,5 +1,5 @@
 /**
- * Progress page wording (RDY-03, DASH-01). Pure, tested with node:test. Every state comes from the server
+ * Progress section wording (RDY-03, DASH-01a). Pure, tested with node:test. Every state comes from the server
  * (unit status, assessed flag, days until the attempt); the only comparison here is "next review is today or earlier",
  * which the page needs because it reads stored state without day catch-up.
  */

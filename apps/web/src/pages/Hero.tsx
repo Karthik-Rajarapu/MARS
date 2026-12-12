@@ -15,7 +15,7 @@ export function Hero({ message, children, after }: { message: string; children: 
   return createPortal(
     // The hero, then `after` (the readiness section), on one continuous dark surface (Q-54, Q-55).
     <>
-      <section className="hero-dark" aria-labelledby="hero-dark-title">
+      <section id="top" className="hero-dark home-section" aria-labelledby="hero-dark-title">
         <div className="hero-pill hero-pill-1" aria-hidden="true" />
         <div className="hero-pill hero-pill-2" aria-hidden="true" />
         <div className="hero-grain" aria-hidden="true" />

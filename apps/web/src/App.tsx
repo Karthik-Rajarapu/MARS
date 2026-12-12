@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { Me } from '@mars/contracts';
 import { ApiError } from './api.ts';
 import { useAuth } from './auth.tsx';
 import { browserTimeZone } from './format.ts';
 import { HeroNavContext, type NavCta } from './hero-nav.tsx';
+import { LEGACY_SECTION_ROUTES, NAV_LINKS, navSectionFor, type HomeSection } from './home-sections.ts';
 import { DashboardPage } from './pages/Dashboard.tsx';
-import { LogLearningPage } from './pages/LogLearning.tsx';
-import { ProgressPage } from './pages/Progress.tsx';
 import { QuizPage } from './pages/Quiz.tsx';
 import { ResultPage } from './pages/Result.tsx';
 import { SignIn } from './pages/SignIn.tsx';
 import { StartJourney } from './pages/StartJourney.tsx';
+import { SectionLink } from './section-nav.tsx';
 
 export function App() {
   const auth = useAuth();
@@ -29,7 +29,11 @@ export function App() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  const heroNav = useMemo(() => ({ slot: heroSlot, setCta }), [heroSlot]);
+  // Q-56: the home page reports the section in view; the bar underlines its link. Off the home page nothing is underlined.
+  const [section, setSection] = useState<HomeSection | null>(null);
+  const onHome = useLocation().pathname === '/';
+  const activeNav = onHome && section !== null ? navSectionFor(section) : null;
+  const heroNav = useMemo(() => ({ slot: heroSlot, setCta, setSection }), [heroSlot]);
 
   const refresh = useCallback(async () => {
     try {
@@ -54,27 +58,23 @@ export function App() {
   }, [auth.signedIn, refresh]);
 
   const hasJourney = auth.signedIn && me !== null && me.journey !== null;
-  const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'active' : undefined);
 
   return (
     <HeroNavContext.Provider value={heroNav}>
       <header className={scrolled ? 'topbar scrolled' : 'topbar'}>
         <div className="topbar-inner">
-          <Link to="/" className="brand">
+          {/* Q-56: in-page anchors on the one-page home; from Quiz or Result they go to /#section. */}
+          <SectionLink section="top" className="brand">
             <span className="brand-mark" aria-hidden="true" />
             MARS
-          </Link>
+          </SectionLink>
           {hasJourney && (
             <nav className="nav" aria-label="Main">
-              <NavLink to="/" end className={navClass}>
-                Dashboard
-              </NavLink>
-              <NavLink to="/log" className={navClass}>
-                Log learning
-              </NavLink>
-              <NavLink to="/progress" className={navClass}>
-                Progress
-              </NavLink>
+              {NAV_LINKS.map((link) => (
+                <SectionLink key={link.section} section={link.section} className={activeNav === link.section ? 'active' : undefined} ariaCurrent={activeNav === link.section}>
+                  {link.label}
+                </SectionLink>
+              ))}
             </nav>
           )}
           {cta !== null && (
@@ -103,8 +103,10 @@ export function App() {
           ) : (
             <Routes>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/progress" element={<ProgressPage />} />
-              <Route path="/log" element={<LogLearningPage />} />
+              {/* Q-56: the old pages are sections of the home page now. */}
+              {Object.entries(LEGACY_SECTION_ROUTES).map(([path, to]) => (
+                <Route key={path} path={path} element={<Navigate to={to} replace />} />
+              ))}
               <Route path="/quiz/:quizId" element={<QuizPage userId={me.userId} />} />
               <Route path="/result/:quizId" element={<ResultPage />} />
               <Route path="*" element={<DashboardPage />} />

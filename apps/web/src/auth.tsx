@@ -91,9 +91,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await manager?.getUser();
       return user !== null && user !== undefined && !user.expired ? user.access_token : null;
     };
-    // P1-4: remember where the student was, drop the refused token locally (no IdP logout) and show sign-in.
+    // P1-4: remember where the student was, drop the refused token locally (no IdP logout) and show sign-in. The hash
+    // keeps the home section they were on (Q-56); safeReturnPath checks the whole path as before.
     const onUnauthorized = () => {
-      rememberReturnPath(sessionStorage, `${window.location.pathname}${window.location.search}`);
+      rememberReturnPath(sessionStorage, `${window.location.pathname}${window.location.search}${window.location.hash}`);
       sessionStorage.removeItem(DEV_TOKEN_KEY);
       void manager?.removeUser();
       setSessionExpired(true);

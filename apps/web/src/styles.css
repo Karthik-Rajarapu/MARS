@@ -49,8 +49,10 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-/* The top bar is sticky: keep in-page jumps and focused elements clear of it. */
-html { scroll-padding-top: calc(var(--topbar-height) + 8px); background: var(--bg); }
+/* The top bar is sticky: a focused element scrolled into view stays clear of it. On the element, not as the page's
+   scroll-padding, so it does not add to the home sections' own offset (Q-56). */
+html { background: var(--bg); }
+:where(:focus) { scroll-margin-top: calc(var(--topbar-height) + 8px); }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-sans); }
 /* Links: ink text with a quiet ember underline that brightens on hover. Nav links keep their own styles. */
 a, a:visited { color: var(--ink); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
@@ -101,7 +103,13 @@ a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   pointer-events: none;
 }
 
-h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+/* One-page home (Q-56): each section lands just under the sticky top bar when the nav scrolls to it. */
+.home-section { scroll-margin-top: var(--topbar-height); }
+/* The readiness section already reserves the bar's height in its own top padding (its tag sits 48px under the bar). */
+#readiness { scroll-margin-top: 0; }
+#log, #progress { padding-top: 64px; }
+.log-header .sec-title, .prog-header .sec-title { font-size: 40px; letter-spacing: -1px; }
 h1 { font-size: 1.4rem; margin: 0 0 8px; }
 h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 /* Section header, as "02 · EXAM READINESS": a mono tag, a Space Grotesk 700 heading, a muted subtitle. */
@@ -185,7 +193,6 @@ label.onb-exam { display: flex; align-items: center; gap: 12px; padding: 15px 17
 }
 /* Progress (RDY-03, DASH-01). Ember on the bars and the time-left tile; status badges in their own colours.
    Not yet assessed is never 0% (DESIGN §4). */
-.prog { max-width: 1040px; margin: 0 auto; }
 :where(.prog) p { margin: 0; }
 .prog-intro { max-width: 620px; }
 .prog-exam { margin-top: 12px; }
@@ -205,7 +212,8 @@ label.onb-exam { display: flex; align-items: center; gap: 12px; padding: 15px 17
 .prog-segments span { flex: 1; height: 6px; border-radius: 999px; background: var(--track); }
 .prog-segments span.on { background: var(--accent-hi); }
 .prog-section { margin-bottom: 32px; }
-.prog-section > .sec-title, .prog-section > .sec-sub { margin-bottom: 16px; }
+.prog-subtitle { margin: 0 0 16px; font-size: 24px; line-height: 1.2; }
+.prog-status { margin-top: 24px; }
 .prog-label-heading { font-family: var(--font-mono); font-weight: 400; margin: 0 0 12px; letter-spacing: 0.04em; }
 /* Chapter card: a <details> whose summary carries the headline numbers and the components. */
 .prog-chapter { padding: 0; transition: border-color 150ms ease, box-shadow 150ms ease; }
@@ -293,7 +301,7 @@ label.onb-exam { display: flex; align-items: center; gap: 12px; padding: 15px 17
 .quiz-why { margin: 16px 0 0; font-size: 16px; color: var(--muted); }
 .quiz-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 32px; }
 button.quiz-pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 24px; }
-button.quiz-pill:not(.secondary), button.log-pill, button.result-pill, button.onb-primary { box-shadow: var(--button-shadow); }
+button.quiz-pill:not(.secondary), button.log-pill:not(.secondary), button.result-pill, button.onb-primary { box-shadow: var(--button-shadow); }
 .quiz-error { margin: 12px 0 0; }
 .quiz-progress { display: flex; align-items: center; gap: 20px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); }
 .quiz-count { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -357,7 +365,6 @@ a.stat-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; 
 .data-table tr:has(+ .components-row) td { border-bottom: 0; padding-bottom: 2px; }
 .data-table .components-row td { padding-top: 0; font-size: 16px; color: var(--muted); }
 /* Log learning (LOG-01, F3). Ember only on Suggest, Log learning, the confirmation's button and selected controls. */
-.log { max-width: 960px; margin: 0 auto; }
 :where(.log) p { margin: 0; }
 .log-header { margin-bottom: 24px; }
 .log-source { margin-top: 6px; font-size: 16px; color: var(--muted); }
@@ -365,7 +372,7 @@ form.log-form { display: grid; gap: 20px; }
 .log-form .card { margin-bottom: 0; }
 .log-step { padding: 24px 28px; }
 .log-step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.log-step-head h2 { margin: 0; font-size: 20px; font-weight: 700; flex: 1; }
+.log-step-head h3 { margin: 0; font-size: 20px; font-weight: 700; flex: 1; }
 .log-step-number { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: 50%; font-family: var(--font-display); font-weight: 600; font-size: 14px; color: var(--tag); }
 .log-suggest-row { display: flex; gap: 12px; }
 .log-suggest-row input { flex: 1; min-height: 48px; border-radius: 12px; }
@@ -424,7 +431,8 @@ button.log-pill { display: inline-flex; align-items: center; gap: 8px; border-ra
 /* Confirmation (replaces the form). */
 .log-done { max-width: 640px; margin: 0 auto; padding: 40px; text-align: center; }
 .log-done-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--correct); color: var(--on-ink); margin-bottom: 12px; }
-.log-done h1 { font-size: 28px; margin-bottom: 20px; }
+.log-done h3 { font-size: 28px; margin: 0 0 20px; }
+.log-done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .log-done-units { list-style: none; margin: 0; padding: 0; text-align: left; }
 .log-done-units li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid var(--border); }
 .log-done-units li:last-child { border-bottom: 1px solid var(--border); }

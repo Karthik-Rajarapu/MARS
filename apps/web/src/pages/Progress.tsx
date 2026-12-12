@@ -1,38 +1,49 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { JourneyProgress, ProgressChapter, ProgressUnit } from '@mars/contracts';
-import { useAuth } from '../auth.tsx';
+import { SectionLink } from '../section-nav.tsx';
 import { attemptText, componentBars, isDueNow, NOT_STARTED, overallText, splitByStarted, subjectSummary, topicCountText, unitStatusLabel } from '../progress.ts';
 import { NOT_YET_ASSESSED } from '../readiness.ts';
 
-/** RDY-03, DASH-01: where the student stands on the whole exam. Read-only; wording comes from progress.ts. */
-export function ProgressPage() {
-  const { api } = useAuth();
-  const [data, setData] = useState<JourneyProgress | null>(null);
-  const [error, setError] = useState<string | null>(null);
+/**
+ * RDY-03, DASH-01a: where the student stands on the whole exam. Read-only; wording comes from progress.ts. A section of
+ * the one-page home (Q-56): it shows the GET /journey/progress the home page already loaded, so it is not fetched twice.
+ */
+export function ProgressSection({
+  number,
+  progress: data,
+  error,
+}: {
+  number: string;
+  progress: JourneyProgress | null;
+  error: string | null;
+}) {
+  const header = (
+    <header className="prog-header">
+      <p className="sec-tag" aria-hidden="true">
+        {number} · PROGRESS
+      </p>
+      <h2 id="progress-title" className="sec-title">
+        Progress
+      </h2>
+      <p className="prog-intro sec-sub">Where you stand across the syllabus. Readiness moves only with quiz evidence, never with time or logging alone.</p>
+      {data !== null && <p className="label prog-exam">{data.examName}</p>}
+    </header>
+  );
 
-  useEffect(() => {
-    api.get<JourneyProgress>('/journey/progress').then(setData).catch((e: Error) => setError(e.message));
-  }, [api]);
-
-  if (data === null) return error !== null ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
+  if (data === null)
+    return (
+      <>
+        {header}
+        {error !== null ? <p className="error prog-status">{error}</p> : <p className="muted prog-status">Loading…</p>}
+      </>
+    );
 
   const { started, notStarted } = splitByStarted(data.chapters);
   const days = data.daysUntilAttempt;
   const overall = data.readiness.status === 'assessed' ? data.readiness.overall : null;
 
   return (
-    <div className="prog">
-      {/* Q-55: one faint ember pill behind the page. */}
-      <div className="page-pill" aria-hidden="true" />
-      <header className="prog-header">
-        <p className="sec-tag" aria-hidden="true">
-          01 · PROGRESS
-        </p>
-        <h1 className="sec-title">Progress</h1>
-        <p className="prog-intro sec-sub">Where you stand across the syllabus. Readiness moves only with quiz evidence, never with time or logging alone.</p>
-        <p className="label prog-exam">{data.examName}</p>
-      </header>
+    <>
+      {header}
 
       <div className="prog-tiles">
         <section className="prog-tile prog-tile-dark">
@@ -80,10 +91,7 @@ export function ProgressPage() {
 
       {started.length > 0 && (
         <section className="prog-section">
-          <p className="sec-tag" aria-hidden="true">
-            02 · SUBJECTS
-          </p>
-          <h2 className="sec-title">Subjects</h2>
+          <h3 className="prog-subtitle">Subjects</h3>
           {started.map((chapter, i) => (
             <ChapterCard key={chapter.chapterId} chapter={chapter} today={data.today} open={i === 0} />
           ))}
@@ -92,12 +100,9 @@ export function ProgressPage() {
 
       {notStarted.length > 0 && (
         <section className="prog-section">
-          <p className="sec-tag" aria-hidden="true">
-            {started.length > 0 ? '03' : '02'} · NOT STARTED
-          </p>
-          <h2 className="label prog-label-heading">
+          <h3 className="label prog-label-heading">
             {NOT_YET_ASSESSED} · {notStarted.length} {notStarted.length === 1 ? 'subject' : 'subjects'}
-          </h2>
+          </h3>
           <ul className="prog-grid">
             {notStarted.map((c) => (
               <li key={c.chapterId} className="prog-mini">
@@ -110,9 +115,9 @@ export function ProgressPage() {
       )}
 
       <p className="prog-back">
-        <Link to="/">Back to today</Link>
+        <SectionLink section="dashboard">Back to today</SectionLink>
       </p>
-    </div>
+    </>
   );
 }
 
