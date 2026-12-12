@@ -1,5 +1,5 @@
-/* Dark dashboard hero (audit Q-54). Night tokens are in styles.css. CSS only: no images.
-   Layers: background glow < pills, grain < fade into the page < content. */
+/* Dashboard hero (audit Q-54, Q-55). Tokens are in styles.css. CSS only: no images.
+   Layers: background glow < pills, grain < fade to --bg < content. The pill and glow colours are decorative literals. */
 .hero-dark {
   position: relative;
   isolation: isolate;
@@ -12,10 +12,9 @@
   /* Pulled up under the sticky top bar, which is transparent while over the hero. */
   margin-top: calc(-1 * var(--topbar-height));
   /* Top gap under the bar: 24px less than clamp(20px, 5vh, 56px), floored at 0. */
-  /* Bottom 72px, not 140px: the fade below is to night now, so the buttons no longer need to clear a light fade. */
   padding: calc(var(--topbar-height) + clamp(0px, 5vh - 24px, 32px)) 32px 72px;
-  background: radial-gradient(ellipse 60% 45% at 50% 0%, rgb(193 68 14 / 0.10), transparent 70%), var(--night);
-  color: var(--night-text);
+  background: radial-gradient(ellipse 60% 45% at 50% 0%, rgb(193 68 14 / 0.10), transparent 70%), var(--bg);
+  color: var(--ink);
 }
 
 /* Decorative pills: absolutely positioned, clipped by the hero, never interactive. */
@@ -61,12 +60,7 @@
   opacity: 0.05;
 }
 
-/* The hero and the readiness section below it (Q-54). The area covers the band above its final 160px fade to the light
-   page; Hero.tsx observes it to switch the top bar's style. It draws nothing. */
-.dark-band { position: relative; }
-.dark-band-area { position: absolute; inset: 0 0 160px 0; pointer-events: none; }
-
-/* Bottom 160px: fades into night, so the hero flows into the dark readiness section, which fades to the page. */
+/* Bottom 160px: fades to --bg, so the clipped pills and glow meet the next section without a seam. */
 .hero-fade {
   position: absolute;
   left: 0;
@@ -75,7 +69,7 @@
   z-index: 1;
   height: 160px;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent, var(--night));
+  background: linear-gradient(180deg, transparent, var(--bg));
 }
 
 .hero-dark-content {
@@ -97,7 +91,7 @@
   border: 1px solid rgb(232 162 122 / 0.3);
   border-radius: 999px;
   background: rgb(193 68 14 / 0.08);
-  color: var(--night-tag);
+  color: var(--tag);
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 3px;
@@ -114,11 +108,11 @@
   font-size: clamp(44px, min(6.4vw, 9vh), 96px);
   line-height: 1.02;
   letter-spacing: -2px;
-  color: var(--night-text);
+  color: var(--ink);
 }
 .hero-headline-accent {
   padding-bottom: 0.04em;
-  background: linear-gradient(90deg, #FFB48A, #FF7A3D 50%, #E0531A);
+  background: var(--accent-grad);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -128,9 +122,9 @@
   .hero-headline-accent { background: none; color: CanvasText; filter: none; }
 }
 
-.hero-dark-content .hero-subtitle { max-width: 640px; margin-top: 20px; font-size: 20px; line-height: 1.5; color: var(--night-muted); }
-/* Quieter than the headline (#D9CCC2 is 12.9:1 on the hero, 6.8:1 on the brightest pill area), still the next action (DASH-01, Q-54). */
-.hero-dark-content .hero-next { margin-top: 24px; font-size: 17px; font-weight: 500; line-height: 1.4; color: var(--night-nav); }
+.hero-dark-content .hero-subtitle { max-width: 640px; margin-top: 20px; font-size: 20px; line-height: 1.5; color: var(--muted); }
+/* Quieter than the headline (--ink-soft #D9CCC2 is 12.9:1 on the hero, 6.8:1 on the brightest pill area), still the next action (DASH-01, Q-54). */
+.hero-dark-content .hero-next { margin-top: 24px; font-size: 17px; font-weight: 500; line-height: 1.4; color: var(--ink-soft); }
 
 .hero-dark-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 20px; }
 .hero-dark .hero-btn {
@@ -149,25 +143,25 @@
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 .hero-dark .hero-btn-primary {
-  /* Top stop #C44A15, not #D9551C: white on #D9551C is 3.99:1. White is ≥ 4.84:1 across this gradient. */
-  background: linear-gradient(180deg, #C44A15, #B23C0B);
+  /* --button-grad: top stop #C44A15, not #D9551C (white on #D9551C is 3.99:1). White is ≥ 4.84:1 across it. */
+  background: var(--button-grad);
   color: #fff;
   box-shadow: 0 8px 30px rgb(193 68 14 / 0.45);
 }
-.hero-dark .hero-btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, #BA4512, #9E360A); }
-.hero-dark .hero-btn-secondary { background: transparent; color: var(--night-text); border-color: rgb(255 200 170 / 0.25); }
+.hero-dark .hero-btn-primary:hover:not(:disabled) { background: var(--button-grad-hover); }
+.hero-dark .hero-btn-secondary { background: transparent; color: var(--ink); border-color: rgb(255 200 170 / 0.25); }
 .hero-dark .hero-btn-secondary:hover:not(:disabled) { background: rgb(255 237 230 / 0.06); }
 /* Visible focus on the dark background. */
-.hero-dark .hero-btn:focus-visible { outline: 2px solid var(--night-text); outline-offset: 3px; }
+.hero-dark .hero-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-.hero-dark .hero-notice { background: rgb(255 237 230 / 0.08); border: 1px solid rgb(255 200 170 / 0.18); color: var(--night-text); }
-.hero-dark .hero-notice svg { color: var(--night-text); }
-.hero-dark-content .hero-error { margin-top: 12px; color: var(--night-text); }
+.hero-dark .hero-notice { background: rgb(255 237 230 / 0.08); border: 1px solid rgb(255 200 170 / 0.18); color: var(--ink); }
+.hero-dark .hero-notice svg { color: var(--ink); }
+.hero-dark-content .hero-error { margin-top: 12px; color: var(--ink); }
 
 @media (max-width: 900px) {
   .hero-dark { padding-left: 20px; padding-right: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-pill { animation: none; }
-  .hero-dark .hero-btn, .topbar { transition: none; }
+  .hero-dark .hero-btn, .topbar, button { transition: none; }
 }

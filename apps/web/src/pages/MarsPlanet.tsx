@@ -83,9 +83,9 @@ function RingLayer({ half }: { half: 'back' | 'front' }) {
     <svg className={`mp-art mp-rings-${half}`} viewBox="0 0 240 200" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={`mp-ring-${half}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="var(--mars)" stopOpacity="0.08" />
-          <stop offset="0.5" stopColor="var(--mars)" stopOpacity={half === 'front' ? 0.75 : 0.28} />
-          <stop offset="1" stopColor="var(--mars)" stopOpacity="0.08" />
+          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.08" />
+          <stop offset="0.5" stopColor="var(--accent)" stopOpacity={half === 'front' ? 0.75 : 0.28} />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0.08" />
         </linearGradient>
         <clipPath id={`mp-clip-${half}`} clipPathUnits="userSpaceOnUse">
           <rect x="-20" y={half === 'back' ? CY - 100 : CY} width="280" height="100" />
@@ -133,7 +133,7 @@ function Sphere() {
         <radialGradient id="mp-body" cx="0.34" cy="0.3" r="0.8">
           <stop offset="0" stopColor="#FFD3A1" />
           <stop offset="0.16" stopColor="#F59A52" />
-          <stop offset="0.42" stopColor="var(--mars)" />
+          <stop offset="0.42" stopColor="var(--accent)" />
           <stop offset="0.74" stopColor="#7E2C0D" />
           <stop offset="1" stopColor="#4A1A08" />
         </radialGradient>

@@ -12,6 +12,7 @@ import { Hero } from './Hero.tsx';
 import { ReadinessSection } from './ReadinessSection.tsx';
 import { RingGauge } from './RingGauge.tsx';
 import { SegmentedRing } from './SegmentedRing.tsx';
+import { StatCards } from './StatCards.tsx';
 
 const SEGMENT_NAMES: Record<RetentionSegment, string> = { retained: 'Retained', due: 'Due for review', notQuizzed: 'Not yet quizzed' };
 const SEGMENT_CLASSES: Record<RetentionSegment, string> = { retained: 'seg-retained', due: 'seg-due', notQuizzed: 'seg-not-quizzed' };
@@ -123,13 +124,21 @@ export function DashboardPage() {
         {error !== null && <p className="error hero-error">{error}</p>}
       </Hero>
 
-      <section className="card today-card">
+      {/* Q-55: three real values, under readiness by subject. */}
+      <StatCards readiness={readiness} progress={progress} />
+
+      <section className="card today-card" aria-labelledby="dash-schedule-title">
         <div className="today-visual">
           <ForgettingCurveGraphic {...(next === null ? {} : { highlightDay: next.day, highlightLabel: next.label })} />
         </div>
-        <h2>Revision schedule</h2>
+        <p className="sec-tag" aria-hidden="true">
+          04 · REVISION SCHEDULE
+        </p>
+        <h2 id="dash-schedule-title" className="sec-title">
+          Revision schedule
+        </h2>
         {/* The contracts carry only the full exam name, so there is no short-name tag. */}
-        <p className="today-meta">
+        <p className="today-meta sec-sub">
           {data.journey.examName} · Exam on {examDate(data.journey.attemptOn, data.today)} · Today is {shortDate(data.today)}
         </p>
         {data.nextReviewOn !== null && <p className="today-review">Next review: {shortDate(data.nextReviewOn)}</p>}
@@ -139,8 +148,13 @@ export function DashboardPage() {
       </section>
 
       <div className="dash-grid">
-        <section className="card dash-readiness">
-          <h2>Exam readiness</h2>
+        <section className="card dash-readiness" aria-labelledby="dash-chapters-title">
+          <p className="sec-tag" aria-hidden="true">
+            05 · READINESS BY CHAPTER
+          </p>
+          <h2 id="dash-chapters-title" className="sec-title">
+            Readiness by chapter
+          </h2>
           <div className="ring-row">
             <RingGauge
               value={readiness.status === 'assessed' ? readiness.overall : null}
@@ -199,8 +213,13 @@ export function DashboardPage() {
         </section>
 
         <div className="dash-side">
-          <section className="card">
-            <h2>What you are retaining</h2>
+          <section className="card" aria-labelledby="dash-retention-title">
+            <p className="sec-tag" aria-hidden="true">
+              06 · RETENTION
+            </p>
+            <h2 id="dash-retention-title" className="sec-title">
+              What you are retaining
+            </h2>
             {/* Segments come from server facts only (units.ts retentionSegments); exited units stay out (EXIT-02). */}
             <div className="ring-row">
               <SegmentedRing
@@ -259,8 +278,13 @@ export function DashboardPage() {
           </section>
 
           {debt.outstanding > 0 && (
-            <section className="card">
-              <h2>Revision backlog</h2>
+            <section className="card" aria-labelledby="dash-backlog-title">
+              <p className="sec-tag" aria-hidden="true">
+                07 · BACKLOG
+              </p>
+              <h2 id="dash-backlog-title" className="sec-title">
+                Revision backlog
+              </h2>
               <p>
                 {debt.outstanding} unfinished required {debt.outstanding === 1 ? 'quiz' : 'quizzes'} (from {debt.items.map((i) => shortDate(i.requiredOn)).join(', ')}).
                 {debt.locked ? ' Logging new Exam Prep learning is paused; quizzes and your dashboard stay available.' : ' Three unfinished quizzes pause new learning logs.'}

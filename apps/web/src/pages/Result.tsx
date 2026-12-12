@@ -54,8 +54,13 @@ export function ResultPage() {
 
   return (
     <div className="result">
+      {/* Q-55: one faint ember pill behind the page. */}
+      <div className="page-pill" aria-hidden="true" />
       <section className="card result-hero">
-        <p className="label">{quizLabel(result)}</p>
+        <p className="sec-tag">
+          <span aria-hidden="true">01 · </span>
+          {quizLabel(result)}
+        </p>
         <h1 className="result-headline">{resultHeadline(result)}</h1>
         <p className="result-score-line">
           {correctLine(result)} · <span className="result-score">Score {percent(result.score)}</span>
@@ -128,8 +133,13 @@ export function ResultPage() {
         </button>
       </section>
 
-      <section className="card">
-        <h2>Retention and mastery</h2>
+      <section className="card" aria-labelledby="result-units-title">
+        <p className="sec-tag" aria-hidden="true">
+          02 · RETENTION
+        </p>
+        <h2 id="result-units-title" className="sec-title">
+          Retention and mastery
+        </h2>
         <p>{answeredCorrectlyLine(result.units)}</p>
         <ul className="result-units">
           {result.units.map((u) => (
@@ -159,6 +169,9 @@ export function ResultPage() {
       </section>
 
       <section className="card">
+        <p className="sec-tag" aria-hidden="true">
+          03 · ANSWERS
+        </p>
         <details className="result-answers">
           <summary>Review answers ({quiz.questions.length})</summary>
           <ol>

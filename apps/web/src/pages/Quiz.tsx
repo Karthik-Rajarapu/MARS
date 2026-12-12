@@ -125,7 +125,12 @@ export function QuizPage({ userId }: { userId: string }) {
           {q.options.map((option, i) => (
             <label className="quiz-option" key={i}>
               <input type="radio" name={q.questionId} checked={answers[q.questionId] === i} onChange={() => choose(q.questionId, i)} />
-              <span className="quiz-radio" aria-hidden="true" />
+              {/* Selected is a filled circle with a check, not colour alone (Q-55). */}
+              <span className="quiz-radio" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
               <span>{option}</span>
             </label>
           ))}

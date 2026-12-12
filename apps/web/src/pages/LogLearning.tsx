@@ -109,9 +109,14 @@ export function LogLearningPage() {
 
   return (
     <div className="log">
+      {/* Q-55: one faint ember pill behind the page. */}
+      <div className="page-pill" aria-hidden="true" />
       <header className="log-header">
-        <h1>Log learning</h1>
-        <p className="log-intro">Tell MARS what you studied. Your first review is scheduled from it.</p>
+        <p className="sec-tag" aria-hidden="true">
+          01 · LOG LEARNING
+        </p>
+        <h1 className="sec-title">Log learning</h1>
+        <p className="log-intro sec-sub">Tell MARS what you studied. Your first review is scheduled from it.</p>
         {syllabus !== null && (
           <p className="log-source">
             {syllabus.label}. {syllabus.sourceNote}
@@ -131,7 +136,7 @@ export function LogLearningPage() {
               </button>
             </div>
             {suggestError !== null && (
-              // §5: ink on sand, never red.
+              // §5: ink on a raised surface, never red.
               <p className="notice log-suggest-error" role="alert">
                 <InfoIcon />
                 {suggestError}
@@ -277,7 +282,7 @@ export function LogLearningPage() {
           </Link>
         </div>
         {error !== null && (
-          // §5: errors, including the debt lock (LOG-05), are ink on sand, never red.
+          // §5: errors, including the debt lock (LOG-05), are ink on a raised surface, never red.
           <p className="notice log-error" role="alert">
             <InfoIcon />
             {error}

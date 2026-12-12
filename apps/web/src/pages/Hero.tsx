@@ -1,37 +1,20 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useHeroNav } from '../hero-nav.tsx';
 import './Hero.css';
 
-/** Top bar height (styles.css .topbar-inner): the bar counts as "over the hero" while the dark area reaches its middle. */
-const TOPBAR_MIDDLE_PX = 32;
-
 /**
- * Dark dashboard hero (audit Q-54). Visual only: the copy is fixed, and the next action and its
+ * Dashboard hero (audit Q-54). Visual only: the copy is fixed, and the next action and its
  * buttons come from the dashboard, which decides them exactly as before (DASH-01, DEBT-05). Rendered full width into the
- * app's hero slot, under the sticky top bar, which it switches to its on-dark style while the bar is over the dark band (the hero and `after`).
+ * app's hero slot, under the sticky top bar, followed by `after` (the readiness section) on the same dark surface (Q-55).
  */
 export function Hero({ message, children, after }: { message: string; children: ReactNode; after?: ReactNode }) {
-  const { slot, setOnDark } = useHeroNav();
-  const darkArea = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const target = darkArea.current;
-    if (target === null || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setOnDark(entry?.isIntersecting ?? false), {
-      rootMargin: `-${TOPBAR_MIDDLE_PX}px 0px 0px 0px`,
-    });
-    observer.observe(target);
-    return () => {
-      observer.disconnect();
-      setOnDark(false);
-    };
-  }, [slot, setOnDark]);
+  const { slot } = useHeroNav();
 
   if (slot === null) return null;
   return createPortal(
-    // The dark band: the hero, then `after` (the readiness section), which continues the dark surface (Q-54).
-    <div className="dark-band">
+    // The hero, then `after` (the readiness section), on one continuous dark surface (Q-54, Q-55).
+    <>
       <section className="hero-dark" aria-labelledby="hero-dark-title">
         <div className="hero-pill hero-pill-1" aria-hidden="true" />
         <div className="hero-pill hero-pill-2" aria-hidden="true" />
@@ -54,9 +37,7 @@ export function Hero({ message, children, after }: { message: string; children: 
         </div>
       </section>
       {after}
-      {/* The whole band above its final fade to the light page: observed to switch the top bar's style. */}
-      <div className="dark-band-area" ref={darkArea} aria-hidden="true" />
-    </div>,
+    </>,
     slot,
   );
 }
